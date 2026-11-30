@@ -1,0 +1,107 @@
+# BACKLOG — Vidskill Studio
+
+> Kế hoạch gốc: `STUDIO_APP_PLAN.md` (5 Phase). File này là **bảng việc sống**:
+> việc gì xong, việc gì đang làm, việc gì chờ.
+> Cập nhật lần cuối: **2026-11-29 19:50 (GMT+7)**
+
+---
+
+## 1. ĐÃ LÀM XONG
+
+### Phase 1 — Khung Tauri v2 + giao diện 3 tầng ✅ HOÀN TẤT
+
+| Hạng mục | Trạng thái | Ghi chú |
+|---|---|---|
+| Khung Tauri v2 + React 18 + Vite 5 | ✅ | `studio-app/` |
+| Tầng 1 — Preset carousel (11 preset, 4 có theme) | ✅ | `catalog.ts` chép tay từ `showreel_presets.html` |
+| Tầng 2 — 2 panel video/chat + splitter + nút đảo ⇄ | ✅ | kéo được, đảo được |
+| Tầng 3 — Voice studio (25 giọng, lọc giới tính/vùng/sao/tìm kiếm) | ✅ | `nghe_thu_giong.html` |
+| Chat tự soạn câu lệnh đúng format `AGENTS.md` | ✅ | `A, <preset>, <giọng>, 60 giây, [theme], <chủ đề>` |
+| Phát media qua `http://vidskill.localhost/` | ✅ | percent-encode tên file tiếng Việt |
+| Chốt an toàn path traversal (`canonicalize().starts_with(root)`) | ✅ | có test |
+| Dò `<ROOT>` 3 tầng (env → cwd → vị trí .exe) | ✅ | |
+| Hỗ trợ 2 layout `output/` (mới lồng, cũ phẳng) | ✅ | 16 + 20 video |
+| `serve_range` → 206 Partial Content (tua video chính xác) | ✅ | |
+| CSP + `%TEMP%\vidskill-protocol.log` | ✅ | eprintln không hiện ở release |
+
+**Bẫy đã gỡ (ghi lại để không vấp lại):**
+- Media URL **phải** là `http://vidskill.localhost/...` — không phải `vidskill://media/...` (WebView2 coi scheme lạ là navigation → trang lỗi).
+- Build release **phải** dùng `npm run tauri build` / `npx tauri build`. `cargo build --release` nhúng `devUrl` → app cố nối `localhost:1420` → trang lỗi.
+- Thiếu Windows SDK debug libs → `LNK1181: dbghelp.lib` → cài `Microsoft.VisualStudio.Component.Windows11SDK.26100`.
+
+### Phase 2 — Python Bridge & Voice Cloning 🟡 GẦN XONG (backend xong, UI thiếu)
+
+| Hạng mục | Trạng thái | Ghi chú |
+|---|---|---|
+| Chạy pipeline Python thật từ Rust (`run_step`) | ✅ | spawn + stream stdout/stderr |
+| Event `pipeline:line / done / abort / error / complete` | ✅ | có lọc theo `run_id` |
+| 8 bước dây chuyền | ✅ | voiceover → mix → assets → cards → lint → render → package → qa |
+| `check_env` — kiểm tra python venv / node / hyperframes | ✅ | `EnvReport` |
+| Huỷ tác vụ đang chạy (`cancel_step`) | ✅ | |
+| Sinh `script.json` + `storyboard.json` từ chủ đề | ✅ | `story.rs`, **khuôn tất định — chưa gọi LLM** |
+| `clone_voice` command (Rust) | ✅ | gọi `voice_clone.py` qua python venv |
+| `api.cloneVoice()` (frontend) | ✅ | đã khai báo trong `api.ts` |
+| **UI upload giọng + nghe thử** | ❌ | **chưa có component nào gọi `cloneVoice`** |
+| **`bridge/server.py` (FastAPI/uvicorn tự bật/tắt)** | ❌ | chưa tạo; hiện chạy trực tiếp bằng `std::process::Command` |
+| **`custom_voices/voices.json` + build_voiceover tự nhận giọng** | ❌ | chưa có |
+
+**Test:** `48 passed, 0 failed` (media 6 · pipeline 23 · story 19 + 1 ignored cần dự án thật).
+Frontend: `tsc -b` sạch, `vite build` OK (189 kB js / 15 kB css).
+
+### Công cụ kiểm thử đã có
+- `studio-app/tools/ws.py` — WebSocket client tối giản, không cần lib ngoài.
+- `studio-app/tools/ui_test.py` — test UI end-to-end qua Chrome DevTools Protocol (**10/10 PASS**).
+- `studio-app/tools/launch_capture.py` — chạy app + chụp màn hình qua PrintWindow.
+
+---
+
+## 2. ĐANG LÀM / VIỆC TRƯỚC MẮT
+
+- [ ] **Dọn ổ C:** — đã xoá 2 snapshot build `cargo target` trong
+      `~/.workbuddy-ai/workspace/sessions/95833538-…/modify_backup_v2/commits/{3,4}`
+      (10,2 GB: 6.343 file `.o`, `.pdb`, `.rmeta` — artifact sinh tự động, không phải source).
+      → Hiện chỉ còn ~2,0 GB trống; **cần giải phóng thêm** trước khi build release.
+- [ ] **Đưa `studio-app/` vào git** — thư mục app chưa được commit (repo chỉ có các thay đổi cũ của `skills-v2/`).
+
+---
+
+## 3. VIỆC TIẾP THEO (theo thứ tự ưu tiên)
+
+### Phase 2 — đóng nốt
+- [ ] `VoiceStudio`: nút chọn/kéo-thả file `.wav/.mp3` → gọi `api.cloneVoice({action:"create"})` → hiện `preview.wav` nghe được ngay.
+- [ ] Lọc mục **"Giọng đã Clone"** trong danh sách giọng.
+- [ ] `clone_voice` đang **blocking** (`Command::output()` trong async fn) → chuyển sang spawn + event giống `run_step` để UI không đứng.
+- [ ] Thêm `custom_voices/voices.json` + cho `build_voiceover.py` tự nhận giọng clone.
+
+### Phase 3 — Cầu nối Antigravity ⛔ CHƯA BẮT ĐẦU
+Hiện `send()` trong `App.tsx` **không gọi LLM**; nó `parseCommand` → `makeSlug` → `scaffoldProject` → chạy pipeline bằng `story.rs` (khuôn tất định). Đây là phần lớn nhất còn lại.
+
+- [ ] `bridge/antigravity_client.py` + **Antigravity Python SDK** (`google-antigravity`), workspace trỏ `<ROOT>/vidskill`.
+- [ ] Stream phản hồi chat về `ChatPanel` (WebSocket) — thay khuôn tất định bằng kịch bản do LLM viết.
+- [ ] Nút **mở Google Antigravity App** từ Rust (`launch_antigravity_app`).
+- [ ] `src-tauri/src/watcher.rs` (crate `notify`) theo dõi `<ROOT>/output/` → tự đẩy video mới render vào `VideoPlayerPanel`.
+- [ ] **Nghiệm thu:** preset + giọng → gửi chủ đề → AI chạy → video tự hiện; chat tiếp để sửa → video cập nhật bản mới.
+
+### Phase 4 — Tinh chỉnh UX
+- [ ] Xử lý lỗi: thiếu môi trường, mất kết nối bridge, huỷ tác vụ, render lỗi.
+- [ ] Responsive cho nhiều kích thước màn hình Windows.
+- [ ] **Checkpoint:** người dùng test trọn luồng tạo & sửa video, xác nhận **ĐẠT**.
+
+### Phase 5 — Bản quyền & chống crack ⛔ CHƯA LÀM (chỉ sau khi P1–P4 ĐẠT)
+- [ ] `license/{hwid,verify,mod}.rs` — **Ed25519** bất đối xứng.
+- [ ] `LicenseModal.tsx` — hiện Mã máy + Copy + ô nhập Activation Key.
+- [ ] Gate license ở tầng Rust cho mọi command quan trọng + tắt DevTools bản release.
+- [ ] `tools/keygen/` — CLI nội bộ sinh key từ Mã máy.
+- [ ] Build installer: `strip + LTO + panic=abort`.
+
+---
+
+## 4. NỢ KỸ THUẬT / RỦI RO
+
+| Vấn đề | Mức | Ghi chú |
+|---|---|---|
+| Dung lượng ổ C: còn ~2 GB | 🔴 Cao | `cargo build` release cần vài GB; thiếu chỗ → `LNK1108` |
+| `clone_voice` blocking async runtime | 🟡 TB | UI đứng khi clone giọng dài |
+| Snapshot backup sinh tự động trong `~/.workbuddy-ai/workspace/sessions/` | 🟡 TB | Không loại trừ `src-tauri/target` → mỗi lần sửa file lại backup cả GB |
+| `studio-app/` chưa commit | 🟡 TB | Rủi ro mất việc |
+| `catalog.ts` chép tay từ HTML | 🟢 Thấp | Sửa preset/giọng phải sửa 2 nơi |

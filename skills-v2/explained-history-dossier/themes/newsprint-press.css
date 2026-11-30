@@ -1,0 +1,22 @@
+/* Newsprint Press — Giấy báo xám sáng + mực chì + vàng nhấn + đỏ biên tập */
+:root {
+  --bg: #E7E5DF;
+  --bg2: #DBD8CF;
+  --glow: rgba(212, 155, 26, .10);
+  --panel: #F3F2EE;
+  --panel2: #DFDDD5;
+  --edge: #BCB8AD;
+  --frame-line: rgba(21, 21, 21, .18);
+  --rule-line: rgba(21, 21, 21, .16);
+  --tex-line: rgba(21, 21, 21, .05);
+  --cream: #151515;
+  --paper: #1C1B19;
+  --paper-ink: #F2F0EA;
+  --gold: #A67308;
+  --red: #C62828;
+  --red-hi: #B21F1F;
+  --salmon: #D33F3F;
+  --mut: #5E5C56;
+  --txt: #292826;
+  --muted-ui: #66645E;
+}

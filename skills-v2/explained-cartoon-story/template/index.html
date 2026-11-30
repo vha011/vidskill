@@ -1,0 +1,784 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Explained Cartoon Story — 2D Modular Cutout</title>
+<style>
+@font-face { font-family: "Be Vietnam Pro"; src: url("assets/fonts/BeVietnamPro-Medium.ttf") format("truetype"); font-weight: 500; font-style: normal; }
+@font-face { font-family: "Be Vietnam Pro"; src: url("assets/fonts/BeVietnamPro-Bold.ttf") format("truetype"); font-weight: 700; font-style: normal; }
+@font-face { font-family: "Be Vietnam Pro"; src: url("assets/fonts/BeVietnamPro-ExtraBold.ttf") format("truetype"); font-weight: 800; font-style: normal; }
+@font-face { font-family: "Barlow Condensed"; src: url("assets/fonts/BarlowCondensed-Bold.ttf") format("truetype"); font-weight: 700; font-style: normal; }
+@font-face { font-family: "Barlow Condensed"; src: url("assets/fonts/BarlowCondensed-ExtraBold.ttf") format("truetype"); font-weight: 800; font-style: normal; }
+@font-face { font-family: "IBM Plex Mono"; src: url("assets/fonts/IBMPlexMono-Regular.ttf") format("truetype"); font-weight: 400; font-style: normal; }
+@font-face { font-family: "IBM Plex Mono"; src: url("assets/fonts/IBMPlexMono-Bold.ttf") format("truetype"); font-weight: 700; font-style: normal; }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: #07080a; font-family: "Be Vietnam Pro", sans-serif; color: #f5f5f5; }
+
+#root {
+  position: relative;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  background: #07080a;
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.cam {
+  position: absolute;
+  inset: 0;
+  width: 1920px;
+  height: 1080px;
+  transform-origin: 50% 50%;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  width: 1920px;
+  height: 1080px;
+}
+
+.vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(0,0,0,0) 48%, rgba(0,0,0,0.68) 100%);
+}
+
+/* Documentary Lower-Third & Badges */
+.doc-tag {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  background: rgba(14, 15, 18, 0.9);
+  border: 2px solid rgba(255,255,255,0.14);
+  padding: 12px 22px 12px 16px;
+  border-radius: 6px;
+  box-shadow: 0 10px 28px rgba(0,0,0,0.55);
+}
+.doc-bar { width: 7px; height: 42px; border-radius: 3px; background: #e85d38; }
+.doc-bar.green { background: #4ade80; }
+.doc-bar.gold { background: #facc15; }
+.doc-title {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  line-height: 1;
+  color: #ffffff;
+  text-transform: uppercase;
+}
+.doc-sub {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 18px;
+  color: #a3a3a3;
+  margin-top: 4px;
+}
+
+.hud-counter {
+  position: absolute;
+  background: rgba(18, 18, 22, 0.94);
+  border: 3px solid #111;
+  border-radius: 8px;
+  padding: 14px 28px;
+  text-align: center;
+  box-shadow: 0 12px 30px rgba(0,0,0,0.6);
+}
+.hud-label {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: #d4d4d8;
+  text-transform: uppercase;
+}
+.hud-val {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 64px;
+  font-weight: 800;
+  line-height: 1.05;
+  color: #ef4444;
+}
+.hud-val.green { color: #4ade80; }
+.hud-val.gold { color: #facc15; }
+
+/* Black Punchline Card */
+.black-card {
+  background: #040405;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.punch-text {
+  font-family: "Be Vietnam Pro", sans-serif;
+  font-size: 62px;
+  font-weight: 700;
+  font-style: italic;
+  color: #ffffff;
+  text-align: center;
+  max-width: 1420px;
+  line-height: 1.35;
+  letter-spacing: -0.5px;
+}
+.punch-text .pw { display: inline-block; opacity: 0; margin: 0 8px; }
+.punch-text .hl { color: #ff5a36; }
+
+/* Speech Bubble (minimal cartoon style) */
+.speech {
+  position: absolute;
+  background: #fffdf7;
+  color: #111111;
+  border: 5px solid #111111;
+  border-radius: 22px;
+  padding: 18px 28px;
+  font-family: "Be Vietnam Pro", sans-serif;
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.25;
+  box-shadow: 0 12px 24px rgba(0,0,0,0.45);
+  max-width: 560px;
+  opacity: 0;
+  transform: scale(0.8);
+}
+
+/* Comparison Paper Chart */
+.paper-bg {
+  background: radial-gradient(circle at 50% 45%, #f5f2ea 0%, #dfd9ca 100%);
+  color: #141414;
+}
+
+/* Dotted Relation Line */
+.rel-strip {
+  position: absolute;
+  bottom: 92px;
+  left: 240px;
+  right: 240px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.rel-pill {
+  background: rgba(14,15,18,0.92);
+  border: 2px solid rgba(255,255,255,0.2);
+  padding: 10px 24px;
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  color: #fff;
+  border-radius: 4px;
+}
+.rel-dots {
+  flex: 1;
+  height: 0;
+  border-top: 4px dashed rgba(255,255,255,0.65);
+  margin: 0 22px;
+}
+
+/* Scene 6 Title Card */
+.hero-title-wrap {
+  position: absolute;
+  top: 90px;
+  left: 0;
+  right: 0;
+  text-align: center;
+}
+.hero-kicker {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 6px;
+  color: #ff6b4a;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+}
+.hero-title {
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 132px;
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: 3px;
+  color: #ffffff;
+  text-transform: uppercase;
+  text-shadow: 0 14px 40px rgba(0,0,0,0.85);
+}
+.hero-title span { color: #ff5a36; }
+
+/* Modular Character SVG defaults */
+.char-slot { position: absolute; transform-origin: 50% 85%; }
+.char-slot svg { overflow: visible; display: block; }
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="root" data-start="0" data-duration="46" data-width="1920" data-height="1080">
+
+  <!-- ===================================================================== -->
+  <!-- SCENE 1: HOOK — OFFICE OVERLOOKING MARS + $65M ROCKET PRICE (0 - ~7s) -->
+  <!-- ===================================================================== -->
+  <div class="scene" id="s1">
+    <div class="cam" id="s1-cam">
+      <!-- BG FAR: Night space & glowing Mars through glass window -->
+      <svg class="layer" id="s1-bg" viewBox="0 0 1920 1080">
+        <defs>
+          <linearGradient id="spaceGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#070b18"/>
+            <stop offset="65%" stop-color="#111a30"/>
+            <stop offset="100%" stop-color="#1a1826"/>
+          </linearGradient>
+          <radialGradient id="marsGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ff6b3d" stop-opacity="0.75"/>
+            <stop offset="50%" stop-color="#d9381e" stop-opacity="0.22"/>
+            <stop offset="100%" stop-color="#d9381e" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="marsSphere" cx="35%" cy="35%" r="65%">
+            <stop offset="0%" stop-color="#ff8559"/>
+            <stop offset="55%" stop-color="#d44322"/>
+            <stop offset="100%" stop-color="#6e190b"/>
+          </radialGradient>
+        </defs>
+        <rect width="1920" height="1080" fill="url(#spaceGrad)"/>
+        <!-- Stars -->
+        <g fill="#ffffff" opacity="0.65">
+          <circle cx="180" cy="140" r="2.5"/><circle cx="340" cy="220" r="2"/><circle cx="520" cy="110" r="3"/>
+          <circle cx="780" cy="170" r="2"/><circle cx="960" cy="95" r="2.5"/><circle cx="1120" cy="240" r="2"/>
+          <circle cx="1640" cy="160" r="3"/><circle cx="1790" cy="290" r="2"/><circle cx="240" cy="410" r="2"/>
+          <circle cx="660" cy="360" r="2.5"/><circle cx="1040" cy="420" r="2"/><circle cx="1710" cy="480" r="2.5"/>
+        </g>
+        <!-- Mars Planet -->
+        <g id="s1-mars" transform="translate(1390, 320)">
+          <circle cx="0" cy="0" r="340" fill="url(#marsGlow)"/>
+          <circle cx="0" cy="0" r="195" fill="url(#marsSphere)" stroke="#240804" stroke-width="5"/>
+          <ellipse cx="-55" cy="-35" rx="46" ry="22" fill="#9c2912" opacity="0.45" transform="rotate(-18 -55 -35)"/>
+          <ellipse cx="62" cy="48" rx="58" ry="26" fill="#7d1e0c" opacity="0.45" transform="rotate(12 62 48)"/>
+          <circle cx="-20" cy="82" r="22" fill="#87220f" opacity="0.4"/>
+        </g>
+        <!-- Glass window mullions -->
+        <g stroke="#1c2333" stroke-width="18" opacity="0.9">
+          <line x1="0" y1="680" x2="1920" y2="680"/>
+          <line x1="480" y1="0" x2="480" y2="680"/>
+          <line x1="960" y1="0" x2="960" y2="680"/>
+          <line x1="1440" y1="0" x2="1440" y2="680"/>
+        </g>
+        <!-- Office Wall Lower & Desk -->
+        <rect x="0" y="680" width="1920" height="400" fill="#171b24"/>
+        <rect x="0" y="680" width="1920" height="14" fill="#2a3242"/>
+      </svg>
+
+      <!-- MG: Elon Musk + Conference Table + Toy Rocket -->
+      <div class="char-slot" id="c-s1-elon" style="left: 340px; top: 340px; width: 420px; height: 540px;"></div>
+
+      <svg class="layer" viewBox="0 0 1920 1080" style="pointer-events:none;">
+        <!-- Conference Desk -->
+        <rect x="140" y="790" width="1640" height="290" rx="14" fill="#262c38" stroke="#0d0f14" stroke-width="8"/>
+        <rect x="140" y="790" width="1640" height="32" fill="#374052" stroke="#0d0f14" stroke-width="6"/>
+        <!-- Glowing Hologram Rocket on Desk -->
+        <g id="s1-rocket" transform="translate(1040, 780)">
+          <ellipse cx="0" cy="14" rx="115" ry="24" fill="#38bdf8" opacity="0.28"/>
+          <rect x="-70" y="2" width="140" height="18" rx="6" fill="#1e293b" stroke="#0b0d12" stroke-width="5"/>
+          <!-- Rocket body -->
+          <path d="M-34,2 L-34,-210 C-34,-280 0,-325 0,-325 C0,-325 34,-280 34,-210 L34,2 Z" fill="#e2e8f0" stroke="#111" stroke-width="6"/>
+          <path d="M-34,-210 C-34,-265 0,-325 0,-325 C0,-325 34,-265 34,-210 Z" fill="#ef4444" stroke="#111" stroke-width="6"/>
+          <circle cx="0" cy="-145" r="20" fill="#38bdf8" stroke="#111" stroke-width="5"/>
+          <path d="M-34,-50 L-68,8 L-34,-6 Z" fill="#ef4444" stroke="#111" stroke-width="5"/>
+          <path d="M34,-50 L68,8 L34,-6 Z" fill="#ef4444" stroke="#111" stroke-width="5"/>
+        </g>
+      </svg>
+
+      <!-- UI Overlays -->
+      <div class="doc-tag" id="s1-tag" style="left: 110px; bottom: 86px; opacity: 0;">
+        <div class="doc-bar"></div>
+        <div>
+          <div class="doc-title">ELON MUSK</div>
+          <div class="doc-sub">2001 · MỤC TIÊU SAO HỎA</div>
+        </div>
+      </div>
+
+      <div class="hud-counter" id="s1-price" style="right: 130px; top: 96px; opacity: 0;">
+        <div class="hud-label">GIÁ 1 TÊN LỬA THƯƠNG MẠI</div>
+        <div class="hud-val" id="s1-price-num">$65,000,000</div>
+      </div>
+
+      <div class="vignette"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- SCENE 2: BLACK PUNCHLINE CARD                                         -->
+  <!-- ===================================================================== -->
+  <div class="scene black-card" id="s2">
+    <div class="punch-text" id="s2-punch">
+      <span class="pw">nhưng</span>
+      <span class="pw">bị</span>
+      <span class="pw hl">cười</span>
+      <span class="pw hl">thẳng</span>
+      <span class="pw hl">vào</span>
+      <span class="pw hl">mặt.</span>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- SCENE 3 & 4: MOSCOW VIP DINNER / NEGOTIATION + CAMEO SKIT             -->
+  <!-- ===================================================================== -->
+  <div class="scene" id="s3">
+    <div class="cam" id="s3-cam">
+      <!-- BG FAR: Warm dark Moscow restaurant (Jensen-Alice inspired) -->
+      <svg class="layer" id="s3-bg" viewBox="0 0 1920 1080">
+        <defs>
+          <radialGradient id="lampGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ffcf70" stop-opacity="0.72"/>
+            <stop offset="55%" stop-color="#e08e26" stop-opacity="0.18"/>
+            <stop offset="100%" stop-color="#000" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="wallWood" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#221712"/>
+            <stop offset="100%" stop-color="#140d0a"/>
+          </linearGradient>
+        </defs>
+        <rect width="1920" height="1080" fill="url(#wallWood)"/>
+        <!-- Wood panels -->
+        <g stroke="#2f2018" stroke-width="6" fill="none">
+          <rect x="60" y="60" width="420" height="580"/>
+          <rect x="520" y="60" width="420" height="580"/>
+          <rect x="980" y="60" width="420" height="580"/>
+          <rect x="1440" y="60" width="420" height="580"/>
+        </g>
+        <!-- Red Velvet Curtains -->
+        <path d="M0,0 L170,0 L130,1080 L0,1080 Z" fill="#5e1318" stroke="#1a0507" stroke-width="6"/>
+        <path d="M1920,0 L1750,0 L1790,1080 L1920,1080 Z" fill="#5e1318" stroke="#1a0507" stroke-width="6"/>
+        <!-- Snowing Moscow window in center -->
+        <rect x="740" y="100" width="440" height="360" rx="8" fill="#0d172a" stroke="#36241b" stroke-width="12"/>
+        <g fill="#ffffff" opacity="0.45">
+          <circle cx="810" cy="170" r="4"/><circle cx="910" cy="240" r="3"/><circle cx="1050" cy="190" r="4"/>
+          <circle cx="1110" cy="310" r="3"/><circle cx="850" cy="340" r="4"/><circle cx="990" cy="380" r="3"/>
+        </g>
+        <line x1="960" y1="100" x2="960" y2="460" stroke="#36241b" stroke-width="10"/>
+        <line x1="740" y1="280" x2="1180" y2="280" stroke="#36241b" stroke-width="10"/>
+        <!-- Warm Wall Lamps -->
+        <g transform="translate(360, 260)">
+          <circle cx="0" cy="0" r="210" fill="url(#lampGlow)"/>
+          <polygon points="-24,18 24,18 16,-24 -16,-24" fill="#ffe49e" stroke="#1c1108" stroke-width="4"/>
+        </g>
+        <g transform="translate(1560, 260)">
+          <circle cx="0" cy="0" r="210" fill="url(#lampGlow)"/>
+          <polygon points="-24,18 24,18 16,-24 -16,-24" fill="#ffe49e" stroke="#1c1108" stroke-width="4"/>
+        </g>
+        <!-- Red booth chairs -->
+        <rect x="210" y="420" width="380" height="460" rx="50" fill="#7c1920" stroke="#140708" stroke-width="8"/>
+        <rect x="1310" y="420" width="400" height="460" rx="50" fill="#7c1920" stroke="#140708" stroke-width="8"/>
+      </svg>
+
+      <!-- Characters: Elon (Left) vs Russian Official (Right) -->
+      <div class="char-slot" id="c-s3-elon" style="left: 260px; top: 310px; width: 400px; height: 520px;"></div>
+      <div class="char-slot" id="c-s3-rus" style="left: 1260px; top: 300px; width: 420px; height: 540px;"></div>
+
+      <!-- FG: Round Dinner Table + Candle + Wine + Contract -->
+      <svg class="layer" viewBox="0 0 1920 1080" style="pointer-events:none;">
+        <ellipse cx="960" cy="845" rx="690" ry="120" fill="#e7dfd1" stroke="#111" stroke-width="8"/>
+        <rect x="270" y="845" width="1380" height="240" fill="#d3c9b8" stroke="#111" stroke-width="8"/>
+        <!-- Table Candle Glow -->
+        <circle cx="960" cy="770" r="145" fill="url(#lampGlow)" opacity="0.8"/>
+        <rect x="938" y="758" width="44" height="58" rx="8" fill="#fff2b2" stroke="#111" stroke-width="5"/>
+        <!-- Wine glasses -->
+        <g transform="translate(760, 775)">
+          <path d="M-20,-35 L20,-35 C20,-5 12,8 0,8 C-12,8 -20,-5 -20,-35 Z" fill="#991b1b" stroke="#111" stroke-width="4"/>
+          <line x1="0" y1="8" x2="0" y2="38" stroke="#111" stroke-width="4"/>
+          <line x1="-16" y1="38" x2="16" y2="38" stroke="#111" stroke-width="4"/>
+        </g>
+        <g transform="translate(1160, 775)">
+          <path d="M-20,-35 L20,-35 C20,-5 12,8 0,8 C-12,8 -20,-5 -20,-35 Z" fill="#991b1b" stroke="#111" stroke-width="4"/>
+          <line x1="0" y1="8" x2="0" y2="38" stroke="#111" stroke-width="4"/>
+          <line x1="-16" y1="38" x2="16" y2="38" stroke="#111" stroke-width="4"/>
+        </g>
+        <!-- Russian Price Sheet sliding onto table -->
+        <g id="s3-paper" transform="translate(960, 860)" opacity="0">
+          <rect x="-150" y="-75" width="300" height="150" rx="8" fill="#fffdf5" stroke="#111" stroke-width="6"/>
+          <text x="0" y="-26" text-anchor="middle" font-family="IBM Plex Mono" font-size="22" font-weight="700" fill="#52525b">GIÁ 1 TÊN LỬA ICBM</text>
+          <text id="s3-paper-price" x="0" y="42" text-anchor="middle" font-family="Barlow Condensed" font-size="68" font-weight="800" fill="#dc2626">$21,000,000</text>
+        </g>
+      </svg>
+
+      <!-- Location & Dotted Relation Strip -->
+      <div class="doc-tag" id="s3-loc" style="left: 90px; top: 74px;">
+        <div class="doc-bar gold"></div>
+        <div>
+          <div class="doc-title">MOSCOW, NGA</div>
+          <div class="doc-sub">THÁNG 2, 2002 · ĐÀM PHÁN MUA TÊN LỬA</div>
+        </div>
+      </div>
+
+      <div class="rel-strip" id="s3-rel">
+        <div class="rel-pill">ELON MUSK</div>
+        <div class="rel-dots"></div>
+        <div class="rel-pill" style="border-color:#ef4444; color:#fca5a5;">QUAN CHỨC TÊN LỬA NGA</div>
+      </div>
+
+      <!-- Speech Bubbles for Cameo Skit -->
+      <div class="speech" id="s3-bub-elon" style="left: 190px; top: 190px;">“Tôi cần mua một tên lửa!”</div>
+      <div class="speech" id="s3-bub-rus" style="right: 170px; top: 175px; background:#fff1f2; border-color:#991b1b;">“21 triệu đô một chiếc. Không mặc cả!”</div>
+
+      <div class="vignette"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- SCENE 5: FLIGHT HOME & MINIMALIST PAPER COST CHART                    -->
+  <!-- ===================================================================== -->
+  <div class="scene paper-bg" id="s5">
+    <div class="cam" id="s5-cam">
+      <!-- Subtle paper grid -->
+      <svg class="layer" viewBox="0 0 1920 1080">
+        <defs>
+          <pattern id="gridPaper" width="60" height="60" patternUnits="userSpaceOnUse">
+            <path d="M 60 0 L 0 0 0 60" fill="none" stroke="#c8c1b0" stroke-width="1.5" opacity="0.5"/>
+          </pattern>
+        </defs>
+        <rect width="1920" height="1080" fill="url(#gridPaper)"/>
+
+        <!-- Left Header -->
+        <text x="120" y="135" font-family="IBM Plex Mono" font-size="24" font-weight="700" fill="#78716c">BẢNG TÍNH TRÊN CHUYẾN BAY VỀ MỸ</text>
+        <text x="120" y="218" font-family="Barlow Condensed" font-size="84" font-weight="800" fill="#141414">NGUYÊN LIỆU CHỈ BẰNG <tspan fill="#dc2626">2%</tspan> GIÁ BÁN</text>
+
+        <!-- Minimalist Bar Chart (exact style of video 1) -->
+        <line x1="180" y1="880" x2="1140" y2="880" stroke="#18181b" stroke-width="7"/>
+
+        <!-- Bar 1: Buy Rocket ($65M) -->
+        <g id="s5-bar1">
+          <rect id="s5-bar1-rect" x="300" y="340" width="230" height="540" fill="#dc2626" stroke="#111" stroke-width="6"/>
+          <text x="415" y="315" text-anchor="middle" font-family="Barlow Condensed" font-size="68" font-weight="800" fill="#dc2626">$65M</text>
+          <text x="415" y="940" text-anchor="middle" font-family="IBM Plex Mono" font-size="28" font-weight="700" fill="#27272a">GIÁ MUA NGOÀI</text>
+        </g>
+
+        <!-- Bar 2: Raw Materials ($2M) -->
+        <g id="s5-bar2">
+          <rect id="s5-bar2-rect" x="750" y="838" width="230" height="42" fill="#16a34a" stroke="#111" stroke-width="6"/>
+          <text x="865" y="810" text-anchor="middle" font-family="Barlow Condensed" font-size="68" font-weight="800" fill="#15803d">$2M</text>
+          <text x="865" y="940" text-anchor="middle" font-family="IBM Plex Mono" font-size="28" font-weight="700" fill="#27272a">NHÔM · TITAN · CARBON</text>
+        </g>
+      </svg>
+
+      <!-- Right Side: Elon thinking + Failure Counter Stamp -->
+      <div class="char-slot" id="c-s5-elon" style="left: 1320px; top: 340px; width: 420px; height: 540px;"></div>
+
+      <div class="hud-counter" id="s5-fail" style="right: 120px; top: 110px; opacity: 0; border-color:#dc2626;">
+        <div class="hud-label" style="color:#fca5a5;">3 LẦN PHÓNG ĐẦU TIÊN · NỔ TUNG</div>
+        <div class="hud-val" id="s5-fail-num">-$100,000,000</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- SCENE 6: SPOTLIGHT CLIFFHANGER + TITLE CARD + STARSHIP LAUNCH         -->
+  <!-- ===================================================================== -->
+  <div class="scene" id="s6" style="background: #08090e;">
+    <div class="cam" id="s6-cam">
+      <svg class="layer" viewBox="0 0 1920 1080">
+        <defs>
+          <linearGradient id="spotBeam" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.22"/>
+            <stop offset="85%" stop-color="#ff6b3d" stop-opacity="0.06"/>
+            <stop offset="100%" stop-color="#ff6b3d" stop-opacity="0"/>
+          </linearGradient>
+          <radialGradient id="flameGrad" cx="50%" cy="15%" r="80%">
+            <stop offset="0%" stop-color="#fff7cc"/>
+            <stop offset="45%" stop-color="#fb923c"/>
+            <stop offset="100%" stop-color="#dc2626" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <!-- Dark skyline / stars -->
+        <rect width="1920" height="1080" fill="#090b12"/>
+        <g fill="#ffffff" opacity="0.45">
+          <circle cx="210" cy="220" r="2.5"/><circle cx="420" cy="150" r="2"/><circle cx="1510" cy="180" r="2.5"/>
+          <circle cx="1720" cy="310" r="2"/><circle cx="310" cy="480" r="2"/><circle cx="1620" cy="520" r="3"/>
+        </g>
+        <!-- Spotlight Cone (exact style of video 2 ending) -->
+        <polygon points="820,0 1100,0 1320,1080 600,1080" fill="url(#spotBeam)"/>
+        <ellipse cx="960" cy="965" rx="280" ry="44" fill="#ff7a45" opacity="0.22"/>
+
+        <!-- Starship Rocket on Pad / Launching -->
+        <g id="s6-starship" transform="translate(960, 880)">
+          <!-- Launch flame -->
+          <ellipse id="s6-flame" cx="0" cy="70" rx="58" ry="130" fill="url(#flameGrad)" opacity="0"/>
+          <!-- Main silver stainless hull -->
+          <path d="M-54,0 L-54,-300 C-54,-395 0,-455 0,-455 C0,-455 54,-395 54,-300 L54,0 Z" fill="#cbd5e1" stroke="#0f172a" stroke-width="7"/>
+          <path d="M0,-455 C0,-455 54,-395 54,-300 L54,0 L0,0 Z" fill="#94a3b8" opacity="0.55"/>
+          <!-- Flaps -->
+          <path d="M-54,-95 L-108,8 L-54,-8 Z" fill="#334155" stroke="#0f172a" stroke-width="6"/>
+          <path d="M54,-95 L108,8 L54,-8 Z" fill="#334155" stroke="#0f172a" stroke-width="6"/>
+          <path d="M-48,-315 L-84,-265 L-52,-250 Z" fill="#334155" stroke="#0f172a" stroke-width="5"/>
+          <path d="M48,-315 L84,-265 L52,-250 Z" fill="#334155" stroke="#0f172a" stroke-width="5"/>
+          <!-- Stripe / Logo -->
+          <rect x="-54" y="-210" width="108" height="22" fill="#0f172a"/>
+          <text x="0" y="-130" text-anchor="middle" font-family="Barlow Condensed" font-size="34" font-weight="800" fill="#0f172a" letter-spacing="3">SPACEX</text>
+        </g>
+      </svg>
+
+      <!-- Hero Title Card -->
+      <div class="hero-title-wrap" id="s6-title" style="opacity:0;">
+        <div class="hero-kicker">CÂU CHUYỆN THẬT · 2001 — 2026</div>
+        <div class="hero-title">ELON MUSK &amp; <span>SAO HỎA</span></div>
+      </div>
+
+      <div class="vignette"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- AUDIO TRACKS (1 mix.wav + targeted SFX on separate tracks)            -->
+  <!-- ===================================================================== -->
+  <audio id="mix" src="assets/mix.wav" data-start="0" data-duration="46" data-track-index="9" data-volume="1"></audio>
+  <audio id="sfx1" src="assets/sfx_whoosh.wav" data-start="0.2" data-duration="0.8" data-track-index="10" data-volume="0.45"></audio>
+  <audio id="sfx2" src="assets/sfx_hit.wav" data-start="5.0" data-duration="1.5" data-track-index="11" data-volume="0.65"></audio>
+  <audio id="sfx3" src="assets/sfx_ping.wav" data-start="18.0" data-duration="0.6" data-track-index="12" data-volume="0.5"></audio>
+  <audio id="sfx4" src="assets/sfx_whoosh.wav" data-start="25.0" data-duration="0.8" data-track-index="10" data-volume="0.45"></audio>
+  <audio id="sfx5" src="assets/sfx_hit.wav" data-start="32.0" data-duration="1.5" data-track-index="11" data-volume="0.65"></audio>
+  <audio id="sfx6" src="assets/sfx_ping.wav" data-start="39.0" data-duration="0.6" data-track-index="12" data-volume="0.55"></audio>
+
+</div>
+
+<script src="assets/gsap.min.js"></script>
+<script>
+(function () {
+  // =========================================================================
+  // 1. MODULAR 2D CARTOON CHARACTER RIG ENGINE (OverSimplified / Cutout Style)
+  // =========================================================================
+  let uid = 0;
+  function renderCharacter(containerId, opts) {
+    uid++;
+    const el = document.getElementById(containerId);
+    if (!el) return;
+    const skin = opts.skin || "#f3c79e";
+    const skinDark = opts.skinDark || "#d69c6d";
+    const hair = opts.hair || "elon";
+    const outfit = opts.outfit || "black-jacket";
+    const glasses = opts.glasses || false;
+    const flip = opts.flip ? "scale(-1,1) translate(-300,0)" : "";
+
+    const hairSVG = {
+      elon: `<path d="M70,112 C68,48 112,24 154,26 C198,28 232,54 232,112 C216,86 196,76 164,74 C132,72 98,84 70,112 Z" fill="#4a3121" stroke="#111" stroke-width="5"/>
+             <path d="M116,32 C142,46 176,46 206,38" fill="none" stroke="#2d1c12" stroke-width="4" stroke-linecap="round"/>`,
+      russian: `<path d="M72,118 C68,68 92,48 110,48 C102,72 100,90 88,118 Z" fill="#9ca3af" stroke="#111" stroke-width="5"/>
+                <path d="M228,118 C232,68 208,48 190,48 C198,72 200,90 212,118 Z" fill="#9ca3af" stroke="#111" stroke-width="5"/>
+                <path d="M112,48 C134,36 166,36 188,48" fill="none" stroke="#6b7280" stroke-width="4" stroke-linecap="round"/>`,
+      techGrey: `<path d="M68,116 C66,48 112,24 150,24 C192,24 234,48 232,116 C210,82 182,74 150,74 C118,74 90,82 68,116 Z" fill="#cbd5e1" stroke="#111" stroke-width="5"/>`,
+      bobBlack: `<path d="M62,175 C54,95 82,28 150,28 C218,28 246,95 238,175 L212,175 C216,120 206,82 150,82 C94,82 84,120 88,175 Z" fill="#18181b" stroke="#111" stroke-width="5"/>`
+    }[hair] || "";
+
+    const outfitSVG = {
+      "black-jacket": `
+        <path d="M104,225 C104,205 196,205 196,225 L208,365 C208,382 92,382 92,365 Z" fill="#1c1e24" stroke="#111" stroke-width="6"/>
+        <path d="M134,216 L150,265 L166,216 Z" fill="#2e3340" stroke="#111" stroke-width="4"/>
+        <line x1="150" y1="265" x2="150" y2="372" stroke="#3f4656" stroke-width="4"/>`,
+      "suit-grey": `
+        <path d="M100,224 C100,202 200,202 200,224 L214,368 C214,386 86,386 86,368 Z" fill="#374151" stroke="#111" stroke-width="6"/>
+        <polygon points="132,216 168,216 150,288" fill="#f8fafc" stroke="#111" stroke-width="4"/>
+        <polygon points="145,222 155,222 158,282 150,295 142,282" fill="#dc2626" stroke="#111" stroke-width="3"/>`,
+      "suit-navy": `
+        <path d="M102,224 C102,202 198,202 198,224 L210,366 C210,384 90,384 90,366 Z" fill="#1e3a5f" stroke="#111" stroke-width="6"/>
+        <polygon points="134,216 166,216 150,284" fill="#ffffff" stroke="#111" stroke-width="4"/>
+        <polygon points="146,222 154,222 157,276 150,288 143,276" fill="#eab308" stroke="#111" stroke-width="3"/>`
+    }[outfit] || "";
+
+    const glassesSVG = glasses ? `
+      <g stroke="#111" stroke-width="4" fill="rgba(255,255,255,0.22)">
+        <rect x="96" y="106" width="46" height="32" rx="8"/>
+        <rect x="158" y="106" width="46" height="32" rx="8"/>
+        <line x1="142" y1="120" x2="158" y2="120"/>
+      </g>` : "";
+
+    el.innerHTML = `
+      <svg viewBox="0 0 300 430" width="100%" height="100%">
+        <defs>
+          <radialGradient id="skinG${uid}" cx="36%" cy="32%" r="68%">
+            <stop offset="0%" stop-color="${skin}"/>
+            <stop offset="72%" stop-color="${skin}"/>
+            <stop offset="100%" stop-color="${skinDark}"/>
+          </radialGradient>
+        </defs>
+        <g transform="${flip}">
+          <!-- Legs -->
+          <g class="legs" stroke="#111" stroke-width="7" stroke-linecap="round">
+            <line x1="128" y1="366" x2="124" y2="418"/>
+            <line x1="172" y1="366" x2="176" y2="418"/>
+          </g>
+          <!-- Arms -->
+          <g class="arm-l" style="transform-origin:106px 245px;">
+            <path d="M106,245 Q64,280 54,322" fill="none" stroke="#111" stroke-width="7" stroke-linecap="round"/>
+          </g>
+          <g class="arm-r" style="transform-origin:194px 245px;">
+            <path d="M194,245 Q236,280 246,322" fill="none" stroke="#111" stroke-width="7" stroke-linecap="round"/>
+          </g>
+          <!-- Body -->
+          <g class="body-group">${outfitSVG}</g>
+          <!-- Head -->
+          <g class="head-group" style="transform-origin:150px 140px;">
+            <circle cx="150" cy="128" r="84" fill="url(#skinG${uid})" stroke="#111" stroke-width="6"/>
+            ${hairSVG}
+            <!-- Eyebrows & Eyes by expression -->
+            <g class="expr expr-neutral">
+              <circle cx="122" cy="124" r="6" fill="#111"/>
+              <circle cx="178" cy="124" r="6" fill="#111"/>
+              <path d="M108,106 Q122,100 136,106" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/>
+              <path d="M164,106 Q178,100 192,106" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/>
+            </g>
+            <g class="expr expr-happy" style="opacity:0;">
+              <path d="M108,126 Q122,108 136,126" fill="none" stroke="#111" stroke-width="5" stroke-linecap="round"/>
+              <path d="M164,126 Q178,108 192,126" fill="none" stroke="#111" stroke-width="5" stroke-linecap="round"/>
+            </g>
+            <g class="expr expr-smug" style="opacity:0;">
+              <circle cx="122" cy="126" r="6" fill="#111"/>
+              <circle cx="178" cy="126" r="6" fill="#111"/>
+              <line x1="106" y1="112" x2="138" y2="118" stroke="#111" stroke-width="5" stroke-linecap="round"/>
+              <line x1="194" y1="112" x2="162" y2="118" stroke="#111" stroke-width="5" stroke-linecap="round"/>
+            </g>
+            <g class="expr expr-shocked" style="opacity:0;">
+              <circle cx="122" cy="124" r="14" fill="#fff" stroke="#111" stroke-width="4"/>
+              <circle cx="122" cy="124" r="4" fill="#111"/>
+              <circle cx="178" cy="124" r="14" fill="#fff" stroke="#111" stroke-width="4"/>
+              <circle cx="178" cy="124" r="4" fill="#111"/>
+              <path d="M106,96 Q122,88 138,96" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/>
+              <path d="M162,96 Q178,88 194,96" fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"/>
+            </g>
+            ${glassesSVG}
+            <!-- Mouths -->
+            <g class="mouth mouth-smile">
+              <path d="M132,162 Q150,178 168,162" fill="none" stroke="#111" stroke-width="5" stroke-linecap="round"/>
+            </g>
+            <g class="mouth mouth-talk" style="opacity:0;">
+              <path d="M130,158 L170,158 C170,180 130,180 130,158 Z" fill="#ffffff" stroke="#111" stroke-width="4.5"/>
+            </g>
+            <g class="mouth mouth-open" style="opacity:0;">
+              <ellipse cx="150" cy="168" rx="14" ry="16" fill="#7f1d1d" stroke="#111" stroke-width="4.5"/>
+            </g>
+            <g class="mouth mouth-frown" style="opacity:0;">
+              <path d="M132,174 Q150,158 168,174" fill="none" stroke="#111" stroke-width="5" stroke-linecap="round"/>
+            </g>
+          </g>
+        </g>
+      </svg>`;
+  }
+
+  // Instantiate Modular Characters
+  renderCharacter("c-s1-elon", { hair: "elon", outfit: "black-jacket" });
+  renderCharacter("c-s3-elon", { hair: "elon", outfit: "black-jacket" });
+  renderCharacter("c-s3-rus",  { hair: "russian", outfit: "suit-grey", glasses: true, flip: true });
+  renderCharacter("c-s5-elon", { hair: "elon", outfit: "black-jacket", flip: true });
+
+  // Helper: swap expression & mouth deterministically on timeline
+  function setExpr(tl, charId, expr, mouth, at) {
+    tl.set(`#${charId} .expr`, { opacity: 0 }, at);
+    tl.set(`#${charId} .expr-${expr}`, { opacity: 1 }, at);
+    tl.set(`#${charId} .mouth`, { opacity: 0 }, at);
+    tl.set(`#${charId} .mouth-${mouth}`, { opacity: 1 }, at);
+  }
+
+  // Helper: deterministic talk bounce (no Math.random, no repeat:-1)
+  function talkBob(tl, charId, start, end) {
+    const step = 0.24;
+    let toggle = true;
+    for (let t = start; t < end - 0.1; t += step) {
+      tl.set(`#${charId} .mouth`, { opacity: 0 }, t);
+      tl.set(`#${charId} .mouth-${toggle ? "talk" : "smile"}`, { opacity: 1 }, t);
+      tl.to(`#${charId} .head-group`, { y: toggle ? -5 : 0, rotation: toggle ? 2 : -1, duration: step * 0.85, ease: "sine.inOut" }, t);
+      toggle = !toggle;
+    }
+    tl.to(`#${charId} .head-group`, { y: 0, rotation: 0, duration: 0.2 }, end);
+  }
+
+  // =========================================================================
+  // 2. TIMING CONFIG (cập nhật từ assets/timing.json)
+  // =========================================================================
+  const T = {
+    s1Start: 0.0,   s1End: 5.0,
+    s2Start: 5.0,   s2End: 8.2,
+    s3Start: 8.2,   s3SkitStart: 15.0, s3RusStart: 18.0, s3End: 24.5,
+    s5Start: 24.5,  s5FailAt: 31.5,    s5End: 37.5,
+    s6Start: 37.5,  total: 46.0
+  };
+
+  // =========================================================================
+  // 3. MASTER GSAP TIMELINE
+  // =========================================================================
+  const tl = gsap.timeline({ paused: true });
+
+  // --- SCENE 1: HOOK (Elon + Mars + $65M) ---
+  tl.set("#s1", { autoAlpha: 1 }, T.s1Start);
+  setExpr(tl, "c-s1-elon", "happy", "smile", T.s1Start);
+  tl.fromTo("#s1-cam", { scale: 1.0 }, { scale: 1.08, x: -24, duration: T.s1End - T.s1Start, ease: "none" }, T.s1Start);
+  tl.to("#s1-mars", { y: 300, duration: T.s1End - T.s1Start, ease: "none" }, T.s1Start);
+  tl.fromTo("#c-s1-elon", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "back.out(1.4)" }, T.s1Start + 0.15);
+  tl.to("#s1-tag", { opacity: 1, x: 12, duration: 0.45, ease: "power2.out" }, T.s1Start + 0.6);
+  tl.fromTo("#s1-price", { opacity: 0, scale: 0.75 }, { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(1.6)" }, T.s1Start + 1.6);
+  tl.fromTo("#s1-rocket", { y: 820, opacity: 0 }, { y: 780, opacity: 1, duration: 0.55, ease: "power2.out" }, T.s1Start + 1.1);
+  talkBob(tl, "c-s1-elon", T.s1Start + 0.6, T.s1End - 0.5);
+  tl.set("#s1", { autoAlpha: 0 }, T.s1End);
+
+  // --- SCENE 2: BLACK PUNCHLINE CARD ---
+  tl.set("#s2", { autoAlpha: 1 }, T.s2Start);
+  tl.fromTo("#s2-punch .pw", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.25, stagger: 0.14, ease: "power2.out" }, T.s2Start + 0.18);
+  tl.set("#s2", { autoAlpha: 0 }, T.s2End);
+
+  // --- SCENE 3 & 4: MOSCOW NEGOTIATION + CAMEO SKIT ---
+  tl.set("#s3", { autoAlpha: 1 }, T.s3Start);
+  setExpr(tl, "c-s3-elon", "neutral", "smile", T.s3Start);
+  setExpr(tl, "c-s3-rus", "smug", "smile", T.s3Start);
+  tl.fromTo("#s3-cam", { scale: 1.0, x: 0, y: 0 }, { scale: 1.06, duration: T.s3SkitStart - T.s3Start, ease: "none" }, T.s3Start);
+  tl.fromTo("#s3-rel", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.45 }, T.s3Start + 0.5);
+
+  // Cameo Part A: Elon asks (camera pans slightly left & zooms)
+  tl.to("#s3-cam", { scale: 1.18, x: 140, y: 25, duration: 0.55, ease: "power2.out" }, T.s3SkitStart);
+  tl.to("#s3-bub-elon", { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(1.7)" }, T.s3SkitStart + 0.15);
+  tl.to("#c-s3-elon .arm-r", { rotation: -45, duration: 0.35, ease: "power2.out" }, T.s3SkitStart + 0.2);
+  talkBob(tl, "c-s3-elon", T.s3SkitStart + 0.1, T.s3RusStart - 0.35);
+
+  // Cameo Part B: Russian Official laughs & pushes $21M sheet
+  tl.to("#s3-bub-elon", { opacity: 0, duration: 0.2 }, T.s3RusStart - 0.15);
+  tl.to("#s3-cam", { scale: 1.18, x: -130, y: 25, duration: 0.55, ease: "power2.out" }, T.s3RusStart);
+  tl.to("#s3-bub-rus", { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(1.7)" }, T.s3RusStart + 0.15);
+  tl.fromTo("#s3-paper", { opacity: 0, x: 1120, y: 860, scale: 0.7 }, { opacity: 1, x: 960, y: 845, scale: 1, duration: 0.45, ease: "back.out(1.5)" }, T.s3RusStart + 0.35);
+  talkBob(tl, "c-s3-rus", T.s3RusStart + 0.1, T.s3End - 1.4);
+
+  // Elon shocked reaction (zoom back slightly to show both)
+  tl.to("#s3-cam", { scale: 1.06, x: 0, y: 0, duration: 0.5, ease: "power2.inOut" }, T.s3End - 1.5);
+  setExpr(tl, "c-s3-elon", "shocked", "open", T.s3End - 1.4);
+  tl.set("#s3", { autoAlpha: 0 }, T.s3End);
+
+  // --- SCENE 5: FLIGHT EXCEL + MINIMALIST BAR CHART + -$100M ---
+  tl.set("#s5", { autoAlpha: 1 }, T.s5Start);
+  setExpr(tl, "c-s5-elon", "neutral", "smile", T.s5Start);
+  tl.fromTo("#s5-cam", { scale: 1.0 }, { scale: 1.05, duration: T.s5End - T.s5Start, ease: "none" }, T.s5Start);
+  tl.fromTo("#s5-bar1-rect", { attr: { y: 880, height: 0 } }, { attr: { y: 340, height: 540 }, duration: 0.85, ease: "power3.out" }, T.s5Start + 0.3);
+  tl.fromTo("#s5-bar2-rect", { attr: { y: 880, height: 0 } }, { attr: { y: 838, height: 42 }, duration: 0.65, ease: "power3.out" }, T.s5Start + 1.2);
+  tl.fromTo("#c-s5-elon", { x: 80, opacity: 0 }, { x: 0, opacity: 1, duration: 0.55, ease: "power2.out" }, T.s5Start + 0.4);
+
+  // 3 Failed Launches -$100M
+  tl.fromTo("#s5-fail", { opacity: 0, scale: 1.45, rotation: -6 }, { opacity: 1, scale: 1, rotation: -3, duration: 0.4, ease: "back.out(1.8)" }, T.s5FailAt);
+  setExpr(tl, "c-s5-elon", "shocked", "frown", T.s5FailAt + 0.1);
+  tl.set("#s5", { autoAlpha: 0 }, T.s5End);
+
+  // --- SCENE 6: SPOTLIGHT + STARSHIP LAUNCH + TITLE CARD ---
+  tl.set("#s6", { autoAlpha: 1 }, T.s6Start);
+  tl.fromTo("#s6-cam", { scale: 1.08 }, { scale: 1.0, duration: T.total - T.s6Start, ease: "power1.out" }, T.s6Start);
+  tl.fromTo("#s6-title", { opacity: 0, y: -24 }, { opacity: 1, y: 0, duration: 0.7, ease: "power3.out" }, T.s6Start + 0.5);
+  tl.to("#s6-flame", { opacity: 0.95, duration: 0.4 }, T.s6Start + 2.0);
+  tl.to("#s6-starship", { y: 580, duration: T.total - T.s6Start - 2.2, ease: "power2.in" }, T.s6Start + 2.2);
+
+  // Pad timeline to exact total duration
+  tl.to({}, { duration: 0.01 }, T.total);
+
+  window.__timelines = window.__timelines || {};
+  window.__timelines["root"] = tl;
+})();
+</script>
+</body>
+</html>

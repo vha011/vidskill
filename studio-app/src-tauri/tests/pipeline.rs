@@ -1,0 +1,316 @@
+//! Test cho tầng pipeline (Phase 2): tách câu lệnh, sinh slug, dựng lệnh từng bước,
+//! tiền điều kiện. Không chạy script thật — chỉ kiểm tra phần logic thuần.
+
+use std::fs;
+use std::path::PathBuf;
+
+use vidskill_studio_lib::testing::{
+    invocation_for_test, parse_command_for_test, precheck_for_test, slugify_for_test,
+    step_args_for_test, steps_for_test, valid_slug_for_test, PathsForTest,
+};
+
+/// Dựng `PathsForTest` với cấu trúc thư mục tối thiểu (không cần repo thật).
+fn tmp_paths(tag: &str) -> (PathsForTest, PathBuf) {
+    let mut root = std::env::temp_dir();
+    root.push(format!("vidskill-pipe-{tag}-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    fs::create_dir_all(&root).unwrap();
+
+    let repo = root.join("vidskill");
+    // Script dùng chung phải tồn tại để `invocation` dựng được lệnh.
+    let scripts = repo.join("skills-v2").join("_shared").join("scripts");
+    fs::create_dir_all(&scripts).unwrap();
+    for f in [
+        "build_voiceover.py",
+        "mix_audio.py",
+        "fetch_assets.py",
+        "cards.py",
+        "package_output.py",
+        "qa_video.py",
+        "clone_voice.py",
+        "new-project.bat",
+    ] {
+        fs::write(scripts.join(f), b"# stub").unwrap();
+    }
+    fs::create_dir_all(root.join("herk-edit-kit")).unwrap();
+    fs::create_dir_all(root.join("output")).unwrap();
+
+    // Venv giả để `python_for` chọn đường dẫn venv (không cần chạy được).
+    let venv = root
+        .join("VieNeu-TTS")
+        .join(".venv")
+        .join("Scripts")
+        .join("python.exe");
+    fs::create_dir_all(venv.parent().unwrap()).unwrap();
+    fs::write(&venv, b"stub").unwrap();
+
+    let p = PathsForTest {
+        root: root.clone(),
+        repo,
+        output: root.join("output"),
+        voice_samples: root.join("voice_samples"),
+    };
+    (p, root)
+}
+
+// ---------------------------------------------------------------------------
+// Câu lệnh chat
+// ---------------------------------------------------------------------------
+
+#[test]
+fn tach_cau_lenh_chuan_do_ui_sinh() {
+    // Câu lệnh thật của `buildCommand` trong App.tsx.
+    let (preset, voice, secs, theme, topic) =
+        parse_command_for_test("A, Vox Cards (v2 Chống lặp), Adam bựa, 60 giây, [Vox Cổ Điển], Elon lên Sao Hoả");
+    assert_eq!(preset.as_deref(), Some("Vox Cards (v2 Chống lặp)"));
+    assert_eq!(voice.as_deref(), Some("Adam bựa"));
+    assert_eq!(secs, Some(60));
+    assert_eq!(theme.as_deref(), Some("Vox Cổ Điển"));
+    assert_eq!(topic, "Elon lên Sao Hoả");
+}
+
+#[test]
+fn tach_cau_lenh_khi_chua_go_chu_de() {
+    let (preset, voice, secs, theme, topic) =
+        parse_command_for_test("A, Vox Cards (v2 Chống lặp), Adam bựa, 60 giây, [Vox Cổ Điển], ");
+    assert_eq!(preset.as_deref(), Some("Vox Cards (v2 Chống lặp)"));
+    assert_eq!(voice.as_deref(), Some("Adam bựa"));
+    assert_eq!(secs, Some(60));
+    assert_eq!(theme.as_deref(), Some("Vox Cổ Điển"));
+    assert_eq!(topic, "");
+}
+
+#[test]
+fn tach_cau_lenh_khong_co_theme() {
+    let (_, _, secs, theme, topic) = parse_command_for_test("A, FDI Timeline, Trúc Ly, 90s, Kinh tế Việt Nam");
+    assert_eq!(secs, Some(90));
+    assert_eq!(theme, None);
+    assert_eq!(topic, "Kinh tế Việt Nam");
+}
+
+#[test]
+fn tach_cau_lenh_dau_phay_trong_ngoac_khong_cat() {
+    // Theme có dấu phẩy — không được cắt làm đôi.
+    let (_, _, _, theme, _) = parse_command_for_test("A, P, V, 60 giây, [Vox, bản đặc biệt], chủ đề");
+    assert_eq!(theme.as_deref(), Some("Vox, bản đặc biệt"));
+}
+
+#[test]
+fn tach_cau_lenh_thieu_thoi_luong() {
+    let (preset, _, secs, _, topic) = parse_command_for_test("A, Vox Cards, Adam bựa, chủ đề tự do");
+    assert_eq!(preset.as_deref(), Some("Vox Cards"));
+    assert_eq!(secs, None);
+    // Không có thời lượng ⇒ không dám gán giọng, phần còn lại là chủ đề.
+    assert_eq!(topic, "Adam bựa, chủ đề tự do");
+}
+
+#[test]
+fn tach_cau_lenh_phut_thanh_giay() {
+    let (_, _, secs, _, _) = parse_command_for_test("A, P, V, 2 phút, abc");
+    assert_eq!(secs, Some(120));
+}
+
+// ---------------------------------------------------------------------------
+// Slug
+// ---------------------------------------------------------------------------
+
+#[test]
+fn slug_bo_dau_tieng_viet() {
+    assert_eq!(slugify_for_test("Elon Musk lên Sao Hoả"), "elon-musk-len-sao-hoa");
+    assert_eq!(slugify_for_test("Đường lên Điện Biên Phủ"), "duong-len-dien-bien-phu");
+    assert_eq!(slugify_for_test("  Giá vàng tăng 20%  "), "gia-vang-tang-20");
+    assert_eq!(slugify_for_test("Chip AI & Đài Loan"), "chip-ai-dai-loan");
+}
+
+#[test]
+fn slug_rong_thi_co_mac_dinh() {
+    assert_eq!(slugify_for_test(""), "video-moi");
+    assert_eq!(slugify_for_test("!!! ??? ..."), "video-moi");
+}
+
+#[test]
+fn slug_khong_dai_qua_gioi_han() {
+    let s = slugify_for_test(&"a".repeat(200));
+    assert!(s.len() <= 48, "slug dài {} ký tự", s.len());
+    assert!(valid_slug_for_test(&s));
+}
+
+#[test]
+fn chan_slug_doc_hai() {
+    assert!(valid_slug_for_test("elon-mars-vox"));
+    assert!(!valid_slug_for_test("../etc"));
+    assert!(!valid_slug_for_test("Elon MARS"));
+    assert!(!valid_slug_for_test("a/b"));
+    assert!(!valid_slug_for_test(""));
+    assert!(!valid_slug_for_test(&"x".repeat(80)));
+}
+
+// ---------------------------------------------------------------------------
+// Dựng lệnh
+// ---------------------------------------------------------------------------
+
+#[test]
+fn cac_buoc_dung_thu_tu_trong_pipeline_md() {
+    let ids: Vec<String> = steps_for_test().into_iter().map(|(id, _)| id).collect();
+    assert_eq!(
+        ids,
+        vec![
+            "voiceover", "mix", "assets", "cards", "lint", "render", "package", "qa"
+        ]
+    );
+}
+
+#[test]
+fn buoc_voiceover_chay_bang_python_cua_venv() {
+    let (p, _d) = tmp_paths("voiceover");
+    let a = step_args_for_test(&p, "demo-vox");
+    let inv = invocation_for_test(&p, "voiceover", &a).unwrap();
+    assert!(
+        inv.program.ends_with("python.exe"),
+        "phải dùng python của venv, nhận { }",
+        inv.program
+    );
+    assert!(inv.program.contains("VieNeu-TTS"));
+    // script + thư-mục-dự-án + script.json
+    assert_eq!(inv.args.len(), 3);
+    assert!(inv.args[0].ends_with("build_voiceover.py"));
+    assert!(inv.args[1].ends_with("demo-vox"));
+    assert!(inv.args[2].ends_with("script.json"));
+}
+
+#[test]
+fn buoc_mix_truyen_acts_khi_co() {
+    let (p, _d) = tmp_paths("mix");
+    let mut a = step_args_for_test(&p, "demo-vox");
+    a.acts = Some("hook:0,build:12,climax:62,resolve:88".into());
+    let inv = invocation_for_test(&p, "mix", &a).unwrap();
+    assert!(inv.args[0].ends_with("mix_audio.py"));
+    assert!(inv.args.contains(&"--acts".to_string()));
+    assert!(inv.args.contains(&"hook:0,build:12,climax:62,resolve:88".to_string()));
+}
+
+#[test]
+fn buoc_cards_dung_subcommand_build_va_kit() {
+    let (p, _d) = tmp_paths("cards");
+    let a = step_args_for_test(&p, "demo-vox");
+    let inv = invocation_for_test(&p, "cards", &a).unwrap();
+    assert_eq!(inv.args[1], "build");
+    assert!(inv.args[3].ends_with("storyboard.json"));
+    assert!(inv.args.contains(&"--kit".to_string()));
+}
+
+#[test]
+fn buoc_render_chay_trong_herk_edit_kit_va_xuat_mp4_tuyet_doi() {
+    let (p, d) = tmp_paths("render");
+    let a = step_args_for_test(&p, "demo-vox");
+    let inv = invocation_for_test(&p, "render", &a).unwrap();
+    assert_eq!(inv.cwd, d.join("herk-edit-kit"));
+    assert_eq!(inv.args[0], "hyperframes");
+    assert_eq!(inv.args[1], "render");
+    assert_eq!(inv.args[2], "video-projects/demo-vox");
+    // Đường dẫn output phải tuyệt đối (HyperFrames chạy trong kit).
+    let out = &inv.args[4];
+    assert!(
+        out.ends_with("output\\demo-vox\\demo-vox.mp4")
+            || out.ends_with("output/demo-vox/demo-vox.mp4"),
+        "output = {out}"
+    );
+    assert!(inv.args.contains(&"-q".to_string()));
+    assert!(inv.args.contains(&"draft".to_string()));
+}
+
+#[test]
+fn buoc_lint_khong_co_output() {
+    let (p, _d) = tmp_paths("lint");
+    let a = step_args_for_test(&p, "demo-vox");
+    let inv = invocation_for_test(&p, "lint", &a).unwrap();
+    assert_eq!(inv.args[1], "lint");
+    assert!(!inv.args.contains(&"--output".to_string()));
+}
+
+#[test]
+fn buoc_qa_truyen_mp4_va_project() {
+    let (p, d) = tmp_paths("qa");
+    let a = step_args_for_test(&p, "demo-vox");
+    let inv = invocation_for_test(&p, "qa", &a).unwrap();
+    assert!(inv.args[0].ends_with("qa_video.py"));
+    let mp4 = &inv.args[1];
+    assert!(mp4.ends_with("demo-vox.mp4"));
+    assert!(mp4.contains("output"));
+    assert_eq!(inv.args[2], "--project");
+    assert_eq!(PathBuf::from(&inv.args[3]), d.join("herk-edit-kit/video-projects/demo-vox"));
+}
+
+// ---------------------------------------------------------------------------
+// Tiền điều kiện
+// ---------------------------------------------------------------------------
+
+#[test]
+fn thieu_script_json_thi_bao_loi_ro_rang() {
+    let (p, _d) = tmp_paths("pre-vo");
+    let a = step_args_for_test(&p, "demo-vox");
+    fs::create_dir_all(&a.project).unwrap();
+    let err = precheck_for_test(&p, "voiceover", &a).unwrap_err();
+    assert!(err.contains("script.json"), "thông báo: {err}");
+}
+
+#[test]
+fn du_script_json_thi_qua_tien_kiem() {
+    let (p, _d) = tmp_paths("pre-vo-ok");
+    let a = step_args_for_test(&p, "demo-vox");
+    fs::create_dir_all(&a.project).unwrap();
+    fs::write(a.project.join("script.json"), b"{}").unwrap();
+    assert!(precheck_for_test(&p, "voiceover", &a).is_ok());
+}
+
+#[test]
+fn thieu_vo_wav_thi_khong_cho_tron_nhac() {
+    let (p, _d) = tmp_paths("pre-mix");
+    let a = step_args_for_test(&p, "demo-vox");
+    fs::create_dir_all(a.project.join("assets")).unwrap();
+    let err = precheck_for_test(&p, "mix", &a).unwrap_err();
+    assert!(err.contains("vo.wav"), "thông báo: {err}");
+
+    fs::write(a.project.join("assets").join("vo.wav"), b"RIFF").unwrap();
+    assert!(precheck_for_test(&p, "mix", &a).is_ok());
+}
+
+#[test]
+fn thieu_mp4_thi_khong_cho_qa() {
+    let (p, d) = tmp_paths("pre-qa");
+    let a = step_args_for_test(&p, "demo-vox");
+    fs::create_dir_all(d.join("herk-edit-kit/video-projects/demo-vox")).unwrap();
+    let err = precheck_for_test(&p, "qa", &a).unwrap_err();
+    assert!(err.contains("mp4"), "thông báo: {err}");
+
+    fs::create_dir_all(d.join("output/demo-vox")).unwrap();
+    fs::write(d.join("output/demo-vox/demo-vox.mp4"), b"x").unwrap();
+    assert!(precheck_for_test(&p, "qa", &a).is_ok());
+}
+
+#[test]
+fn thieu_thu_muc_du_an_thi_bao_loi() {
+    let (p, _d) = tmp_paths("pre-missing");
+    let mut a = step_args_for_test(&p, "khong-ton-tai");
+    a.script_json = None;
+    let err = precheck_for_test(&p, "assets", &a).unwrap_err();
+    assert!(err.contains("Chưa có thư mục dự án"), "thông báo: {err}");
+}
+
+#[test]
+fn thieu_venv_thi_voiceover_bao_loi_con_mix_thi_khong() {
+    let (p, d) = tmp_paths("pre-venv");
+    // Xoá venv giả.
+    fs::remove_dir_all(d.join("VieNeu-TTS")).unwrap();
+    let a = step_args_for_test(&p, "demo-vox");
+    fs::create_dir_all(a.project.join("assets")).unwrap();
+    fs::write(a.project.join("script.json"), b"{}").unwrap();
+    fs::write(a.project.join("assets").join("vo.wav"), b"RIFF").unwrap();
+
+    let err = invocation_for_test(&p, "voiceover", &a).unwrap_err();
+    assert!(err.contains("VieNeu-TTS"), "thông báo: {err}");
+
+    // mix chỉ cần python trong PATH.
+    let inv = invocation_for_test(&p, "mix", &a).unwrap();
+    assert_eq!(inv.program, "python");
+}

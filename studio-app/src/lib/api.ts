@@ -1,0 +1,399 @@
+/**
+ * Lớp bọc mỏng quanh Tauri `invoke`.
+ * Khi chạy trong trình duyệt thuần (vite dev không kèm Tauri) các lệnh sẽ trả về
+ * dữ liệu giả lập để UI vẫn render được — thuận tiện khi phát triển giao diện.
+ */
+import { invoke as tauriInvoke } from "@tauri-apps/api/core";
+
+export type VideoItem = {
+  slug: string;
+  name: string;
+  path: string;
+  size: number;
+  modified: number;
+  has_qa: boolean;
+  qa_path: string | null;
+};
+
+export type VoiceFile = { name: string; path: string };
+
+export type PathsInfo = {
+  root: string;
+  repo: string;
+  kit: string;
+  output: string;
+  voice_samples: string;
+  voices: VoiceFile[];
+};
+
+// ---------------------------------------------------------------------------
+// Phase 2 — pipeline
+// ---------------------------------------------------------------------------
+
+export type PipelineStep = { id: string; label: string };
+
+export type RunStepArgs = {
+  step: string;
+  slug: string;
+  quality?: string;
+  acts?: string | null;
+  chain?: boolean;
+  /** Bảng màu Vox cho `cards.py build --theme`. */
+  theme?: string | null;
+};
+
+export type StepPlan = {
+  step: string;
+  program: string;
+  args: string[];
+  cwd: string;
+  ok: boolean;
+  problem: string | null;
+};
+
+export type EnvReport = {
+  venv_python: string | null;
+  node: string | null;
+  npx: string | null;
+  ffmpeg: string | null;
+  kit_dir: string;
+  kit_ok: boolean;
+  scripts_ok: boolean;
+  problems: string[];
+};
+
+export type ParsedCommand = {
+  preset: string | null;
+  voice: string | null;
+  seconds: number | null;
+  theme: string | null;
+  topic: string;
+};
+
+export type ScaffoldResult = {
+  slug: string;
+  project: string;
+  output: string;
+  log: string[];
+};
+
+export type TimingSentence = {
+  i: number;
+  text: string;
+  voice?: string | null;
+  start: number;
+  end: number;
+  pause_after: number;
+  kind: string;
+  scene_end: number;
+};
+
+export type Timing = { total: number; sentences: TimingSentence[] };
+
+export type CloneVoiceArgs = {
+  action: "list" | "add" | "remove" | "say";
+  name?: string | null;
+  audio?: string[] | null;
+  text?: string | null;
+  outPath?: string | null;
+  noDenoise?: boolean | null;
+};
+
+export type CloneResult = { ok: boolean; raw: string; log: string[] };
+
+/** Một câu trong `script.json` (khớp `build_voiceover.py`). */
+export type ScriptSentence = { text: string; pause: "sentence" | "scene" | "question" };
+
+export type ScriptFile = {
+  voice: string;
+  pauses: { sentence: number; scene: number; question: number };
+  lead: number;
+  tail: number;
+  sentences: ScriptSentence[];
+};
+
+/** Beat trong `storyboard.json` (khớp `cards.py build`). */
+export type StoryBeat = {
+  card: string;
+  from: number;
+  to: number;
+  slots?: Record<string, string>;
+  images?: Record<string, string>;
+  config?: Record<string, unknown>;
+};
+
+export type Storyboard = {
+  style: string;
+  theme: string;
+  lang: string;
+  beats: StoryBeat[];
+};
+
+export type DraftResult = {
+  script: ScriptFile;
+  storyboard: Storyboard;
+  title: string;
+  selected: string;
+  project: string;
+  notes: string[];
+  script_path: string;
+  storyboard_path: string;
+  estimate_seconds: number;
+};
+
+export type Cleaned = { kept: string[]; removed: string[] };
+
+/** Event do backend phát ra khi chạy pipeline. */
+export type PipelineLineEvent = {
+  run_id: string;
+  step: string;
+  stream: "stdout" | "stderr";
+  text: string;
+};
+
+export type PipelineDoneEvent = {
+  run_id: string;
+  step: string;
+  code: number | null;
+  cancelled: boolean;
+  secs: number;
+};
+
+export const isTauri = (): boolean =>
+  typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+
+const DEMO_VIDEOS: VideoItem[] = [
+  {
+    slug: "china-ai-chip-war-vox",
+    name: "china-ai-chip-war-vox.mp4",
+    path: "D:\\Downloads\\git\\output\\china-ai-chip-war-vox.mp4",
+    size: 251_885_764,
+    modified: Date.now(),
+    has_qa: true,
+    qa_path: "D:\\Downloads\\git\\output\\china-ai-chip-war-vox-qa.jpg",
+  },
+  {
+    slug: "chipwar-chronicle",
+    name: "chipwar-chronicle.mp4",
+    path: "D:\\Downloads\\git\\output\\chipwar-chronicle.mp4",
+    size: 58_159_316,
+    modified: Date.now() - 3_600_000,
+    has_qa: true,
+    qa_path: "D:\\Downloads\\git\\output\\chipwar-chronicle-qa.jpg",
+  },
+];
+
+const DEMO_PATHS: PathsInfo = {
+  root: "D:\\Downloads\\git",
+  repo: "D:\\Downloads\\git\\vidskill",
+  kit: "D:\\Downloads\\git\\herk-edit-kit",
+  output: "D:\\Downloads\\git\\output",
+  voice_samples: "D:\\Downloads\\git\\vidskill\\voice_samples",
+  voices: [],
+};
+
+async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
+  if (!isTauri()) {
+    return demo<T>(cmd, args);
+  }
+  return tauriInvoke<T>(cmd, args);
+}
+
+function demo<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
+  switch (cmd) {
+    case "get_paths":
+      return Promise.resolve(DEMO_PATHS as unknown as T);
+    case "list_videos":
+      return Promise.resolve(DEMO_VIDEOS as unknown as T);
+    case "video_url":
+      return Promise.resolve("" as unknown as T);
+    case "read_voice_choice":
+      return Promise.resolve(null as unknown as T);
+    case "pipeline_steps":
+      return Promise.resolve(DEMO_STEPS as unknown as T);
+    case "check_env":
+      return Promise.resolve({
+        venv_python: "D:\\Downloads\\git\\VieNeu-TTS\\.venv\\Scripts\\python.exe",
+        node: "v20.11.0",
+        npx: "10.2.4",
+        ffmpeg: "ffmpeg version 7.0",
+        kit_dir: DEMO_PATHS.kit,
+        kit_ok: true,
+        scripts_ok: true,
+        problems: [],
+      } as unknown as T);
+    case "make_slug":
+      return Promise.resolve(
+        String(args?.topic ?? "")
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/đ/g, "d")
+          .replace(/Đ/g, "D")
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "") as unknown as T,
+      );
+    case "plan_step":
+      return Promise.resolve({
+        step: String(args?.args ?? ""),
+        program: "python",
+        args: [],
+        cwd: DEMO_PATHS.kit,
+        ok: true,
+        problem: null,
+      } as unknown as T);
+    case "run_step":
+      return Promise.resolve("demo-run" as unknown as T);
+    case "cancel_step":
+      return Promise.resolve(false as unknown as T);
+    case "read_timing":
+      return Promise.resolve(null as unknown as T);
+    case "parse_command":
+      return Promise.resolve({
+        preset: null,
+        voice: null,
+        seconds: null,
+        theme: null,
+        topic: "",
+      } as unknown as T);
+    case "clone_voice":
+      return Promise.resolve({ ok: true, raw: "{\"ok\":true,\"voices\":[]}", log: [] } as unknown as T);
+    case "draft_script": {
+      const topic = String(args?.topic ?? "chủ đề mẫu");
+      const sentences: ScriptSentence[] = [
+        { text: `${topic} — và đây là điều đáng chú ý nhất.`, pause: "sentence" },
+        { text: "Để hiểu rõ, hãy nhìn vào bối cảnh phía sau.", pause: "scene" },
+        { text: "Điểm thứ nhất: tác động trực tiếp tới người trong cuộc.", pause: "sentence" },
+        { text: "Vậy câu hỏi đặt ra là: mọi thứ sẽ đi về đâu?", pause: "question" },
+      ];
+      return Promise.resolve({
+        script: {
+          voice: "Hải Đăng",
+          pauses: { sentence: 0.7, scene: 1.3, question: 1.5 },
+          lead: 0.5,
+          tail: 1.5,
+          sentences,
+        },
+        storyboard: {
+          style: "vox-explainer",
+          theme: "vox-yellow",
+          lang: "vi",
+          beats: [
+            { card: "vox-explainer.t1.section.markerbox", from: 1, to: 2, slots: {} },
+            { card: "vox-explainer.t1.section.stacked", from: 3, to: 4, slots: {} },
+          ],
+        },
+        title: topic,
+        selected: topic,
+        project: `${DEMO_PATHS.kit}/video-projects/demo`,
+        notes: ["Chế độ xem trước: chưa gọi backend."],
+        script_path: `${DEMO_PATHS.kit}/video-projects/demo/script.json`,
+        storyboard_path: `${DEMO_PATHS.kit}/video-projects/demo/storyboard.json`,
+        estimate_seconds: 24,
+      } as unknown as T);
+    }
+    case "read_script":
+      return Promise.resolve(null as unknown as T);
+    case "clean_project":
+      return Promise.resolve({ kept: [], removed: [] } as unknown as T);
+    default:
+      return Promise.resolve(undefined as unknown as T);
+  }
+}
+
+const DEMO_STEPS: PipelineStep[] = [
+  { id: "voiceover", label: "Sinh giọng đọc (build_voiceover.py)" },
+  { id: "mix", label: "Trộn nhạc + chuẩn hoá −14 LUFS (mix_audio.py)" },
+  { id: "assets", label: "Tải ảnh/bản đồ thật (fetch_assets.py)" },
+  { id: "cards", label: "Ghép card Vox (cards.py build)" },
+  { id: "lint", label: "Kiểm tra HyperFrames (hyperframes lint)" },
+  { id: "render", label: "Render MP4 (hyperframes render)" },
+  { id: "package", label: "Đóng gói output (package_output.py)" },
+  { id: "qa", label: "Kiểm tra thành phẩm (qa_video.py)" },
+];
+
+export const api = {
+  getPaths: () => call<PathsInfo>("get_paths"),
+  listVideos: () => call<VideoItem[]>("list_videos"),
+  videoUrl: (path: string) => call<string>("video_url", { path }),
+  qaUrl: (slug: string) => call<string | null>("qa_url", { slug }),
+  voiceUrl: (file: string) => call<string | null>("voice_url", { file }),
+  imageUrl: (rel: string) => call<string | null>("image_url", { rel }),
+  reveal: (path: string) => call<void>("reveal_in_explorer", { path }),
+  writeVoiceChoice: (voice: string) => call<void>("write_voice_choice", { voice }),
+  readVoiceChoice: () => call<string | null>("read_voice_choice"),
+
+  // ---------- Phase 2: pipeline ----------
+  pipelineSteps: () => call<PipelineStep[]>("pipeline_steps"),
+  checkEnv: () => call<EnvReport>("check_env"),
+  planStep: (args: RunStepArgs) => call<StepPlan>("plan_step", { args }),
+  runStep: (args: RunStepArgs) => call<string>("run_step", { args }),
+  cancelStep: (runId: string) => call<boolean>("cancel_step", { runId }),
+  makeSlug: (topic: string) => call<string>("make_slug", { topic }),
+  parseCommand: (text: string) => call<ParsedCommand>("parse_command", { text }),
+  scaffoldProject: (
+    skill: string,
+    slug: string,
+    theme?: string | null,
+    scriptJson?: string | null,
+  ) =>
+    call<ScaffoldResult>("scaffold_project", {
+      skill,
+      slug,
+      theme: theme ?? null,
+      scriptJson: scriptJson ?? null,
+    }),
+  readTiming: (slug: string) => call<Timing | null>("read_timing", { slug }),
+  cloneVoice: (args: CloneVoiceArgs) => call<CloneResult>("clone_voice", args),
+
+  // ---------- Phase 2: soạn kịch bản ----------
+  draftScript: (
+    topic: string,
+    slug: string,
+    opts?: { seconds?: number; voice?: string; theme?: string },
+  ) =>
+    call<DraftResult>("draft_script", {
+      topic,
+      slug,
+      seconds: opts?.seconds ?? null,
+      voice: opts?.voice ?? null,
+      theme: opts?.theme ?? null,
+    }),
+  readScript: (slug: string) => call<ScriptFile | null>("read_script", { slug }),
+  cleanProject: (slug: string) => call<Cleaned>("clean_project", { slug }),
+};
+
+/** Định dạng mm:ss (hoặc h:mm:ss nếu > 1 giờ). */
+export function fmtTime(sec: number): string {
+  if (!Number.isFinite(sec) || sec < 0) sec = 0;
+  const s = Math.floor(sec % 60);
+  const m = Math.floor((sec / 60) % 60);
+  const h = Math.floor(sec / 3600);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+}
+
+/** Định dạng kích thước file. */
+export function fmtSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  const u = ["KB", "MB", "GB"];
+  let v = bytes / 1024;
+  let i = 0;
+  while (v >= 1024 && i < u.length - 1) {
+    v /= 1024;
+    i += 1;
+  }
+  return `${v.toFixed(v >= 10 ? 0 : 1)} ${u[i]}`;
+}
+
+/** Định dạng thời điểm sửa file. */
+export function fmtTimeAgo(ms: number): string {
+  if (!ms) return "";
+  const diff = Date.now() - ms;
+  const min = Math.floor(diff / 60000);
+  if (min < 1) return "vừa xong";
+  if (min < 60) return `${min} phút trước`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `${h} giờ trước`;
+  return `${Math.floor(h / 24)} ngày trước`;
+}

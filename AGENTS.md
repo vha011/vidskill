@@ -16,7 +16,7 @@
    `bash skills-v2/_shared/scripts/new-project.sh <preset> <slug> [--theme=<màu>]` (mặc định tìm `herk-edit-kit` ở `<ROOT>`; video xuất ra `<ROOT>/output/`)
    Script copy template, font, SFX, `gsap.min.js` và `meta.json`/`hyperframes.json` mẫu vào `video-projects/<slug>`.
 4. Giọng đọc: dùng `<ROOT>/VieNeu-TTS/.venv/Scripts/python.exe` (Linux/macOS: `.venv/bin/python`).
-5. **Chọn giọng**: chạy `preview_voices.bat` (hoặc `<ROOT>/VieNeu-TTS/.venv/Scripts/python.exe preview_voices.py`) để liệt kê các giọng, gõ số để nghe thử, `c <số>` để chọn. Giọng chọn lưu ở `voice_choice.txt`. Nếu người dùng chưa nêu giọng, AI phải đọc `voice_choice.txt` nếu có; nếu không thì hướng dẫn người dùng chạy script này (hoặc `--list`) trước khi sinh giọng. Tên giọng dùng trong `infer(voice=...)` phải đúng ID mà script liệt kê.
+5. **Chọn giọng & Preset**: mở `showreel_presets.html` để xem showreel các preset & bảng màu, và mở `nghe_thu_giong.html` để nghe thử 25 giọng VieNeu-TTS rồi chọn tên giọng muốn dùng. Tên giọng truyền vào `infer(voice=...)` phải đúng ID hiển thị trong `nghe_thu_giong.html`.
 
 ### Bước 0 — HỎI NHANH TRƯỚC KHI LÀM (bắt buộc)
 
@@ -26,12 +26,12 @@ Khi người dùng yêu cầu làm video (hoặc mở repo và nói "bắt đầ
 >
 > **1. Cách làm hình** (mặc định A)
 > - **A — Đồ họa động + ảnh/bản đồ thật:** dựng từ template; em tự tìm ảnh tư liệu tự do (Wikimedia, NASA), vẽ bản đồ từ ranh giới thật, trộn nhạc theo hồi (mở – cao trào – kết), ra video luôn kèm danh sách asset (`ASSETS.md`) để anh thay ảnh nào muốn.
-> - **B — Đồ họa + cảnh phim AI:** như A, thêm khoảng cứ 25–30 giây một clip 5–8 giây do video-AI tạo (có SFX, không nhạc, không giọng). Em giao file prompt đánh số 1. 2. 3. để anh chạy batch; anh lưu clip vào một thư mục (tên bắt đầu bằng số thứ tự) và đưa đường dẫn thư mục đó, em tự ghép đúng vị trí, chuẩn hóa clip và render bản cuối. Em render bản A trước để xem nhịp. Chỉ dùng cho preset ngang 16:9.
+> - **B — Đồ họa + cảnh phim AI:** như A, thêm khoảng cứ 25–30 giây một clip 5–8 giây do Muse tạo qua pool `muse2api` (có SFX, không nhạc, không giọng). Em tự viết file prompt, tự gọi `muse.py batch` đẩy qua pool `muse2api` (tự bật server cục bộ nếu chưa chạy, tự điều phối giữa các tài khoản), nhận clip về lưu dạng `01_<noi_dung>.mp4` rồi tự `broll.py ingest` và render bản cuối. Chỉ dùng cho preset ngang 16:9.
 > - **C — Dựng video người nói anh tự quay:** anh đưa file video; em chép lời tiếng Việt trên máy, bỏ khoảng lặng, cắt câu vấp, thêm phụ đề, card chữ/số, cảnh chèn Muse, nhạc, SFX theo skill của herk-edit-kit (`skills-v2/talking-head-edit`). Dọc 9:16 hoặc ngang 16:9.
 >
 > **2. Preset** (xem danh sách ở mục 2; gợi ý theo chủ đề: giải thích chung / lịch sử / sự kiện, muốn đẹp nhất → `explained-vox-cards` (card thiết kế sẵn của herk-edit-kit); lịch sử dài → `explained-history-chronicle`, hồ sơ tư liệu → `explained-history-dossier`, kinh tế vĩ mô → `explained-fdi-timeline`, tài chính doanh nghiệp → `explained-data-finance`, bản đồ/địa chính trị → `explained-geo-map`, điều tra → `explained-investigative`, kinh doanh → `explained-gym-business`)
 >
-> **3. Màu** (chỉ preset có `themes/`; hiện là `explained-history-chronicle`, mặc định `paper`): `paper` giấy xám như video mẫu · `sepia-archive` ố vàng hoài cổ · `ocean-chart` xanh lạnh hải đồ. Preset khác dùng màu cố định của preset.
+> **3. Màu** (chỉ preset có `themes/`; hiện là `explained-history-chronicle` mặc định `paper`, và `explained-history-dossier` với 6 bảng màu `olive-archive`, `slate-intel`, `charcoal-bureau`, `sepia-ledger`, `navy-maritime`, `obsidian-red` — mặc định xoay vòng tự động qua `build_dossier.py plan`): `paper` giấy xám như video mẫu · `sepia-archive` ố vàng hoài cổ · `ocean-chart` xanh lạnh hải đồ · `slate-grid` nền tối lưới kỹ thuật + cam tín hiệu · `sage-graph` xanh rêu kẻ ô ly + đỏ đất nung. Preset khác dùng màu cố định của preset.
 >
 > **4. Giọng đọc** (mặc định giọng trong `voice_choice.txt`, chưa có thì chạy `preview_voices.bat` để nghe thử)
 >
@@ -39,11 +39,16 @@ Khi người dùng yêu cầu làm video (hoặc mở repo và nói "bắt đầ
 
 Sau khi có câu trả lời: nhắc lại một dòng tóm tắt lựa chọn, rồi làm đủ các bước ở mục 3. Chọn **C** thì làm theo `skills-v2/talking-head-edit/SKILL.md` (bỏ qua mục giọng đọc và màu). Chọn **B** thì thêm bước clip AI (`skills-v2/_shared/BROLL-VIDEO.md`) và giao bảng slot kèm file prompt trong `<ROOT>/output/`. Chỉ hỏi lại khi thiếu thông tin không có mặc định (chủ đề, kịch bản).
 
-### Mẫu câu lệnh người dùng (copy/paste)
+### Mẫu câu lệnh siêu ngắn (người dùng chỉ cần gõ 1 dòng)
 
-> Đọc `AGENTS.md`. Cách làm **<A hoặc B>**. Dùng preset **<tên preset>** làm video giải thích về **<chủ đề>**, thời lượng **<~N giây/phút>**, giọng **<tên giọng>**, màu **<tên bảng màu, nếu preset có>**. Kịch bản: <dán kịch bản hoặc "tự viết từ nguồn …">. Xuất ra `<ROOT>/output/<ten-video>.mp4`.
+> `A, <tên preset hoặc viết tắt>, <màu nếu chọn>, <giọng nếu đổi>, <thời lượng>, <Chủ đề>`
+>
+> Ví dụ cực gọn:
+> - `A, cartoon-hyd, 2 phút, Elon Musk chọn Florida hay Texas?` *(tự dùng giọng trong `voice_choice.txt` + cameo đa giọng + tự chọn màu/bối cảnh trong 80 BG + hành động đi/chạy + chạy 1 lệnh `run_hyd.py` xuất vào `output/<slug>/`)*
+> - `A, explained-cartoon-story-hyd, Hải Đăng, 2 phút, Tại sao Nvidia thắng áp đảo AI?`
+> - Alias viết tắt được hỗ trợ: `cartoon-hyd` = `explained-cartoon-story-hyd`, `vox` = `explained-vox-cards`, `dossier` = `explained-history-dossier`, `chronicle` = `explained-history-chronicle`.
 
-AI phải: (a) tra bảng ở mục 2 để chọn preset và tỉ lệ khung; (b) đọc `skills-v2/<preset>/SKILL.md` + `template/index.html` + ảnh trong thư mục reference của preset; (c) chạy đủ 4 bước ở mục 3; (d) lint 0 errors trước khi render; (e) bàn giao đường dẫn MP4 + ảnh lưới kiểm tra 2×2. Nếu người dùng muốn thêm clip phim do video-AI tạo (khoảng 25–30 s một clip 5–8 s, preset ngang): làm theo `skills-v2/_shared/BROLL-VIDEO.md`, giao file `<ROOT>/output/<ten-video>-broll-prompts.txt` (mỗi prompt một đoạn, đánh số 1. 2. …) cùng bảng slot (số, giây bắt đầu, độ dài). Preset có thư mục `themes/` (hiện: `explained-history-chronicle` với `paper`, `sepia-archive`, `ocean-chart`) thì cho người dùng chọn màu và tạo dự án bằng `--theme=<tên>`. Kết quả luôn nằm ở `<ROOT>/output/`, không để trong `herk-edit-kit`. Nếu thiếu thông tin (chủ đề, thời lượng, giọng, màu), chỉ hỏi những mục đó rồi làm tiếp.
+**Luật mặc định AI tự động áp dụng (người dùng KHÔNG cần nhắc lại):** (a) tra bảng mục 2 chọn preset và tỉ lệ khung; (b) đọc `skills-v2/<preset>/SKILL.md`; (c) với `explained-cartoon-story-hyd`: **tự động** dùng `studio-scene` (chọn bối cảnh đúng chủ đề trong kho 80 BG + mix `props` + `atmosphere`), gắn `"action"` di chuyển (`pace`, `run-back`, `walk-in-left`...) để nhân vật không đứng im, bật cameo đa giọng, và chạy **đúng 1 lệnh `run_hyd.py <slug>`**; (d) với mọi preset khác: chạy đủ 4 bước ở mục 3, lint 0 errors, render vào **`<ROOT>/output/<slug>/<slug>.mp4`** và chạy `package_output.py` để gom trọn bộ file liên quan vào thư mục riêng `<ROOT>/output/<slug>/`. Nếu người dùng muốn thêm clip AI (cách B): làm theo `skills-v2/_shared/BROLL-VIDEO.md`. Chỉ hỏi lại những mục còn thiếu không có mặc định (chủ đề).
 
 ---
 
@@ -95,9 +100,11 @@ Agent tra cứu bảng ánh xạ sau để chọn đúng template gốc trong `s
 | Tên gọi người dùng | Thư mục Template trong `skills-v2/` | Tỉ lệ | Video mẫu tham chiếu | Màu sắc / Visual nhận diện |
 |---|---|---|---|---|
 | **FDI Timeline** / Kinh tế vĩ mô | `explained-fdi-timeline` | **9:16** (1080×1920) | `video-reference/fdi vn.mp4` | Nền `#0D0B0C`, Lime `#CBF73E`, Thước TimelineRunner đỉnh, Thùng hàng xếp tầng, Sơ đồ phát sáng, Mộc đỏ |
-| **History Dossier** / Lịch sử | `explained-history-dossier` | **16:9** (1920×1080) | `video-reference/lichsu-vietnam.mp4` | Nền rêu `#121411`, Kem `#F2E6D2`, Đỏ `#B4322C`, Giấy kraft, Mũi tên vẽ tay, Thẻ mốc ngày, Lưới đơn vị |
+| **History Dossier** / Lịch sử (v3 chống lặp 100+ video) | `explained-history-dossier` | **16:9** (1920×1080) | `video-reference/lichsu-vietnam.mp4` | **Data-Driven v3**: 28 layout beat theo `intent`, 12 bảng màu (7 tối + 5 giấy sáng), 6 khung `chrome`, 5 `texture`, 4 `font_pack`, 4 `photo_style` (5.760 tổ hợp vỏ), hỗ trợ `build_dossier.py plan` & `remix` (cùng nội dung khác cách thể hiện). Chữ đứng yên không rung, ảnh zoom mượt cố định khung, không mũi tên thừa |
 | **History Chronicle** / Lịch sử dài (Triều Tiên) | `explained-history-chronicle` | **16:9** (1920×1080) | `video-reference/trieu-tien-chronicle.mp4` (bản nén 1280×720 của video 30:39) | Nền giấy sáng `#E1E1DB`, nhấn vàng `#F3C31B`, mực `#0F0F0F`, chữ Barlow Condensed, nhãn mono gõ từng chữ, Polaroid + băng keo, Bản đồ vệ tinh đen trắng + vùng đỏ + ghim xanh |
 | **Vox Cards** / Giải thích cắt dán kiểu Vox (khuyên dùng) | `explained-vox-cards` | **16:9** (1920×1080) | `herk-edit-kit/style-library/01-vox-explainer` (106 card) | Giấy báo `#efe9dc`, mực `#17130e`, xanh nhấn `#37BDF8`, đỏ `#e23b2e`; Fraunces + Archivo; ảnh đen trắng thật; chuyển động stop-motion. Không vẽ layout: chọn card bằng `cards.py list`, điền slot, ghép bằng `cards.py build` |
+| **Cartoon Story** / Hoạt hình kể chuyện 2D Cutout | `explained-cartoon-story` | **16:9** (1920×1080) | `How a Chinese Spy Got Inside Nvidia`, `Why Companies Are Hiring Humans Again` | Nhân vật đầu tròn 2.5D Modular SVG + bối cảnh 2.5D tách lớp + Black Punchline Card + Cameo đa giọng VieNeu-TTS. Bản mở để tùy biến tự do SVG/GSAP |
+| **Cartoon Story (Hydrogen)** / Hoạt hình 2D cho model nhẹ | `explained-cartoon-story-hyd` | **16:9** (1920×1080) | Như trên | Bản **Data-Driven tối ưu cho model Hydrogen**: AI chỉ viết `storyboard.json` (7 bối cảnh, 7 kiểu tóc, 5 trang phục, Robot AI, cameo đa giọng), chạy `engine/build_cartoon.py` tự biên dịch ra `index.html` 0 lỗi lint |
 | **Talking Head** / Video người nói quay thật | `talking-head-edit` | **9:16** hoặc **16:9** | `herk-edit-kit/examples/showcase/ai-edits-everything-*.mp4` | Dùng skill `short-form-edit` / `edit-video` của herk; chép lời bằng `transcribe_vi.py` (không ElevenLabs); không cần giọng VieNeu; cần FFmpeg 7+ |
 | **Data Finance** / PNJ Tài chính | `explained-data-finance` | **9:16** (1080×1920) | `video-reference/pnj-tai-chinh.mp4` | Nền tối `#080F0D`, Lime `#ADF400`, Vàng `#FEC73C`, Đỏ `#E70A23`, Biểu đồ đường/cột, Thẻ báo khoanh đỏ, Con dấu |
 | **Geo Map** / Singapore / Bản đồ | `explained-geo-map` | **9:16** (1080×1920) | `video-reference/singapore.mp4` | Bản đồ phẳng màu + ảnh vệ tinh, Vàng nhấn `#FFD708` (vòng tròn, năm, nhãn, đường tàu), Nhãn pop-up, Phụ đề từ khóa vàng |
@@ -156,13 +163,18 @@ Chạy script Python bằng trình thông dịch của VieNeu-TTS:
    cd "<ROOT>/herk-edit-kit"
    npx hyperframes lint video-projects/<ten-du-an>
    ```
-2. **Kết xuất video hoàn thiện**:
+2. **Kết xuất video hoàn thiện (MỖI VIDEO 1 THƯ MỤC RIÊNG — áp dụng cho TẤT CẢ preset)**:
    ```bash
    cd "<ROOT>/herk-edit-kit"
-   npx hyperframes render video-projects/<ten-du-an> --output ../output/<ten-video>.mp4
+   npx hyperframes render video-projects/<ten-du-an> --output ../output/<ten-video>/<ten-video>.mp4
    ```
-3. **Trích xuất ảnh kiểm tra**: Dùng FFmpeg trích xuất lưới 2×2 (4 phân cảnh) vào `<ROOT>/output/<ten-video>-qa.jpg` để đối soát trước khi bàn giao.
-4. **Kiểm tra thành phẩm**: `python skills-v2/_shared/scripts/qa_video.py <ROOT>/output/<ten-video>.mp4 --project <thư-mục-dự-án>` phải ĐẠT trước khi bàn giao.
+3. **Trích xuất ảnh kiểm tra**: Dùng FFmpeg trích xuất lưới 2×2 (4 phân cảnh) vào `<ROOT>/output/<ten-video>/<ten-video>-qa.jpg` để đối soát trước khi bàn giao.
+4. **Đóng gói thư mục riêng kèm kho asset & `rerender.bat`**:
+   ```bash
+   python skills-v2/_shared/scripts/package_output.py <ROOT>/herk-edit-kit/video-projects/<ten-du-an> --slug <ten-video>
+   ```
+   Tạo trọn bộ `<ROOT>/output/<ten-video>/` gồm: `<ten-video>.mp4`, `<ten-video>-qa.jpg`, `assets/img/` (+ `assets/video/`), `ASSETS.md` và `rerender.bat` (người dùng muốn thay ảnh/clip chỉ cần chép đè đúng tên file vào `assets/` rồi click đúp `rerender.bat`).
+5. **Kiểm tra thành phẩm**: `python skills-v2/_shared/scripts/qa_video.py <ROOT>/output/<ten-video>/<ten-video>.mp4 --project <thư-mục-dự-án>` phải ĐẠT trước khi bàn giao.
 
 ---
 

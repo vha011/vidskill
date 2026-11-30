@@ -1,0 +1,62 @@
+{
+  "title": "Demo Studio 80 Bối Cảnh & Mix Asset",
+  "theme": "geopolitics-slate",
+  "voice": "Hải Đăng",
+  "lead": 0.35,
+  "tail": 1.5,
+  "pauses": {
+    "sentence": 0.38,
+    "scene": 0.68,
+    "question": 0.85
+  },
+  "scenes": [
+    {
+      "type": "studio-scene",
+      "bg": "refinery-night",
+      "atmosphere": "smoke",
+      "props": [
+        { "id": "oil-barrel", "x": 1460, "y": 790, "scale": 1.2 },
+        { "id": "warning-sign", "x": 1650, "y": 790, "scale": 0.9 }
+      ],
+      "sfx": "sfx_whoosh.wav",
+      "char": { "cast": "ceo", "expr": "smug", "action": "pace" },
+      "tag_title": "BỐI CẢNH NHÀ MÁY LỌC DẦU",
+      "tag_sub": "MIX ASSET: OIL-BARREL + WARNING-SIGN",
+      "hud_label": "VỐN ĐẦU TƯ MỞ RỘNG",
+      "hud_value": "$1,500,000,000",
+      "beats": [
+        { "text": "Mở đầu bằng bối cảnh riêng khớp đúng chủ đề thay vì lặp lại văn phòng cũ.", "pause": "sentence" }
+      ]
+    },
+    {
+      "type": "split-vs",
+      "sfx": "sfx_hit.wav",
+      "left_kicker": "PHƯƠNG ÁN A",
+      "left_title": "LỌC DẦU TRUYỀN THỐNG",
+      "left_stat": "148K THÙNG",
+      "right_kicker": "PHƯƠNG ÁN B",
+      "right_title": "HÓA DẦU XANH",
+      "right_stat": "NET ZERO",
+      "left_char": { "cast": "politician", "expr": "neutral" },
+      "right_char": { "cast": "elon", "flip": true, "expr": "smug" },
+      "beats": [
+        { "text": "Mỗi video chọn một cấu trúc kể chuyện và bảng màu hoàn toàn khác biệt.", "pause": "scene" }
+      ]
+    },
+    {
+      "type": "studio-scene",
+      "bg": "seaport-cranes",
+      "atmosphere": "sunset",
+      "props": [
+        { "id": "shipping-container", "x": 960, "y": 810, "scale": 1.05 }
+      ],
+      "sfx": "sfx_ping.wav",
+      "left": { "cast": "trader", "expr": "shocked", "action": "run-back" },
+      "right": { "cast": "ceo", "flip": true, "expr": "smug", "action": "walk-in-right" },
+      "beats": [
+        { "text": "Hàng hóa tắc nghẽn ngoài cảng thì xử lý sao đây?", "voice": "Adam", "pause": 0.28, "focus": "left", "bubble": "“Hàng hóa tắc ngoài cảng thì sao?”" },
+        { "text": "Phải mở rộng cảng nước sâu ngay trong năm năm tới!", "voice": "Thiện Minh", "pause": "scene", "focus": "right", "bubble": "“Mở rộng cảng nước sâu ngay!”" }
+      ]
+    }
+  ]
+}

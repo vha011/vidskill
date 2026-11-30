@@ -1,0 +1,9 @@
+# Pinned runtime dependencies cho muse2api (khớp pyproject.toml v0.4.0)
+# Dùng bởi install_all.py để khóa version cố định trên Windows / macOS / Linux.
+fastapi==0.115.12
+uvicorn[standard]==0.34.0
+pydantic==2.10.6
+pydantic-settings==2.8.1
+httpx[socks]==0.28.1
+websockets==15.0.1
+python-multipart==0.0.20

@@ -1,0 +1,22 @@
+/* Ivory Editorial — Trắng ngà tạp chí + mực đen + xanh ngọc đậm + cam đất */
+:root {
+  --bg: #F4F1EA;
+  --bg2: #E8E3D8;
+  --glow: rgba(15, 118, 110, .08);
+  --panel: #FCFBF8;
+  --panel2: #EAE5DA;
+  --edge: #CCC5B7;
+  --frame-line: rgba(20, 20, 20, .16);
+  --rule-line: rgba(20, 20, 20, .14);
+  --tex-line: rgba(20, 20, 20, .045);
+  --cream: #141414;
+  --paper: #192221;
+  --paper-ink: #F4F1EA;
+  --gold: #0F766E;
+  --red: #C2410C;
+  --red-hi: #A83508;
+  --salmon: #D95724;
+  --mut: #5E5B54;
+  --txt: #262522;
+  --muted-ui: #6B6860;
+}

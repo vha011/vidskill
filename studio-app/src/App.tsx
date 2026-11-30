@@ -1,0 +1,506 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import PresetCarousel from "./components/PresetCarousel";
+import VideoPlayerPanel from "./components/VideoPlayerPanel";
+import ChatPanel, { newMsg, type ChatMsg, type ProgressLine } from "./components/ChatPanel";
+import VoiceStudio from "./components/VoiceStudio";
+import { PRESETS, VOICES, type Preset, type ThemeOption, type Voice } from "./data/catalog";
+import { api, type PathsInfo, type VideoItem } from "./lib/api";
+import { usePipeline } from "./lib/pipeline";
+
+type Toast = { id: string; msg: string; kind: "ok" | "err" };
+
+const LS_SPLIT = "vidskill.split";
+const LS_SWAP = "vidskill.swapped";
+const LS_PRESET = "vidskill.preset";
+const LS_VOICE = "vidskill.voice";
+const LS_THEME = "vidskill.theme";
+
+const readLS = (k: string): string | null => {
+  try {
+    return localStorage.getItem(k);
+  } catch {
+    return null;
+  }
+};
+const writeLS = (k: string, v: string) => {
+  try {
+    localStorage.setItem(k, v);
+  } catch {
+    /* bỏ qua */
+  }
+};
+
+export default function App() {
+  // ---------- trạng thái dữ liệu ----------
+  const [paths, setPaths] = useState<PathsInfo | null>(null);
+  const [videos, setVideos] = useState<VideoItem[]>([]);
+  const [activePath, setActivePath] = useState<string | null>(null);
+
+  // ---------- tầng 1 ----------
+  const [presetId, setPresetId] = useState<string | null>(() => readLS(LS_PRESET));
+  const [themeId, setThemeId] = useState<string | null>(() => readLS(LS_THEME));
+
+  // ---------- tầng 2 ----------
+  const [split, setSplit] = useState<number>(() => {
+    const v = Number(readLS(LS_SPLIT));
+    return Number.isFinite(v) && v >= 25 && v <= 75 ? v : 58;
+  });
+  const [swapped, setSwapped] = useState<boolean>(() => readLS(LS_SWAP) === "1");
+  const [messages, setMessages] = useState<ChatMsg[]>([]);
+  const [progress, setProgress] = useState<ProgressLine[]>([]);
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  // ---------- tầng 3 ----------
+  const [voiceId, setVoiceId] = useState<string | null>(() => readLS(LS_VOICE));
+  const [voiceCollapsed, setVoiceCollapsed] = useState(false);
+
+  // ---------- dây chuyền Python (Phase 2) ----------
+  const pipe = usePipeline();
+  const [slug, setSlug] = useState<string | null>(null);
+
+  // ---------- toast ----------
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const toast = useCallback((msg: string, kind: "ok" | "err" = "ok") => {
+    const id = Math.random().toString(36).slice(2, 9);
+    setToasts((t) => [...t, { id, msg, kind }]);
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4200);
+  }, []);
+
+  // ---------- nạp dữ liệu ----------
+  const refresh = useCallback(async () => {
+    try {
+      const [p, v] = await Promise.all([api.getPaths(), api.listVideos()]);
+      setPaths(p);
+      setVideos(v);
+      setActivePath((cur) => (cur && v.some((x) => x.path === cur) ? cur : v[0]?.path ?? null));
+    } catch (e) {
+      toast(`Không đọc được dữ liệu: ${e}`, "err");
+    }
+  }, [toast]);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  // Nút "Làm mới" trong panel video bắn event toàn cục
+  useEffect(() => {
+    const h = () => void refresh();
+    window.addEventListener("vidskill:refresh", h);
+    return () => window.removeEventListener("vidskill:refresh", h);
+  }, [refresh]);
+
+  // Dây chuyền chạy xong → nạp lại danh sách video (file .mp4 mới xuất hiện).
+  useEffect(() => {
+    if (pipe.runId === null && pipe.state["qa"]?.status === "ok") {
+      void refresh();
+    }
+  }, [pipe.runId, pipe.state, refresh]);
+
+  // Nạp giọng đã chọn từ voice_choice.txt (nếu có) — nguồn sự thật từ repo
+  useEffect(() => {
+    void (async () => {
+      try {
+        const saved = await api.readVoiceChoice();
+        if (saved && !readLS(LS_VOICE)) {
+          setVoiceId(saved);
+          writeLS(LS_VOICE, saved);
+        }
+      } catch {
+        /* bỏ qua */
+      }
+    })();
+  }, []);
+
+  // ---------- preset ----------
+  const preset: Preset | null = useMemo(
+    () => PRESETS.find((p) => p.id === presetId) ?? null,
+    [presetId],
+  );
+  const theme: ThemeOption | null = useMemo(
+    () => preset?.themes?.find((t) => t.id === themeId) ?? preset?.themes?.[0] ?? null,
+    [preset, themeId],
+  );
+  const voice: Voice | null = useMemo(() => VOICES.find((v) => v.id === voiceId) ?? null, [voiceId]);
+
+  // ---------- chat: dựng câu lệnh cho agent ----------
+  const buildCommand = useCallback(
+    (topic: string): string => {
+      const parts: string[] = ["A"];
+      if (preset) parts.push(preset.name);
+      if (voice) parts.push(voice.id);
+      parts.push("60 giây");
+      const themeName = theme?.name;
+      if (themeName) parts.push(`[${themeName}]`);
+      const cmd = parts.join(", ");
+      return topic.trim() ? `${cmd}, ${topic.trim()}` : `${cmd}, `;
+    },
+    [preset, voice, theme],
+  );
+
+  /**
+   * Khi preset / theme / giọng đổi mà ô chat đang chứa câu lệnh dựng sẵn,
+   * viết lại câu lệnh đó (giữ nguyên phần chủ đề người dùng đã gõ).
+   */
+  const syncCommand = useCallback(
+    (next: { preset?: Preset | null; theme?: ThemeOption | null; voice?: Voice | null }) => {
+      setDraft((cur) => {
+        if (!cur.startsWith("A,")) return cur;
+        const topic = cur.split(", ").slice(4).join(", ");
+        const parts: string[] = ["A"];
+        const p = next.preset !== undefined ? next.preset : preset;
+        const t = next.theme !== undefined ? next.theme : theme;
+        const v = next.voice !== undefined ? next.voice : voice;
+        if (p) parts.push(p.name);
+        if (v) parts.push(v.id);
+        parts.push("60 giây");
+        if (t) parts.push(`[${t.name}]`);
+        const head = parts.join(", ");
+        return topic ? `${head}, ${topic}` : `${head}, `;
+      });
+    },
+    [preset, theme, voice],
+  );
+
+  const selectPreset = useCallback(
+    (p: Preset, t: ThemeOption | null) => {
+      setPresetId(p.id);
+      writeLS(LS_PRESET, p.id);
+      if (t) {
+        setThemeId(t.id);
+        writeLS(LS_THEME, t.id);
+      } else {
+        setThemeId(null);
+        writeLS(LS_THEME, "");
+      }
+      syncCommand({ preset: p, theme: t });
+    },
+    [syncCommand],
+  );
+
+  const changeTheme = useCallback(
+    (t: ThemeOption | null) => {
+      setThemeId(t?.id ?? null);
+      writeLS(LS_THEME, t?.id ?? "");
+      syncCommand({ theme: t });
+    },
+    [syncCommand],
+  );
+
+  const pushToChat = useCallback(
+    (topic: string) => {
+      const cmd = buildCommand(topic);
+      setDraft(cmd);
+      setMessages((m) => [...m, newMsg("user", cmd)]);
+      // Đưa con trỏ vào cuối ô chat để gõ tiếp chủ đề
+      requestAnimationFrame(() => {
+        const ta = document.querySelector<HTMLTextAreaElement>(".composer textarea");
+        ta?.focus();
+        ta?.setSelectionRange(ta.value.length, ta.value.length);
+      });
+    },
+    [buildCommand],
+  );
+
+  // ---------- dây chuyền Python (Phase 2) ----------
+  /** Chạy một bước (hoặc cả dây chuyền) trên slug hiện tại. */
+  const runStep = useCallback(
+    (stepId: string, chain: boolean) => {
+      if (!slug) {
+        toast("Chưa có dự án — gửi câu lệnh trước để Studio tạo thư mục dự án.", "err");
+        return;
+      }
+      void pipe.run({ step: stepId, slug, chain, quality: "standard" });
+    },
+    [pipe, slug, toast],
+  );
+
+  /**
+   * Gửi tin trong chat → tạo dự án (nếu chưa có) rồi chạy dây chuyền.
+   *
+   * Câu lệnh có dạng `A, <preset>, <giọng>, <thời lượng>, [<theme>], <chủ đề>`.
+   * `parse_command` phía Rust bóc các trường; slug lấy từ chủ đề.
+   */
+  const send = useCallback(async () => {
+    const text = draft.trim();
+    if (!text) return;
+    setMessages((m) => [...m, newMsg("user", text)]);
+    setDraft("");
+    setBusy(true);
+    const addLine = (t: string, kind: ProgressLine["kind"]) =>
+      setProgress((p) => [...p, { id: Math.random().toString(36).slice(2, 9), text: t, kind }]);
+
+    try {
+      const parsed = await api.parseCommand(text);
+      const topic = parsed.topic || "";
+      if (!topic) {
+        addLine("✗ Chưa có chủ đề — gõ chủ đề sau dấu phẩy cuối cùng.", "err");
+        setMessages((m) => [
+          ...m,
+          newMsg(
+            "assistant",
+            "Câu lệnh chưa có **chủ đề**. Ví dụ: `A, Vox Cards (v2 Chống lặp), Adam bựa, 60 giây, [Vox Cổ Điển], Elon Musk mua lại Twitter`.",
+          ),
+        ]);
+        setBusy(false);
+        return;
+      }
+
+      const targetSlug = slug ?? (await api.makeSlug(topic));
+      addLine(`• Chủ đề: ${topic}`, "step");
+      addLine(`• Dự án: ${targetSlug}`, "dim");
+
+      // Tạo thư mục dự án từ template của preset (nếu chưa có).
+      if (!slug) {
+        const skill = preset?.id ?? "explained-vox-cards";
+        addLine(`• Tạo dự án từ preset “${skill}”…`, "dim");
+        // `new-project` chỉ nhận theme khi preset có thư mục themes/; theme Vox là của
+        // cards.py nên để backend tự bỏ qua (skill_has_themes) và truyền ở bước cards.
+        const sc = await api.scaffoldProject(skill, targetSlug, null);
+        setSlug(sc.slug);
+        addLine(`✓ Đã tạo ${sc.project}`, "ok");
+      }
+
+      // Bước đầu tiên luôn là giọng đọc; nếu chưa có script.json thì báo rõ.
+      const voiceId = parsed.voice ?? voice?.id ?? "Trúc Ly";
+      addLine(`• Giọng đọc: ${voiceId}`, "dim");
+
+      // Soạn script.json + storyboard.json TRƯỚC khi sinh giọng: build_voiceover.py
+      // cần script.json, còn cards.py cần storyboard.json trỏ đúng số câu.
+      addLine("• Soạn kịch bản (script.json + storyboard.json)…", "step");
+      const dr = await api.draftScript(topic, targetSlug, {
+        seconds: parsed.seconds ?? 60,
+        voice: voiceId,
+        theme: theme?.id ?? "vox-yellow",
+      });
+      const nCau = dr.script.sentences.length;
+      addLine(
+        `✓ ${nCau} câu · ~${Math.round(dr.estimate_seconds)}s · ${dr.storyboard.beats.length} beat · theme ${dr.storyboard.theme}`,
+        "ok",
+      );
+      // Video cũ dùng cùng slug: xoá vo.wav/timing/mix/index.html để không trộn câu cũ.
+      if (slug) {
+        const cl = await api.cleanProject(targetSlug);
+        if (cl.removed.length) {
+          addLine(`• Dọn lần dựng trước: ${cl.removed.join(", ")}`, "dim");
+        }
+      }
+
+      const rid = await pipe.run({
+        step: "voiceover",
+        slug: targetSlug,
+        chain: true,
+        quality: "standard",
+        theme: dr.storyboard.theme,
+      });
+      if (rid) {
+        addLine("• Đã bắt đầu dây chuyền — theo dõi ở bảng Bước.", "step");
+        setMessages((m) => [
+          ...m,
+          newMsg(
+            "assistant",
+            `Đang dựng **${targetSlug}** với preset *${preset?.name ?? "Vox Cards"}*` +
+              `${theme ? ` (theme ${theme.name})` : ""}, giọng **${voiceId}**.\n\n` +
+              `Kịch bản: **${nCau} câu** · ~${Math.round(dr.estimate_seconds)}s · ` +
+              `**${dr.storyboard.beats.length} beat** (${dr.storyboard.theme}).\n\n` +
+              "Dây chuyền chạy 8 bước; bấm ▸ ở từng bước để xem log, ✕ Huỷ để dừng.\n\n" +
+              "_Kịch bản do app soạn theo khuôn tất định — sửa `script.json` rồi chạy lại bước voiceover nếu muốn nội dung khác._",
+          ),
+        ]);
+      }
+    } catch (e) {
+      addLine(`✗ ${String(e)}`, "err");
+      setMessages((m) => [...m, newMsg("assistant", `Không chạy được: ${String(e)}`)]);
+    } finally {
+      setBusy(false);
+    }
+  }, [draft, pipe, preset, slug, theme, voice, toast]);
+
+  const newSession = useCallback(() => {
+    setMessages([]);
+    setProgress([]);
+    setDraft("");
+    setSlug(null);
+    pipe.reset();
+    toast("Đã mở phiên chat mới");
+  }, [pipe, toast]);
+
+  const chooseVoice = useCallback(
+    async (v: Voice) => {
+      setVoiceId(v.id);
+      writeLS(LS_VOICE, v.id);
+      syncCommand({ voice: v });
+      try {
+        await api.writeVoiceChoice(v.id);
+        toast(`Đã chọn giọng "${v.id}" và ghi vào voice_choice.txt`);
+      } catch (e) {
+        toast(`Không ghi được voice_choice.txt: ${e}`, "err");
+      }
+    },
+    [toast, syncCommand],
+  );
+
+  // ---------- splitter ----------
+  const stageRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef(false);
+
+  const onSplitMouseDown = (e: React.MouseEvent) => {
+    e.preventDefault();
+    dragRef.current = true;
+    (e.target as HTMLElement).classList.add("dragging");
+  };
+
+  useEffect(() => {
+    const onMove = (e: MouseEvent) => {
+      if (!dragRef.current) return;
+      const el = stageRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      let pct = ((e.clientX - rect.left) / rect.width) * 100;
+      // tính theo panel đang ở bên trái
+      const left = swapped ? 100 - pct : pct;
+      pct = Math.max(25, Math.min(75, left));
+      setSplit(pct);
+    };
+    const onUp = () => {
+      if (!dragRef.current) return;
+      dragRef.current = false;
+      document.querySelectorAll(".splitter.dragging").forEach((n) => n.classList.remove("dragging"));
+      writeLS(LS_SPLIT, String(split));
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+    return () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    };
+  }, [split, swapped]);
+
+  // Lưu split khi thay đổi (debounce nhẹ qua effect)
+  useEffect(() => {
+    writeLS(LS_SPLIT, String(split));
+  }, [split]);
+
+  const swap = () => {
+    setSwapped((s) => {
+      writeLS(LS_SWAP, s ? "0" : "1");
+      return !s;
+    });
+  };
+
+  // ---------- render ----------
+  const videoPanel = (
+    <VideoPlayerPanel
+      videos={videos}
+      activePath={activePath}
+      onActivePath={setActivePath}
+      onToast={toast}
+    />
+  );
+  const chatPanel = (
+    <ChatPanel
+      messages={messages}
+      progress={progress}
+      draft={draft}
+      onDraft={setDraft}
+      onSend={() => void send()}
+      onNewSession={newSession}
+      busy={busy || pipe.busy}
+      steps={pipe.steps}
+      stepState={pipe.state}
+      env={pipe.env}
+      onRunStep={runStep}
+      onCancelRun={() => void pipe.cancel()}
+      onToast={toast}
+    />
+  );
+
+  return (
+    <div className="app-shell">
+      <header className="titlebar" data-tauri-drag-region>
+        <div className="brand">
+          <span className="dot" />
+          Vidskill Studio
+        </div>
+        <span className="dim" style={{ fontSize: 11.5 }}>
+          Phase 2 · dây chuyền Python
+        </span>
+        <div className="paths">
+          {paths ? (
+            <>
+              <span>
+                ROOT <b>{paths.root}</b>
+              </span>
+              <span>
+                OUTPUT <b>{paths.output}</b>
+              </span>
+              <span>
+                VOICES <b>{paths.voice_samples}</b>
+              </span>
+            </>
+          ) : (
+            <span>Đang dò đường dẫn repo…</span>
+          )}
+        </div>
+      </header>
+
+      <div className="stage" ref={stageRef}>
+        <PresetCarousel
+          selectedId={presetId}
+          themeId={theme?.id ?? null}
+          onSelect={selectPreset}
+          onThemeChange={changeTheme}
+          onPushToChat={() => pushToChat("")}
+          canPush={!!preset}
+        />
+
+        <div className="panels" style={{ ["--split" as string]: `${split}fr`, ["--split-b" as string]: `${100 - split}fr` }}>
+          {swapped ? chatPanel : videoPanel}
+
+          <div
+            className="splitter"
+            onMouseDown={onSplitMouseDown}
+            title="Kéo để đổi tỉ lệ · Bấm để đảo 2 panel"
+            onDoubleClick={swap}
+            role="separator"
+            aria-orientation="vertical"
+          />
+
+          {swapped ? videoPanel : chatPanel}
+        </div>
+      </div>
+
+      <VoiceStudio
+        selectedVoice={voiceId}
+        onChoose={chooseVoice}
+        onToast={toast}
+        collapsed={voiceCollapsed}
+        onToggle={() => setVoiceCollapsed((v) => !v)}
+      />
+      <footer className="statusbar">
+        <span>
+          Preset: <b>{preset?.name ?? "—"}</b>
+          {theme ? <> · Theme: <b>{theme.name}</b></> : null}
+        </span>
+        <span>
+          Giọng: <b>{voice?.id ?? "—"}</b>
+        </span>
+        <span className="spacer" />
+        <button className="ghost icon-btn" onClick={swap} title="Đảo vị trí 2 panel">
+          ⇄ Đảo panel
+        </button>
+        <span>
+          {videos.length} video · {VOICES.length} giọng
+        </span>
+      </footer>
+
+      <div className="toast-wrap">
+        {toasts.map((t) => (
+          <div key={t.id} className={`toast${t.kind === "err" ? " err" : ""}`}>
+            {t.msg}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

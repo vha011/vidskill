@@ -33,13 +33,11 @@ Font **Inter**: tiêu đề 60 px 800 (cụm chính lime); dòng nguồn nghiên
 Chuyển động: bảng hiện hàng cách 0,9 s; cột trắng mọc 1,0 s `power3.out`, cột lime mọc 0,8 s sau khoảng nghỉ 1,2 s (tạo bất ngờ); chấm lime có vầng sáng nhấp 2 nhịp; thẻ tin `y: +120→0, 0,5 s`.
 Nền: trôi chậm `scale 1→1.15` cả video; cắt nhanh bằng "zoom ảnh vệ tinh" khi chuyển chủ đề.
 
-## Quy trình
-1. `_shared/PIPELINE.md` bước 1–3. Kịch bản bám cấu trúc 8 phần; mỗi con số ghi nguồn.
-2. `bash skills-v2/_shared/scripts/new-project.sh explained-gym-business <slug>`.
-3. **Thay nền**: ảnh vệ tinh thật (`assets/sat.jpg`) vào `#sat` bằng `background:url(assets/sat.jpg) center/cover`, giữ lớp `#dim`.
-4. Biểu đồ: sửa mảng `BARS`, `MAX`, trục; thêm vạch ngưỡng bằng `el(s,'path',...)` màu đỏ `#E5202E` + nhãn "MỐC 50%".
-5. Thẻ tin: chụp màn hình bài thật (có tên báo + ngày), dán `<img>` thay `.news` nếu muốn như mẫu.
-6. Lint → snapshot → QA → render.
+## Quy trình (v2 Data-Driven chống lặp 100+ video)
+1. `_shared/PIPELINE.md` bước 1–3 (`build_voiceover.py` → `assets/timing.json`, `mix_audio.py` → `assets/mix.wav`).
+2. Lập kế hoạch chống lặp: `python skills-v2/explained-gym-business/engine/build_gym.py plan --intents hook,table,press,chart,outro --seed <slug> --json` (xoay vòng 6 bảng màu × 8 layout dọc).
+3. Viết `storyboard.json` và biên dịch: `python skills-v2/explained-gym-business/engine/build_gym.py build <thư-mục-dự-án>`.
+4. Lint → render → `package_output.py` → `qa_video.py`.
 
 ## Không được làm
 - Không thêm phụ đề đốt cứng (video mẫu không có); chữ trên hình là nhãn/số.

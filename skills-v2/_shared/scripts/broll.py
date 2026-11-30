@@ -88,8 +88,9 @@ def ingest(args):
         out = os.path.join(dest, f"{s['n']:02d}.mp4")
         # video: H.264 1920x1080 30fps, bỏ tiếng (HyperFrames cần video muted); tiếng tách riêng bên dưới
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, "-an",
-                        "-vf", "scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,fps=30",
-                        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", out], check=True)
+                        "-vf", "scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,setsar=1,fps=30",
+                        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18",
+                        "-g", "30", "-keyint_min", "30", "-movflags", "+faststart", out], check=True)
         d = probe(out)
         s = dict(s)
         if d + 0.05 < s["duration"]:

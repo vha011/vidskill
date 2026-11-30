@@ -1,0 +1,105 @@
+{
+  "preset": "explained-history-dossier",
+  "title": "Hồ sơ mẫu — Dossier v2",
+  "header": "HỒ SƠ TƯ LIỆU • 2025",
+  "theme": "slate-intel",
+  "chrome": "classified-stamp",
+  "beats": [
+    {
+      "layout": "hook.split-headline",
+      "variant": "left-type",
+      "duration": 8,
+      "date": "13.05.2025",
+      "source": "NGUỒN: BỘ THƯƠNG MẠI MỸ (BIS) • TƯ LIỆU CÔNG KHAI",
+      "kicker": "HỒ SƠ 01 / ĐẢO NGƯỢC CHÍNH SÁCH",
+      "badge": "13.05.2025",
+      "headline": "XÓA LUẬT CŨ,\nSIẾT VÒNG MỚI?",
+      "subtitle": "Thay vì quy tắc chia tầng toàn cầu, chính sách mới chuyển sang đàm phán song phương có điều kiện.",
+      "photo": { "src": "", "credit": "ẢNH TƯ LIỆU" },
+      "facts": [
+        { "value": "140+", "label": "THỰC THỂ BỊ SIẾT" },
+        { "value": "15%", "label": "PHÍ CHIA DOANH THU" }
+      ],
+      "sfx": "sfx_whoosh.wav"
+    },
+    {
+      "layout": "stat.unit-grid",
+      "variant": "squares",
+      "duration": 8,
+      "date": "2022 – 2024",
+      "source": "SỐ LIỆU: BIS ENTITY LIST • CSIS",
+      "headline": "BỐN NÚT THẮT,\nCHUỖI CUNG ỨNG BỊ SIẾT.",
+      "box_title": "EDA · HBM · EUV · GPU",
+      "box_sub": "BỐN ĐIỂM NGHẼN CỐT LÕI",
+      "detail": "Tỷ trọng các mắt xích công nghệ lõi chịu kiểm soát trực tiếp từ danh sách thực thể.",
+      "total": 48,
+      "active": 16,
+      "unit_label": "MỖI Ô = 3 CƠ SỞ / MẮT XÍCH",
+      "strip_label": "MỐC 2022–2024",
+      "big_number": "≈ 1/3",
+      "strip_text": "năng lực gia công chip tiên tiến chịu giám sát nghiêm ngặt",
+      "strip_note": "Dấu hiệu về mức kiểm soát • không phải toàn bộ chuỗi cung ứng",
+      "sfx": "sfx_click.wav"
+    },
+    {
+      "layout": "pivot.cause-chain",
+      "variant": "horizontal-3",
+      "duration": 8,
+      "date": "13.05.2025",
+      "source": "NGUỒN: BIS GUIDANCE & GENERAL PROHIBITION 10",
+      "kicker": "CHUỖI NHÂN QUẢ CHÍNH SÁCH",
+      "headline": "HỦY QUY TẮC CŨ → KHÓA THẲNG HỆ SINH THÁI",
+      "steps": [
+        { "tag": "QUYẾT ĐỊNH", "title": "XÓA AI DIFFUSION", "desc": "Bãi bỏ cơ chế hạn ngạch 3 tầng gây phản ứng từ đồng minh." },
+        { "tag": "CÔNG CỤ MỚI", "title": "KÍCH HOẠT GP10", "desc": "Cảnh báo pháp lý toàn cầu đối với chip Huawei Ascend 910B/C." },
+        { "tag": "HỆ QUẢ", "title": "ĐÀM PHÁN SONG PHƯƠNG", "desc": "Mở bán có điều kiện cho đối tác lớn, cô lập hệ sinh thái đối thủ." }
+      ],
+      "note": "Mũi tên chỉ xuất hiện khi thể hiện quan hệ nhân quả trực tiếp giữa các bước.",
+      "sfx": "sfx_whoosh.wav"
+    },
+    {
+      "layout": "compare.versus-split",
+      "variant": "balance-bar",
+      "duration": 8,
+      "date": "01.2026",
+      "source": "NGUỒN: SẮC LỆNH MỤC 232 • BÁO CÁO HẢI QUAN",
+      "kicker": "ĐỐI ĐẦU CHIẾN LƯỢC",
+      "headline": "THUẾ 25% VÀ ĐÒN PHẢN CÔNG TỪ CỬA KHẨU",
+      "left": {
+        "tag": "WASHINGTON",
+        "name": "KIỂM SOÁT CÓ ĐIỀU KIỆN",
+        "points": [
+          "Đánh thuế 25% theo Mục 232 với lô chip trung chuyển.",
+          "Yêu cầu kiểm định tại Mỹ trước khi xuất sang đại lục.",
+          "Khóa kẽ hở thuê cụm GPU đám mây ở nước thứ ba."
+        ]
+      },
+      "right": {
+        "tag": "BẮC KINH",
+        "name": "TỰ CHỦ NỘI ĐỊA",
+        "points": [
+          "Hải quan chặn nhập một số lô chip trung gian.",
+          "Dồn nguồn lực nội địa cho Huawei Ascend và SMIC.",
+          "Tăng tốc phát triển hệ sinh thái phần mềm thay thế."
+        ]
+      },
+      "balance": { "left_pct": 62, "label": "TỶ TRỌNG CÔNG SUẤT AI TIÊN TIẾN" },
+      "sfx": "sfx_ping.wav"
+    },
+    {
+      "layout": "outro.metric-question",
+      "variant": "ring-right",
+      "duration": 8,
+      "date": "2025 – 2026",
+      "source": "NGUỒN: AP NEWS • BÁO CÁO TÀI CHÍNH 2026",
+      "kicker": "KẾT LUẬN HỒ SƠ • TỔNG VỐN CAM KẾT",
+      "headline": "ĐÁNH THUẾ ĐỂ KÉO\nNHÀ MÁY VỀ MỸ",
+      "subtitle": "Chuỗi cung ứng bán dẫn đang tái định hình mạnh mẽ khi dòng vốn trăm tỷ USD dịch chuyển.",
+      "metric_value": "165",
+      "metric_unit": "TỶ USD",
+      "question_kicker": "CÂU HỎI DÀNH CHO BẠN",
+      "question": "Chiến lược vừa đánh thuế vừa mặc cả sẽ kìm chân đối thủ được bao lâu?",
+      "sfx": "sfx_hit.wav"
+    }
+  ]
+}

@@ -1,0 +1,148 @@
+<!doctype html>
+<!--
+  VOX EXPLAINER v2 · custom · CLASH QUOTES (Đối đầu 2 luồng quan điểm — KHÔNG chia 2 cột!)
+  Hai tờ trích dẫn/thông cáo chồng chéo theo đường chéo với dải phân cách chéo + dấu mộc đối nghịch.
+  Slots: kicker, title, sideA, quoteA, tagA, sideB, quoteB, tagB, source.
+-->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      html, body { margin: 0; }
+      #vc-clash {
+        position: absolute; inset: 0; width: 1920px; height: 1080px;
+        background: var(--paper); color: var(--ink);
+        font-family: var(--font-display); overflow: hidden;
+      }
+      #vc-clash .grid {
+        position: absolute; inset: -2px;
+        background-image:
+          repeating-linear-gradient(0deg,  var(--grid-line) 0 1px, transparent 1px var(--grid-size)),
+          repeating-linear-gradient(90deg, var(--grid-line) 0 1px, transparent 1px var(--grid-size));
+      }
+      #vc-clash .grain {
+        position: absolute; inset: -40px; background: var(--tex-grain);
+        background-size: 180px 180px; mix-blend-mode: multiply; opacity: 0.38;
+        pointer-events: none; z-index: 20;
+      }
+      #vc-clash .top-bar {
+        position: absolute; left: 88px; top: 52px; z-index: 12;
+        display: flex; align-items: center; gap: 22px;
+      }
+      #vc-clash .kicker {
+        background: var(--ink); color: var(--paper);
+        font-family: var(--font-label); font-weight: var(--wt-black);
+        font-size: 20px; letter-spacing: 0.16em; text-transform: uppercase;
+        padding: 7px 16px;
+      }
+      #vc-clash .title {
+        font-family: var(--font-display); font-weight: var(--wt-black);
+        font-size: 48px; letter-spacing: var(--track-tight);
+      }
+      #vc-clash .slash {
+        position: absolute; left: -120px; right: -120px; top: 552px; height: 76px;
+        background: var(--ink); z-index: 4; opacity: 0;
+      }
+      #vc-clash .vs-badge {
+        position: absolute; left: 50%; top: 552px;
+        width: 112px; height: 112px; border-radius: 50%;
+        background: var(--red); color: #faf6ec; border: 5px solid var(--ink);
+        display: flex; align-items: center; justify-content: center;
+        font-family: var(--font-display); font-weight: var(--wt-black);
+        font-style: italic; font-size: 46px; z-index: 14; opacity: 0;
+      }
+      #vc-clash .card-a {
+        position: absolute; left: 96px; top: 150px; width: 1040px;
+        background: #faf6ec; border: 4px solid var(--ink);
+        padding: 34px 44px; box-shadow: 14px 14px 0 var(--yellow);
+        z-index: 8; opacity: 0;
+      }
+      #vc-clash .card-b {
+        position: absolute; right: 96px; bottom: 92px; width: 1040px;
+        background: #1b1814; color: #f4eee1; border: 4px solid var(--ink);
+        padding: 34px 44px; box-shadow: -14px 14px 0 var(--red);
+        z-index: 10; opacity: 0;
+      }
+      #vc-clash .side-row {
+        display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px;
+      }
+      #vc-clash .side-name {
+        font-family: var(--font-label); font-weight: var(--wt-black);
+        font-size: 24px; letter-spacing: 0.14em; text-transform: uppercase;
+      }
+      #vc-clash .tag-a {
+        background: var(--yellow); color: #17130e;
+        font-family: var(--font-label); font-weight: var(--wt-black);
+        font-size: 18px; letter-spacing: 0.14em; text-transform: uppercase;
+        padding: 6px 14px;
+      }
+      #vc-clash .tag-b {
+        background: var(--red); color: #faf6ec;
+        font-family: var(--font-label); font-weight: var(--wt-black);
+        font-size: 18px; letter-spacing: 0.14em; text-transform: uppercase;
+        padding: 6px 14px;
+      }
+      #vc-clash .quote {
+        font-family: var(--font-display); font-weight: var(--wt-black);
+        font-size: 42px; line-height: 1.24; letter-spacing: -0.02em;
+      }
+      #vc-clash .source {
+        position: absolute; left: 96px; bottom: 40px; z-index: 15;
+        font-family: var(--font-label); font-weight: var(--wt-bold);
+        font-size: var(--size-tiny); letter-spacing: var(--track-wide);
+        text-transform: uppercase; color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="vc-clash" data-composition-id="vc-clash" data-start="0" data-width="1920" data-height="1080">
+      <div class="grid"></div>
+      <div class="top-bar">
+        <div class="kicker" data-slot="kicker">ĐỐI ĐẦU QUAN ĐIỂM</div>
+        <div class="title" data-slot="title">Hai luồng phản ứng trái ngược</div>
+      </div>
+      <div class="slash"></div>
+      <div class="card-a">
+        <div class="side-row">
+          <div class="side-name" data-slot="sideA">PHÍA HOA KỲ</div>
+          <div class="tag-a" data-slot="tagA">ĐIỀU TRA</div>
+        </div>
+        <div class="quote" data-slot="quoteA">“Đưa Megaspeed vào sổ đen, nhưng hồ sơ Bộ Tư pháp vẫn chưa ngã ngũ.”</div>
+      </div>
+      <div class="vs-badge">VS</div>
+      <div class="card-b">
+        <div class="side-row">
+          <div class="side-name" data-slot="sideB">PHÍA TRUNG QUỐC</div>
+          <div class="tag-b" data-slot="tagB">BÁC BỎ</div>
+        </div>
+        <div class="quote" data-slot="quoteB">“Bác bỏ mọi cáo buộc gián điệp, gọi đây là chiêu trò chính trị hóa công nghệ.”</div>
+      </div>
+      <div class="source" data-slot="source">TỔNG HỢP PHẢN ỨNG · 2026</div>
+      <div class="grain"></div>
+    </div>
+    <script>
+      (function() {
+        const root = document.getElementById("vc-clash");
+        const dur = parseFloat(root.getAttribute("data-duration")) || 8;
+        gsap.set("#vc-clash .card-a", { rotation: -1.6 });
+        gsap.set("#vc-clash .card-b", { rotation: 1.5 });
+        gsap.set("#vc-clash .slash", { yPercent: -50, rotation: -4.5 });
+        gsap.set("#vc-clash .vs-badge", { xPercent: -50, yPercent: -50, rotation: -4.5 });
+
+        window.__timelines = window.__timelines || {};
+        const tl = gsap.timeline({ paused: true });
+        tl.fromTo("#vc-clash .grain", { backgroundPosition: "0px 0px" },
+          { backgroundPosition: "160px 100px", duration: 0.5, ease: "steps(4)", repeat: Math.max(6, Math.floor(dur * 2) - 1), yoyo: true }, 0);
+        tl.from("#vc-clash .top-bar", { autoAlpha: 0, y: -20, duration: 0.32, ease: "steps(5)" }, 0.08);
+        tl.fromTo("#vc-clash .card-a", { autoAlpha: 0, x: -90 }, { autoAlpha: 1, x: 0, duration: 0.45, ease: "back.out(1.6)" }, 0.25);
+
+        const mid = Math.min(dur * 0.44, 3.6);
+        tl.fromTo("#vc-clash .slash", { autoAlpha: 0, scaleX: 0, transformOrigin: "center center" }, { autoAlpha: 1, scaleX: 1, duration: 0.35, ease: "steps(6)" }, mid - 0.15);
+        tl.fromTo("#vc-clash .vs-badge", { autoAlpha: 0, scale: 1.8 }, { autoAlpha: 1, scale: 1, duration: 0.3, ease: "back.out(2.2)" }, mid);
+        tl.fromTo("#vc-clash .card-b", { autoAlpha: 0, x: 90 }, { autoAlpha: 1, x: 0, duration: 0.45, ease: "back.out(1.6)" }, mid + 0.12);
+        tl.set({}, {}, dur);
+        window.__timelines["vc-clash"] = tl;
+      })();
+    </script>
+  </body>
+</html>

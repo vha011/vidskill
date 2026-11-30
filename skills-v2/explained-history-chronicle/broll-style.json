@@ -12,6 +12,12 @@
     },
     "ocean-chart": {
       "grade": "Colour grade: cold teal and slate-blue palette with crisp steel-grey midtones and clean deep shadows, calm maritime atmosphere, restrained contrast."
+    },
+    "slate-grid": {
+      "grade": "Colour grade: deep slate-charcoal shadows and cool steel midtones with crisp highlights and subtle warm-orange practical accents, modern technical documentary look, high clarity, restrained contrast."
+    },
+    "sage-graph": {
+      "grade": "Colour grade: muted sage-olive and natural earthy tones with soft warm terracotta highlights and deep forest-charcoal shadows, understated geopolitical documentary look, naturalistic film grain."
     }
   }
 }

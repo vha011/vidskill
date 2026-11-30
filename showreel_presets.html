@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VIDSKILL — Showreel Preset &amp; Bảng Màu</title>
+  <style>
+    :root {
+      --bg: #0c0f14;
+      --bg2: #121720;
+      --card: #161b24;
+      --border: #262f3e;
+      --border-hi: #3c4a61;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #cbf73e;
+      --blue: #38bdf8;
+      --pink: #f472b6;
+      --amber: #f5c518;
+      --emerald: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0 0 88px;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(1200px 520px at 15% -10%, rgba(203, 247, 62, 0.06), transparent 60%),
+        radial-gradient(900px 480px at 85% -5%, rgba(56, 189, 248, 0.06), transparent 55%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    /* Top Header */
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(12, 15, 20, 0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1320px; margin: 0 auto; padding: 13px 22px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-logo {
+      background: var(--accent); color: #0c0f14; font-weight: 900;
+      font-size: 12.5px; letter-spacing: 0.12em; padding: 5px 10px; border-radius: 6px;
+    }
+    .brand h1 { margin: 0; font-size: 18px; letter-spacing: -0.01em; }
+    .brand-sub { font-size: 12px; color: var(--muted); display: block; font-weight: 500; }
+    .nav-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .voice-link {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: linear-gradient(135deg, #cbf73e, #8ee82d);
+      color: #0c0f14; font-weight: 700; font-size: 13.5px;
+      padding: 8px 16px; border-radius: 999px; text-decoration: none;
+      box-shadow: 0 4px 18px rgba(203, 247, 62, 0.24);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .voice-link:hover { transform: translateY(-1px); box-shadow: 0 6px 24px rgba(203, 247, 62, 0.4); }
+
+    .container { max-width: 1320px; margin: 0 auto; padding: 24px 22px 0; }
+
+    /* Hero Showreel Stage */
+    .reel {
+      position: relative; border-radius: 18px; overflow: hidden;
+      border: 1px solid var(--border); background: #090c10;
+      display: grid; grid-template-columns: 1.55fr 1fr; min-height: 410px;
+      margin-bottom: 24px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+    }
+    @media (max-width: 960px) { .reel { grid-template-columns: 1fr; } }
+    .reel-media {
+      position: relative; background: #07090d; overflow: hidden;
+      aspect-ratio: 16 / 9; cursor: zoom-in;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .reel-media img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+      transition: opacity 0.25s ease, transform 0.5s ease;
+    }
+    .reel-media:hover img { transform: scale(1.015); }
+    .reel-badge {
+      position: absolute; left: 16px; top: 16px;
+      background: rgba(12, 15, 20, 0.86); border: 1px solid rgba(203, 247, 62, 0.4);
+      color: var(--accent); font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em;
+      padding: 5px 12px; border-radius: 999px; text-transform: uppercase;
+      backdrop-filter: blur(6px);
+    }
+    .reel-frame-dots {
+      position: absolute; left: 16px; bottom: 16px;
+      display: flex; gap: 6px; z-index: 3;
+    }
+    .frame-dot {
+      border: 1px solid rgba(255,255,255,0.28); background: rgba(12, 15, 20, 0.76);
+      color: #e2e8f0; font-size: 11px; font-weight: 700;
+      padding: 3px 9px; border-radius: 999px; cursor: pointer;
+      backdrop-filter: blur(6px); transition: all 0.15s ease;
+    }
+    .frame-dot:hover { border-color: var(--accent); color: var(--accent); }
+    .frame-dot.active { background: var(--accent); color: #0c0f14; border-color: var(--accent); }
+
+    .reel-info {
+      padding: 26px 26px 22px; display: flex; flex-direction: column; justify-content: space-between;
+      background: linear-gradient(180deg, #161c26, #10141c);
+      border-left: 1px solid var(--border);
+    }
+    .reel-kicker {
+      font-size: 11.5px; font-weight: 700; letter-spacing: 0.12em;
+      text-transform: uppercase; color: var(--accent); margin-bottom: 6px;
+      font-family: ui-monospace, Consolas, monospace;
+    }
+    .reel-title { margin: 0 0 10px; font-size: 26px; line-height: 1.18; letter-spacing: -0.02em; }
+    .reel-desc { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+    .reel-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+    .pill {
+      font-size: 11.5px; padding: 3px 10px; border-radius: 999px;
+      background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: #dbe3ee;
+    }
+    .pill.v2 { background: rgba(203, 247, 62, 0.12); border-color: rgba(203, 247, 62, 0.45); color: var(--accent); font-weight: 700; }
+    .pill.r16 { border-color: rgba(56, 189, 248, 0.45); color: var(--blue); }
+    .pill.r9 { border-color: rgba(244, 114, 182, 0.45); color: var(--pink); }
+    .reel-prompt-box {
+      background: #0b0e14; border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; margin-bottom: 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .reel-prompt-code {
+      font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: #cbd5e1;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .reel-controls {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding-top: 12px; border-top: 1px solid var(--border);
+    }
+    .ctrl-group { display: flex; align-items: center; gap: 8px; }
+    .ctrl-btn {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      padding: 7px 12px; border-radius: 8px; cursor: pointer; font-size: 12.5px; font-weight: 600;
+      transition: all 0.15s ease;
+    }
+    .ctrl-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .reel-progress {
+      position: absolute; left: 0; bottom: 0; right: 0; height: 3px; background: rgba(255,255,255,0.08);
+    }
+    .reel-progress-bar { height: 100%; width: 0%; background: var(--accent); transition: width 0.12s linear; }
+
+    /* Prompt Builder Toolbar */
+    .toolbar {
+      background: var(--bg2); border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px 16px; margin-bottom: 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .toolbar-left { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .tool-group { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+    .tool-group strong { color: var(--text); font-weight: 700; }
+    .seg {
+      display: inline-flex; background: #0b0e14; border: 1px solid var(--border);
+      border-radius: 8px; padding: 2px;
+    }
+    .seg button {
+      border: 0; background: transparent; color: var(--muted);
+      padding: 5px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 700;
+      transition: all 0.15s ease;
+    }
+    .seg button.active { background: var(--accent); color: #0c0f14; }
+    .topic-input {
+      background: #0b0e14; color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 11px; font-size: 12.5px; width: 240px;
+      outline: none;
+    }
+    .topic-input:focus { border-color: var(--accent); }
+
+    /* Filters */
+    .filters {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+      gap: 12px; margin-bottom: 18px;
+    }
+    .filter-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .fbtn {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      padding: 7px 14px; border-radius: 999px; cursor: pointer; font-size: 13px; font-weight: 600;
+      transition: all 0.15s ease;
+    }
+    .fbtn:hover { border-color: var(--border-hi); }
+    .fbtn.active { background: var(--accent); color: #0c0f14; border-color: var(--accent); }
+    .count-note { color: var(--muted); font-size: 12.5px; }
+
+    /* Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(390px, 1fr));
+      gap: 20px;
+    }
+    @media (max-width: 480px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      overflow: hidden; display: flex; flex-direction: column;
+      transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card:hover {
+      border-color: var(--border-hi);
+      transform: translateY(-2px);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.32);
+    }
+    .card-thumb {
+      position: relative; aspect-ratio: 16 / 9; background: #0a0d12; overflow: hidden; cursor: zoom-in;
+    }
+    .card-thumb img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+      transition: transform 0.35s ease;
+    }
+    .card:hover .card-thumb img { transform: scale(1.025); }
+    .thumb-zoom {
+      position: absolute; right: 10px; bottom: 10px;
+      background: rgba(12, 15, 20, 0.82); color: #fff; font-size: 11px; font-weight: 600;
+      padding: 4px 9px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.16);
+      backdrop-filter: blur(4px);
+    }
+    .card-scene-bar {
+      position: absolute; left: 10px; bottom: 10px;
+      display: flex; gap: 5px; z-index: 2;
+    }
+    .scene-pill {
+      border: 1px solid rgba(255,255,255,0.25); background: rgba(12, 15, 20, 0.78);
+      color: #e2e8f0; font-size: 10.5px; font-weight: 700;
+      padding: 3px 8px; border-radius: 999px; cursor: pointer;
+      backdrop-filter: blur(4px);
+    }
+    .scene-pill.active { background: var(--accent); color: #0c0f14; border-color: var(--accent); }
+    .card-ratio-tag {
+      position: absolute; right: 10px; top: 10px;
+      background: rgba(12, 15, 20, 0.82); color: #e2e8f0;
+      font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.16); backdrop-filter: blur(4px);
+    }
+
+    .card-body { padding: 17px; display: flex; flex-direction: column; flex: 1; gap: 11px; }
+    .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .card-title { margin: 0; font-size: 17.5px; font-weight: 800; line-height: 1.25; }
+    .card-slug { font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; color: var(--accent); margin-top: 2px; }
+    .card-desc { margin: 0; font-size: 13.2px; color: var(--muted); }
+
+    /* Theme Studio inside card */
+    .theme-box {
+      background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 11px;
+    }
+    .theme-box-head {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11.5px; color: var(--muted); margin-bottom: 8px;
+    }
+    .theme-active-name { color: var(--text); font-weight: 700; font-family: ui-monospace, Consolas, monospace; }
+    .swatches { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .swatch {
+      width: 28px; height: 28px; border-radius: 7px; cursor: pointer;
+      border: 2px solid rgba(255,255,255,0.16); position: relative; overflow: hidden;
+      display: flex; align-items: flex-end; justify-content: flex-end;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+    .swatch:hover { transform: scale(1.1); }
+    .swatch.active { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(203, 247, 62, 0.35); transform: scale(1.06); }
+    .swatch-dot { width: 11px; height: 11px; border-top-left-radius: 4px; }
+
+    /* Live Mini-Frame Preview of selected Theme */
+    .mini-stage {
+      border-radius: 8px; padding: 11px 13px; border: 1px solid rgba(255,255,255,0.12);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    .mini-kicker {
+      display: inline-block; font-size: 10px; font-weight: 800; letter-spacing: 0.1em;
+      text-transform: uppercase; padding: 2px 7px; border-radius: 3px; margin-bottom: 3px;
+    }
+    .mini-hl { font-size: 14.5px; font-weight: 800; line-height: 1.2; }
+    .mini-note { font-size: 11px; opacity: 0.78; margin-top: 2px; }
+    .mini-hexes { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; flex-shrink: 0; }
+    .hex-chip {
+      font-family: ui-monospace, Consolas, monospace; font-size: 10px;
+      padding: 2px 6px; border-radius: 4px; background: rgba(0,0,0,0.35); color: #fff;
+    }
+
+    .fixed-palette {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      font-size: 11.5px; color: var(--muted); background: var(--bg2);
+      border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px;
+    }
+    .fdot { width: 14px; height: 14px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.2); display: inline-block; }
+
+    /* Command preview inside card */
+    .cmd-preview {
+      background: #0b0e14; border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; font-family: ui-monospace, Consolas, monospace; font-size: 11.5px;
+      color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    .card-foot {
+      margin-top: auto; padding-top: 8px; border-top: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .copy-btn {
+      background: #222a36; color: var(--text); border: 1px solid var(--border);
+      padding: 7px 12px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 700;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+      white-space: nowrap;
+    }
+    .copy-btn:hover { background: var(--accent); color: #0c0f14; border-color: var(--accent); }
+    .copy-btn.copied { background: var(--emerald); color: #fff; border-color: var(--emerald); }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(5, 7, 10, 0.94); backdrop-filter: blur(10px);
+      display: none; align-items: center; justify-content: center; flex-direction: column; gap: 14px;
+      padding: 24px;
+    }
+    .lightbox.open { display: flex; }
+    .lb-stage { position: relative; display: flex; align-items: center; justify-content: center; gap: 14px; max-width: 96vw; }
+    .lightbox img { max-width: 86vw; max-height: 78vh; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 24px 60px rgba(0,0,0,0.6); }
+    .lb-nav {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      width: 42px; height: 42px; border-radius: 999px; cursor: pointer; font-size: 18px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .lb-nav:hover { border-color: var(--accent); color: var(--accent); }
+    .lb-nav.hidden { visibility: hidden; }
+    .lightbox-cap { color: var(--text); font-size: 14.5px; font-weight: 600; text-align: center; }
+    .lightbox-close {
+      position: absolute; right: 24px; top: 20px;
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      font-size: 13.5px; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600;
+    }
+    .lightbox-close:hover { border-color: var(--accent); color: var(--accent); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-logo">VIDSKILL</span>
+        <div>
+          <h1>Showreel Preset Video &amp; Bảng Màu</h1>
+          <span class="brand-sub">11 preset thực chiến · Ảnh trích trực tiếp từ video render chuẩn · 0 hình lặp</span>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <a class="voice-link" href="nghe_thu_giong.html">🎙️ Nghe thử 25 giọng VieNeu-TTS →</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Auto-play Showreel Spotlight -->
+    <section class="reel" aria-label="Showreel nổi bật">
+      <div class="reel-media" id="reel-media">
+        <img id="reel-img" src="" alt="Preview preset" />
+        <span class="reel-badge" id="reel-badge">SHOWREEL</span>
+        <div class="reel-frame-dots" id="reel-frame-dots"></div>
+      </div>
+      <div class="reel-info">
+        <div>
+          <div class="reel-kicker" id="reel-kicker">PRESET NỔI BẬT</div>
+          <h2 class="reel-title" id="reel-title">—</h2>
+          <p class="reel-desc" id="reel-desc">—</p>
+          <div class="reel-tags" id="reel-tags"></div>
+        </div>
+        <div>
+          <div class="reel-prompt-box">
+            <span class="reel-prompt-code" id="reel-prompt-code">—</span>
+            <button class="copy-btn" id="reel-copy-btn">📋 Copy lệnh</button>
+          </div>
+          <div class="reel-controls">
+            <div class="ctrl-group">
+              <button class="ctrl-btn" id="btn-prev">← Trước</button>
+              <button class="ctrl-btn" id="btn-play">⏸ Tạm dừng</button>
+              <button class="ctrl-btn" id="btn-next">Tiếp →</button>
+            </div>
+            <span class="count-note" id="reel-counter">1 / 11</span>
+          </div>
+        </div>
+      </div>
+      <div class="reel-progress"><div class="reel-progress-bar" id="reel-bar"></div></div>
+    </section>
+
+    <!-- Prompt Builder Toolbar -->
+    <section class="toolbar" aria-label="Cấu hình nhanh lệnh tạo video">
+      <div class="toolbar-left">
+        <div class="tool-group">
+          <strong>Chế độ hình (16:9):</strong>
+          <div class="seg" id="mode-seg">
+            <button class="active" data-mode="A" title="Đồ họa động + ảnh/bản đồ thật">A · Đồ họa + Ảnh thật</button>
+            <button data-mode="B" title="Thêm clip phim AI Muse mỗi 25–30s">B · Có clip AI Muse</button>
+          </div>
+        </div>
+        <div class="tool-group">
+          <strong>Thời lượng:</strong>
+          <div class="seg" id="dur-seg">
+            <button data-dur="1 phút">1p</button>
+            <button class="active" data-dur="2 phút">2p</button>
+            <button data-dur="3 phút">3p</button>
+            <button data-dur="5 phút">5p</button>
+          </div>
+        </div>
+      </div>
+      <div class="tool-group">
+        <strong>Chủ đề:</strong>
+        <input class="topic-input" id="topic-input" type="text" placeholder="VD: Tại sao Nvidia thắng áp đảo AI?" />
+      </div>
+    </section>
+
+    <!-- Filter bar -->
+    <div class="filters">
+      <div class="filter-pills">
+        <button class="fbtn active" data-filter="all">Tất cả (11)</button>
+        <button class="fbtn" data-filter="16:9">Ngang 16:9 (6)</button>
+        <button class="fbtn" data-filter="9:16">Dọc 9:16 (6)</button>
+        <button class="fbtn" data-filter="themed">Có chọn bảng màu (4)</button>
+        <button class="fbtn" data-filter="special">Hoạt hình / Quay thật (3)</button>
+      </div>
+      <span class="count-note">Chọn bảng màu · Đổi cảnh 1/2/3 trên thẻ 16:9 · Click ảnh để phóng to</span>
+    </div>
+
+    <!-- Preset Cards Grid -->
+    <section class="grid" id="preset-grid"></section>
+  </main>
+
+  <div class="lightbox" id="lightbox">
+    <button class="lightbox-close" id="lb-close">✕ Đóng (ESC)</button>
+    <div class="lb-stage">
+      <button class="lb-nav" id="lb-prev" aria-label="Ảnh trước">‹</button>
+      <img id="lb-img" src="" alt="" />
+      <button class="lb-nav" id="lb-next" aria-label="Ảnh tiếp">›</button>
+    </div>
+    <div class="lightbox-cap" id="lb-cap"></div>
+  </div>
+
+  <script>
+    const PRESETS = [
+      {
+        id: "explained-vox-cards",
+        alias: "vox",
+        name: "Vox Cards (Chống lặp)",
+        ratio: "16:9",
+        supportsB: true,
+        category: ["16:9", "themed"],
+        badge: "KHUYÊN DÙNG · 114 CARD",
+        frames: [
+          { src: "showreel_thumbs/explained-vox-cards-1.jpg", label: "Biểu đồ cổ phiếu" },
+          { src: "showreel_thumbs/explained-vox-cards-2.jpg", label: "Đối đầu chéo VS" },
+          { src: "showreel_thumbs/explained-vox-cards-3.jpg", label: "Ảnh báo chí & Clapper" }
+        ],
+        desc: "Phong cách cắt dán báo chí kiểu Vox: giấy báo, ảnh đen trắng, chữ Fraunces + Archivo, đa ảnh Polaroid theo nhịp câu, bản đồ tuyến thật, biểu đồ chứng khoán, đối đầu chéo VS và bộ chống lặp giữa 100 video.",
+        bestFor: "Giải thích chung · Sự kiện · Điều tra · Kinh tế · Công nghệ",
+        themes: [
+          { id: "vox-yellow", name: "Vox Cổ Điển", bg: "#f2ece0", ink: "#17130e", accent: "#f4c430", accentInk: "#17130e", red: "#d93829", note: "Giấy báo ấm + vàng nghệ Vox" },
+          { id: "vox-crimson", name: "Báo Chí Điều Tra", bg: "#ebe2ce", ink: "#181310", accent: "#e04836", accentInk: "#faf6ec", red: "#b91c1c", note: "Giấy kraft + đỏ báo chí (bê bối, hồ sơ)" },
+          { id: "vox-blue", name: "Xanh AIS (Gốc)", bg: "#efe9dc", ink: "#17130e", accent: "#37BDF8", accentInk: "#17130e", red: "#e23b2e", note: "Giấy báo kem + xanh dương nhấn" },
+          { id: "vox-emerald", name: "Tài Chính Ngọc", bg: "#eaece7", ink: "#111714", accent: "#10b981", accentInk: "#0f1714", red: "#dc2626", note: "Giấy sáng + xanh ngọc kinh tế" },
+          { id: "vox-cobalt", name: "Địa Chính Trị", bg: "#eceff3", ink: "#11141c", accent: "#3b82f6", accentInk: "#ffffff", red: "#e11d48", note: "Giấy lạnh + xanh cobalt công nghệ" },
+          { id: "vox-noir", name: "Phòng Tin Tối", bg: "#161513", ink: "#f3ede0", accent: "#f5c518", accentInk: "#161513", red: "#ef4444", note: "Nền than + chữ kem + vàng điện" }
+        ]
+      },
+      {
+        id: "explained-history-chronicle",
+        alias: "chronicle",
+        name: "History Chronicle (22 Layout)",
+        ratio: "16:9",
+        supportsB: true,
+        category: ["16:9", "themed"],
+        badge: "22 LAYOUT · HỖ TRỢ B-ROLL",
+        frames: [
+          { src: "showreel_thumbs/explained-history-chronicle-1.jpg", label: "Chuỗi 3 ảnh Polaroid" },
+          { src: "showreel_thumbs/explained-history-chronicle-2.jpg", label: "Mở bài ảnh nền tối" },
+          { src: "showreel_thumbs/explained-history-chronicle-3.jpg", label: "Polaroid băng keo + Số liệu" }
+        ],
+        desc: "Biên niên sử trên giấy (kiểu Chiến tranh Triều Tiên): 22 layout đa dạng (Filmstrip, Đa ảnh Polaroid nối mũi tên, Video B-roll, Bản đồ Natural Earth, Biểu đồ đường/cột, Đối đầu chéo), chữ Barlow Condensed + IBM Plex Mono.",
+        bestFor: "Lịch sử dài · Chiến tranh · Địa chính trị · Kinh tế vĩ mô",
+        themes: [
+          { id: "paper", name: "Paper (Mặc định)", bg: "#E1E1DB", ink: "#0F0F0F", accent: "#F3C31B", accentInk: "#0F0F0F", red: "#D53F27", note: "Giấy xám đa giác + vàng nhấn" },
+          { id: "sepia-archive", name: "Sepia Archive", bg: "#D9C9A8", ink: "#1B1610", accent: "#E3A83B", accentInk: "#1B1610", red: "#B83B2A", note: "Tư liệu ố vàng hoài cổ" },
+          { id: "ocean-chart", name: "Ocean Chart", bg: "#D3DCE1", ink: "#0F171E", accent: "#63C7E6", accentInk: "#0F171E", red: "#D53F27", note: "Hải đồ xanh lạnh địa chính trị" },
+          { id: "slate-grid", name: "Slate Grid", bg: "#141920", ink: "#F2F5F8", accent: "#FF6B35", accentInk: "#111418", red: "#E84A3C", note: "Nền tối lưới kỹ thuật + cam tín hiệu" },
+          { id: "sage-graph", name: "Sage Graph", bg: "#D8E0D6", ink: "#161C16", accent: "#E05A3A", accentInk: "#FFFFFF", red: "#C9382B", note: "Xanh rêu kẻ ô ly + đỏ đất nung" },
+          { id: "crimson-press", name: "Crimson Press", bg: "#E8DFCE", ink: "#14110E", accent: "#D93829", accentInk: "#FAF6EC", red: "#B91C1C", note: "Giấy kraft + đỏ báo chí điều tra" },
+          { id: "midnight-atlas", name: "Midnight Atlas", bg: "#0F1722", ink: "#F1F5F9", accent: "#F5C518", accentInk: "#0F1722", red: "#EF4444", note: "Bản đồ đêm xanh than + vàng điện" }
+        ]
+      },
+      {
+        id: "explained-history-dossier",
+        alias: "dossier",
+        name: "History Dossier (v3 — 28 Layout)",
+        ratio: "16:9",
+        supportsB: true,
+        category: ["16:9", "themed"],
+        badge: "V3 · 5.760 TỔ HỢP VỎ",
+        frames: [
+          { src: "showreel_thumbs/explained-history-dossier-1.jpg", label: "Bản đồ + Số liệu + Ảnh" },
+          { src: "showreel_thumbs/explained-history-dossier-2.jpg", label: "Bìa hồ sơ toàn khung" },
+          { src: "showreel_thumbs/explained-history-dossier-3.jpg", label: "Trích dẫn & Ảnh tư liệu" }
+        ],
+        desc: "Hồ sơ tư liệu mật v3 chống lặp 100+ video: 28 layout beat theo intent, 12 bảng màu (7 nền tối quân sự/tình báo + 5 nền giấy sáng tạp chí/kỹ thuật), 6 chrome, 5 texture, hỗ trợ plan & remix tự động.",
+        bestFor: "Hồ sơ mật · Chiến dịch quân sự · Chính sách · Phân tích chuyên sâu",
+        themes: [
+          { id: "olive-archive", name: "Olive Archive", bg: "#121411", ink: "#F2E6D2", accent: "#E1BA74", accentInk: "#121411", red: "#B4322C", note: "Rêu quân sự + vàng cát + đỏ hồ sơ" },
+          { id: "slate-intel", name: "Slate Intel", bg: "#0E1319", ink: "#EDF2F7", accent: "#64B5F6", accentInk: "#0E1319", red: "#D63B3B", note: "Tình báo công nghệ xanh đậm" },
+          { id: "charcoal-bureau", name: "Charcoal Bureau", bg: "#141416", ink: "#F2EEE4", accent: "#E5A94C", accentInk: "#141416", red: "#D9532F", note: "Than chì điều tra chính sách" },
+          { id: "sepia-ledger", name: "Sepia Ledger", bg: "#181410", ink: "#F3E7D1", accent: "#D9AD66", accentInk: "#181410", red: "#A83228", note: "Lưu trữ cổ điển nâu trầm" },
+          { id: "navy-maritime", name: "Navy Maritime", bg: "#0C1520", ink: "#F1ECE0", accent: "#E3B659", accentInk: "#0C1520", red: "#C93838", note: "Hàng hải thương mại toàn cầu" },
+          { id: "obsidian-red", name: "Obsidian Red", bg: "#101012", ink: "#F0F0EC", accent: "#D4B475", accentInk: "#101012", red: "#C92A2A", note: "Hồ sơ tối mật an ninh" },
+          { id: "forest-vault", name: "Forest Vault", bg: "#0D1614", ink: "#EEF3EF", accent: "#72C7A8", accentInk: "#0D1614", red: "#C84B31", note: "Xanh rừng sâu + ngọc bích" },
+          { id: "blueprint-paper", name: "Blueprint Paper", bg: "#EBF0F5", ink: "#102030", accent: "#1D5FD6", accentInk: "#FFFFFF", red: "#C82829", note: "Giấy kỹ thuật trắng lạnh + cobalt" },
+          { id: "ivory-editorial", name: "Ivory Editorial", bg: "#F4F1EA", ink: "#141414", accent: "#0F766E", accentInk: "#FFFFFF", red: "#C2410C", note: "Trắng ngà tạp chí + ngọc đậm" },
+          { id: "newsprint-press", name: "Newsprint Press", bg: "#E7E5DF", ink: "#151515", accent: "#A67308", accentInk: "#FFFFFF", red: "#C62828", note: "Giấy báo xám sáng + vàng mực" },
+          { id: "parchment-ink", name: "Parchment Ink", bg: "#EFE8D8", ink: "#181612", accent: "#9A5B13", accentInk: "#FFFFFF", red: "#B82924", note: "Giấy hồ sơ kem sáng + mộc đỏ" },
+          { id: "warm-manila", name: "Warm Manila", bg: "#EDE0C8", ink: "#1F1811", accent: "#8A5312", accentInk: "#FFFFFF", red: "#B53422", note: "Bìa manila vàng nhạt + đỏ gạch" }
+        ]
+      },
+      {
+        id: "explained-cartoon-story-hyd",
+        alias: "cartoon-hyd",
+        name: "Cartoon Story 2D (Hydrogen)",
+        ratio: "16:9",
+        supportsB: false,
+        category: ["16:9", "themed", "special"],
+        badge: "80 BỐI CẢNH · ĐA GIỌNG",
+        frames: [
+          { src: "showreel_thumbs/explained-cartoon-story-hyd-1.jpg", label: "Đối đầu VS 2D" },
+          { src: "showreel_thumbs/explained-cartoon-story-hyd-2.jpg", label: "Hội thoại Phòng Bầu Dục" },
+          { src: "showreel_thumbs/explained-cartoon-story-hyd-3.jpg", label: "Biểu đồ & Nhân vật" }
+        ],
+        desc: "Hoạt hình kể chuyện 2D Caricature chống lặp 100% (80 bối cảnh + 30 props mix tự do + 6 thời tiết + 8 hành động đi/chạy/quay đầu + kho nhân vật nổi tiếng + cameo đa giọng). Chạy 1 lệnh run_hyd.py xuất vào thư mục riêng.",
+        bestFor: "Kinh tế · Chính trị · Công nghệ · Case study đối thoại kịch tính",
+        themes: [
+          { id: "geopolitics-slate", name: "Geopolitics Slate", bg: "#0F172A", ink: "#F8FAFC", accent: "#F59E0B", accentInk: "#111111", red: "#38BDF8", note: "Xanh đá phiến + vàng cát (Địa chính trị / Công nghiệp)" },
+          { id: "midnight-thriller", name: "Midnight Thriller", bg: "#070B18", ink: "#F8FAFC", accent: "#FF4D36", accentInk: "#FFFFFF", red: "#FACC15", note: "Xanh đêm + cam đỏ (Gián điệp / Bí ẩn)" },
+          { id: "wallstreet-neon", name: "Wall Street Neon", bg: "#060911", ink: "#F8FAFC", accent: "#22C55E", accentInk: "#111111", red: "#EF4444", note: "Đen tuyền + neon xanh/đỏ (Tài chính / Crypto)" },
+          { id: "editorial-warm", name: "Editorial Warm", bg: "#EFE9DC", ink: "#141414", accent: "#DC2626", accentInk: "#FFFFFF", red: "#CA8A04", note: "Giấy báo ấm + đỏ/vàng (Kinh doanh / Lịch sử)" },
+          { id: "daylight-satire", name: "Daylight Satire", bg: "#E2E8F0", ink: "#0F172A", accent: "#0F766E", accentInk: "#FFFFFF", red: "#F97316", note: "Nền sáng tươi + xanh ngọc (Châm biếm công sở / AI)" }
+        ]
+      },
+      {
+        id: "explained-fdi-timeline",
+        name: "FDI Timeline (Kinh tế vĩ mô)",
+        ratio: "9:16",
+        supportsB: false,
+        category: ["9:16"],
+        badge: "DỌC 9:16 · KARAOKE",
+        frames: [
+          { src: "showreel_thumbs/explained-fdi-timeline-1.jpg", label: "3 cảnh thực tế (Thùng hàng · Biểu đồ · Timeline)" }
+        ],
+        desc: "Thước TimelineRunner chạy trên đỉnh, thùng hàng xếp tầng, biểu đồ phát sáng, con dấu đỏ và phụ đề Karaoke nhảy từng từ màu Lime cực bắt mắt cho Shorts/TikTok/Reels.",
+        bestFor: "Kinh tế vĩ mô · Chính sách theo năm · Chuỗi cung ứng",
+        fixedColors: [
+          { hex: "#0D0B0C", label: "Nền than" },
+          { hex: "#CBF73E", label: "Lime nhấn" },
+          { hex: "#E3202E", label: "Mộc đỏ" },
+          { hex: "#FFFFFF", label: "Chữ trắng" }
+        ]
+      },
+      {
+        id: "explained-data-finance",
+        name: "Data Finance (Tài chính & Cổ phiếu)",
+        ratio: "9:16",
+        supportsB: false,
+        category: ["9:16"],
+        badge: "DỌC 9:16 · BIỂU ĐỒ",
+        frames: [
+          { src: "showreel_thumbs/explained-data-finance-1.jpg", label: "3 cảnh thực tế (Cột lợi nhuận · Giá cổ phiếu · Tin báo)" }
+        ],
+        desc: "Chuyên báo cáo tài chính, doanh thu & cổ phiếu (kiểu PNJ): biểu đồ cột âm/dương, đồ thị đường phát sáng trên nền vệ tinh, thẻ báo chí và phụ đề Karaoke.",
+        bestFor: "Báo cáo tài chính · Cổ phiếu · Doanh nghiệp niêm yết",
+        fixedColors: [
+          { hex: "#080F0D", label: "Nền xanh đen" },
+          { hex: "#ADF400", label: "Lime dữ liệu" },
+          { hex: "#FEC73C", label: "Vàng nhấn" },
+          { hex: "#E70A23", label: "Đỏ cảnh báo" }
+        ]
+      },
+      {
+        id: "explained-geo-map",
+        name: "Geo Map (Bản đồ & Địa chính trị)",
+        ratio: "9:16",
+        supportsB: false,
+        category: ["9:16"],
+        badge: "DỌC 9:16 · BẢN ĐỒ",
+        frames: [
+          { src: "showreel_thumbs/explained-geo-map-1.jpg", label: "3 cảnh thực tế (Bản đồ phẳng · Tuyến tàu · Cảng vệ tinh)" }
+        ],
+        desc: "Bản đồ phẳng màu kết hợp ảnh vệ tinh (kiểu Singapore): vòng tròn tiêu điểm, năm, đường tuyến tàu/bay màu vàng rực, thẻ pop-up và phụ đề từ khóa vàng.",
+        bestFor: "Địa chính trị · Hạ tầng đô thị · Tuyến hàng hải",
+        fixedColors: [
+          { hex: "#141A22", label: "Nền bản đồ" },
+          { hex: "#FFD708", label: "Vàng tuyến" },
+          { hex: "#FFFFFF", label: "Nhãn sáng" }
+        ]
+      },
+      {
+        id: "explained-investigative",
+        name: "Investigative (Phóng sự điều tra)",
+        ratio: "9:16",
+        supportsB: false,
+        category: ["9:16"],
+        badge: "DỌC 9:16 · ĐIỀU TRA",
+        frames: [
+          { src: "showreel_thumbs/explained-investigative-1.jpg", label: "3 cảnh thực tế (Thu/Chi · Sơ đồ dây nối · Lợi nhuận)" }
+        ],
+        desc: "Nền xám than có lưới, nhãn giấy kraft + lime xé mép, băng giấy rách, sơ đồ dây nối nét đứt và dấu mộc tòa án/nợ (kiểu Vietjet).",
+        bestFor: "Phóng sự điều tra · Kiện tụng · Nợ doanh nghiệp",
+        fixedColors: [
+          { hex: "#252525", label: "Nền lưới than" },
+          { hex: "#CCF53C", label: "Lime xé mép" },
+          { hex: "#E3202E", label: "Đỏ hồ sơ" },
+          { hex: "#D6C4A3", label: "Giấy kraft" }
+        ]
+      },
+      {
+        id: "explained-gym-business",
+        name: "Gym Business (Mô hình kinh doanh)",
+        ratio: "9:16",
+        supportsB: false,
+        category: ["9:16"],
+        badge: "DỌC 9:16 · KINH DOANH",
+        frames: [
+          { src: "showreel_thumbs/explained-gym-business-1.jpg", label: "3 cảnh thực tế (Vùng vệ tinh · Thẻ báo · Chú giải bản đồ)" }
+        ],
+        desc: "Nền ảnh vệ tinh tối khoanh vùng phát sáng, thẻ báo highlight lime, biểu đồ cột điểm hòa vốn và chú giải bản đồ địa điểm cạnh tranh.",
+        bestFor: "Mô hình kinh doanh · Điểm hòa vốn · Chiến lược giá",
+        fixedColors: [
+          { hex: "#0E1114", label: "Vệ tinh tối" },
+          { hex: "#CBF73E", label: "Lime nhấn" },
+          { hex: "#C5202B", label: "Đỏ chi phí" }
+        ]
+      },
+      {
+        id: "animated-story-ai",
+        name: "Animated Story AI (Hoạt hình 3D AI)",
+        ratio: "16:9",
+        supportsB: false,
+        category: ["16:9", "special"],
+        badge: "HOẠT HÌNH 3D · CLIP AI",
+        promptKind: "animated3d",
+        frames: [
+          { src: "showreel_thumbs/animated-story-ai-1.jpg", label: "Cảnh bếp 3D Pixar" },
+          { src: "showreel_thumbs/animated-story-ai-2.jpg", label: "Nhân vật đồng nhất" },
+          { src: "showreel_thumbs/animated-story-ai-3.jpg", label: "Ánh sáng điện ảnh" }
+        ],
+        desc: "Sản xuất truyện hoạt hình nhân vật 3D dài bằng quy trình sổ nhân vật + ảnh khóa nhất quán → sinh clip video AI 2–5s → HyperFrames ghép clip + thuyết minh + nhạc.",
+        bestFor: "Truyện kể dài · Phim hoạt hình 3D nhân vật AI",
+        fixedColors: [
+          { hex: "#1B2432", label: "Điện ảnh 3D" },
+          { hex: "#F59E0B", label: "Ánh sáng ấm" },
+          { hex: "#38BDF8", label: "Tương phản lạnh" }
+        ]
+      },
+      {
+        id: "talking-head-edit",
+        name: "Talking Head (Dựng người nói quay thật)",
+        ratio: "9:16 · 16:9",
+        supportsB: false,
+        category: ["9:16", "16:9", "special"],
+        badge: "CHẾ ĐỘ C · QUAY THẬT",
+        promptKind: "talking-head",
+        frames: [
+          { src: "showreel_thumbs/talking-head-edit-1.jpg", label: "3 cảnh thực tế (Cắt lặng · Retake Cut · Card chèn)" }
+        ],
+        desc: "Chép lời tiếng Việt offline trên máy (transcribe_vi.py), tự động bỏ khoảng lặng, cắt câu vấp (retake), thêm phụ đề động, card chữ/số, cảnh chèn B-roll và SFX.",
+        bestFor: "YouTuber · Chuyên gia nói trước ống kính · Podcast cắt ngắn",
+        fixedColors: [
+          { hex: "#111318", label: "Video gốc" },
+          { hex: "#CBF73E", label: "Phụ đề nổi" },
+          { hex: "#FFFFFF", label: "Card chữ/số" }
+        ]
+      }
+    ];
+
+    // State
+    let currentFilter = "all";
+    let currentMode = "A"; // A or B (for 16:9 presets that support Muse B-roll)
+    let currentDuration = "2 phút";
+    let customTopic = "";
+    let reelIdx = 0;
+    let reelFrameIdx = 0;
+    let reelPlaying = true;
+    let reelTick = 0;
+    const REEL_MS = 5600;
+    const selectedThemes = {};
+    const selectedCardFrame = {};
+    PRESETS.forEach(p => {
+      if (p.themes) selectedThemes[p.id] = p.themes[0].id;
+      selectedCardFrame[p.id] = 0;
+    });
+
+    function buildPrompt(p) {
+      const topic = customTopic.trim() || "[Chủ đề của anh]";
+      if (p.promptKind === "talking-head") {
+        return `C, dọc, file D:\\quay\\clip1.mp4`;
+      }
+      if (p.promptKind === "animated3d") {
+        return `B, animated-story-ai, ${currentDuration}, ${topic}`;
+      }
+      const mode = p.supportsB ? currentMode : "A";
+      const th = selectedThemes[p.id];
+      const name = p.alias || p.id;
+      return th
+        ? `${mode}, ${name}, ${th}, ${currentDuration}, ${topic}`
+        : `${mode}, ${name}, ${currentDuration}, ${topic}`;
+    }
+
+    // Reel Logic
+    function renderReel() {
+      const p = PRESETS[reelIdx];
+      const fIdx = Math.min(reelFrameIdx, p.frames.length - 1);
+      const frame = p.frames[fIdx];
+      document.getElementById("reel-img").src = frame.src;
+      document.getElementById("reel-badge").textContent = p.badge;
+      document.getElementById("reel-kicker").textContent = `${p.id} · ${p.ratio}`;
+      document.getElementById("reel-title").textContent = p.name;
+      document.getElementById("reel-desc").textContent = p.desc;
+      document.getElementById("reel-counter").textContent = `${reelIdx + 1} / ${PRESETS.length}`;
+      document.getElementById("reel-prompt-code").textContent = buildPrompt(p);
+
+      const dotsEl = document.getElementById("reel-frame-dots");
+      if (p.frames.length > 1) {
+        dotsEl.innerHTML = p.frames.map((fr, i) =>
+          `<button class="frame-dot ${i === fIdx ? 'active' : ''}" onclick="event.stopPropagation(); pickReelFrame(${i})">${i + 1} · ${fr.label}</button>`
+        ).join("");
+      } else {
+        dotsEl.innerHTML = `<span class="frame-dot active">${frame.label}</span>`;
+      }
+
+      const tags = document.getElementById("reel-tags");
+      tags.innerHTML =
+        `<span class="pill ${p.ratio.includes('16:9') ? 'r16' : 'r9'}">Tỉ lệ ${p.ratio}</span>` +
+        (p.themes ? `<span class="pill v2">${p.themes.length} bảng màu</span>` : `<span class="pill">Màu chuẩn cố định</span>`) +
+        (p.supportsB ? `<span class="pill">Hỗ trợ chế độ B (AI B-roll)</span>` : ``) +
+        `<span class="pill">${p.bestFor}</span>`;
+      reelTick = 0;
+      document.getElementById("reel-bar").style.width = "0%";
+    }
+
+    window.pickReelFrame = (i) => {
+      reelFrameIdx = i;
+      renderReel();
+    };
+
+    document.getElementById("reel-media").onclick = () => {
+      const p = PRESETS[reelIdx];
+      openLightbox(p.id, reelFrameIdx);
+    };
+
+    document.getElementById("reel-copy-btn").onclick = (e) => {
+      copyText(e.currentTarget, buildPrompt(PRESETS[reelIdx]), "📋 Copy lệnh");
+    };
+
+    setInterval(() => {
+      if (!reelPlaying) return;
+      reelTick += 100;
+      document.getElementById("reel-bar").style.width = Math.min(100, (reelTick / REEL_MS) * 100) + "%";
+      if (reelTick >= REEL_MS) {
+        reelIdx = (reelIdx + 1) % PRESETS.length;
+        reelFrameIdx = 0;
+        renderReel();
+      }
+    }, 100);
+
+    document.getElementById("btn-prev").onclick = () => {
+      reelIdx = (reelIdx - 1 + PRESETS.length) % PRESETS.length;
+      reelFrameIdx = 0;
+      renderReel();
+    };
+    document.getElementById("btn-next").onclick = () => {
+      reelIdx = (reelIdx + 1) % PRESETS.length;
+      reelFrameIdx = 0;
+      renderReel();
+    };
+    document.getElementById("btn-play").onclick = (e) => {
+      reelPlaying = !reelPlaying;
+      e.target.textContent = reelPlaying ? "⏸ Tạm dừng" : "▶ Chạy Showreel";
+    };
+
+    // Grid Render
+    function renderMiniStage(th) {
+      return `
+        <div class="mini-stage" style="background:${th.bg};color:${th.ink};">
+          <div>
+            <span class="mini-kicker" style="background:${th.accent};color:${th.accentInk};">${th.name}</span>
+            <div class="mini-hl">Tiêu đề nổi bật <span style="color:${th.red};font-style:italic;">nhấn mạnh</span></div>
+            <div class="mini-note">${th.note}</div>
+          </div>
+          <div class="mini-hexes">
+            <span class="hex-chip">Nền ${th.bg}</span>
+            <span class="hex-chip" style="background:${th.accent};color:${th.accentInk}">Nhấn ${th.accent}</span>
+          </div>
+        </div>`;
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById("preset-grid");
+      const list = PRESETS.filter(p => currentFilter === "all" || p.category.includes(currentFilter));
+      grid.innerHTML = list.map(p => {
+        const fIdx = selectedCardFrame[p.id] || 0;
+        const curFrame = p.frames[fIdx] || p.frames[0];
+        const ratioClass = p.ratio.includes("16:9") ? "r16" : "r9";
+        const cmd = buildPrompt(p);
+
+        const sceneBar = p.frames.length > 1
+          ? `<div class="card-scene-bar">${p.frames.map((fr, i) =>
+              `<button class="scene-pill ${i === fIdx ? 'active' : ''}" title="${fr.label}" onclick="event.stopPropagation(); pickCardFrame('${p.id}', ${i})">${i + 1}</button>`
+            ).join("")}</div>`
+          : `<div class="card-scene-bar"><span class="scene-pill active">3 cảnh thực tế</span></div>`;
+
+        let colorSection = "";
+        if (p.themes) {
+          const curId = selectedThemes[p.id] || p.themes[0].id;
+          const cur = p.themes.find(t => t.id === curId) || p.themes[0];
+          const sw = p.themes.map(t => `
+            <button class="swatch ${t.id === cur.id ? 'active' : ''}"
+                    title="${t.id} — ${t.name}"
+                    style="background:${t.bg}"
+                    onclick="pickTheme('${p.id}','${t.id}')">
+              <span class="swatch-dot" style="background:${t.accent}"></span>
+            </button>`).join("");
+          colorSection = `
+            <div class="theme-box">
+              <div class="theme-box-head">
+                <span>Bảng màu (${p.themes.length} theme):</span>
+                <span class="theme-active-name">${cur.id}</span>
+              </div>
+              <div class="swatches">${sw}</div>
+              ${renderMiniStage(cur)}
+            </div>`;
+        } else if (p.fixedColors) {
+          const dots = p.fixedColors.map(c =>
+            `<span style="display:inline-flex;align-items:center;gap:5px"><span class="fdot" style="background:${c.hex}"></span>${c.label}</span>`
+          ).join("");
+          colorSection = `<div class="fixed-palette"><strong style="color:var(--text)">Màu chuẩn:</strong> ${dots}</div>`;
+        }
+
+        return `
+          <article class="card">
+            <div class="card-thumb" onclick="openLightbox('${p.id}', ${fIdx})">
+              <img src="${curFrame.src}" alt="${p.name} — ${curFrame.label}" loading="lazy" />
+              <span class="card-ratio-tag">${p.ratio}</span>
+              ${sceneBar}
+              <span class="thumb-zoom">🔍 Phóng to</span>
+            </div>
+            <div class="card-body">
+              <div class="card-head">
+                <div>
+                  <h3 class="card-title">${p.name}</h3>
+                  <div class="card-slug">${p.id}</div>
+                </div>
+                <span class="pill ${ratioClass}">${p.badge}</span>
+              </div>
+              <p class="card-desc">${p.desc}</p>
+              <div style="font-size:12px;color:#b8c3d4;"><strong>Hợp nhất:</strong> ${p.bestFor}</div>
+              ${colorSection}
+              <div class="cmd-preview" title="${cmd}">${cmd}</div>
+              <div class="card-foot">
+                <span class="count-note">${p.promptKind === 'talking-head' ? 'Thay đường dẫn file quay của anh' : 'Dán thẳng vào chat AI để chạy'}</span>
+                <button class="copy-btn" onclick="copyPrompt(this, '${p.id}')">📋 Copy lệnh</button>
+              </div>
+            </div>
+          </article>`;
+      }).join("");
+    }
+
+    window.pickTheme = (pid, tid) => {
+      selectedThemes[pid] = tid;
+      renderGrid();
+      if (PRESETS[reelIdx].id === pid) renderReel();
+    };
+
+    window.pickCardFrame = (pid, fIdx) => {
+      selectedCardFrame[pid] = fIdx;
+      renderGrid();
+    };
+
+    function copyText(btn, text, origLabel) {
+      const done = () => {
+        btn.textContent = "✓ Đã copy!";
+        btn.classList.add("copied");
+        setTimeout(() => { btn.textContent = origLabel; btn.classList.remove("copied"); }, 1600);
+      };
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+      } else {
+        fallbackCopy(text, done);
+      }
+    }
+
+    function fallbackCopy(text, cb) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+      cb();
+    }
+
+    window.copyPrompt = (btn, pid) => {
+      const p = PRESETS.find(x => x.id === pid);
+      if (!p) return;
+      copyText(btn, buildPrompt(p), "📋 Copy lệnh");
+    };
+
+    // Lightbox with gallery navigation
+    let lbPreset = null;
+    let lbIdx = 0;
+
+    function renderLightbox() {
+      if (!lbPreset) return;
+      const fr = lbPreset.frames[lbIdx] || lbPreset.frames[0];
+      document.getElementById("lb-img").src = fr.src;
+      const counter = lbPreset.frames.length > 1 ? ` (${lbIdx + 1}/${lbPreset.frames.length})` : "";
+      document.getElementById("lb-cap").textContent = `${lbPreset.name} — ${fr.label}${counter}`;
+      const multi = lbPreset.frames.length > 1;
+      document.getElementById("lb-prev").classList.toggle("hidden", !multi);
+      document.getElementById("lb-next").classList.toggle("hidden", !multi);
+    }
+
+    window.openLightbox = (pid, fIdx = 0) => {
+      lbPreset = PRESETS.find(x => x.id === pid);
+      if (!lbPreset) return;
+      lbIdx = fIdx;
+      renderLightbox();
+      document.getElementById("lightbox").classList.add("open");
+    };
+
+    const closeLb = () => {
+      document.getElementById("lightbox").classList.remove("open");
+      lbPreset = null;
+    };
+    document.getElementById("lb-close").onclick = closeLb;
+    document.getElementById("lightbox").onclick = (e) => { if (e.target.id === "lightbox") closeLb(); };
+    document.getElementById("lb-prev").onclick = (e) => {
+      e.stopPropagation();
+      if (!lbPreset) return;
+      lbIdx = (lbIdx - 1 + lbPreset.frames.length) % lbPreset.frames.length;
+      renderLightbox();
+    };
+    document.getElementById("lb-next").onclick = (e) => {
+      e.stopPropagation();
+      if (!lbPreset) return;
+      lbIdx = (lbIdx + 1) % lbPreset.frames.length;
+      renderLightbox();
+    };
+    document.addEventListener("keydown", (e) => {
+      if (!lbPreset) return;
+      if (e.key === "Escape") closeLb();
+      if (e.key === "ArrowLeft" && lbPreset.frames.length > 1) {
+        lbIdx = (lbIdx - 1 + lbPreset.frames.length) % lbPreset.frames.length;
+        renderLightbox();
+      }
+      if (e.key === "ArrowRight" && lbPreset.frames.length > 1) {
+        lbIdx = (lbIdx + 1) % lbPreset.frames.length;
+        renderLightbox();
+      }
+    });
+
+    // Toolbar controls
+    document.querySelectorAll("#mode-seg button").forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll("#mode-seg button").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        currentMode = b.dataset.mode;
+        renderReel();
+        renderGrid();
+      };
+    });
+
+    document.querySelectorAll("#dur-seg button").forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll("#dur-seg button").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        currentDuration = b.dataset.dur;
+        renderReel();
+        renderGrid();
+      };
+    });
+
+    document.getElementById("topic-input").oninput = (e) => {
+      customTopic = e.target.value;
+      renderReel();
+      renderGrid();
+    };
+
+    // Filter buttons
+    document.querySelectorAll(".fbtn").forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll(".fbtn").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        currentFilter = b.dataset.filter;
+        renderGrid();
+      };
+    });
+
+    renderReel();
+    renderGrid();
+  </script>
+</body>
+</html>

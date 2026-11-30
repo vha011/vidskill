@@ -29,7 +29,7 @@ import wave
 DEFAULT_PAUSES = {"sentence": 0.7, "scene": 1.3, "question": 1.5}
 
 
-def synth(texts, voice, paths):
+def synth(items, default_voice, paths):
     here = os.path.dirname(os.path.abspath(__file__))
     root = os.path.abspath(os.path.join(here, "..", "..", "..", ".."))
     sys.path.insert(0, os.path.join(root, "VieNeu-TTS", "src"))
@@ -37,10 +37,11 @@ def synth(texts, voice, paths):
 
     tts = Vieneu()
     try:
-        for text, path in zip(texts, paths):
+        for item, path in zip(items, paths):
             if os.path.exists(path):
                 continue
-            tts.save(tts.infer(text, voice=voice), path)
+            v = item.get("voice") or default_voice
+            tts.save(tts.infer(item["text"], voice=v), path)
     finally:
         tts.close()
 
@@ -53,12 +54,13 @@ def main():
     pauses = {**DEFAULT_PAUSES, **cfg.get("pauses", {})}
     lead, tail = float(cfg.get("lead", 0.5)), float(cfg.get("tail", 1.5))
     items = cfg["sentences"]
+    default_voice = cfg.get("voice")
     assets = os.path.join(proj, "assets")
     os.makedirs(assets, exist_ok=True)
     paths = [os.path.join(assets, f"vo_{i + 1:02d}.wav") for i in range(len(items))]
 
     if not all(os.path.exists(p) for p in paths):
-        synth([s["text"] for s in items], cfg.get("voice"), paths)
+        synth(items, default_voice, paths)
 
     params, frames, timing = None, [], []
     t = lead
@@ -79,11 +81,15 @@ def main():
             sys.exit(f"{path}: định dạng WAV khác các câu trước")
         dur = p.nframes / p.framerate
         kind = item.get("pause", "sentence")
-        gap = pauses[kind] if i < len(items) - 1 else tail
+        if i < len(items) - 1:
+            gap = float(kind) if isinstance(kind, (int, float)) else pauses[kind]
+        else:
+            gap = tail
         out_frames += [data, silence(gap)]
         timing.append({
-            "i": i + 1, "text": item["text"], "start": round(t, 3), "end": round(t + dur, 3),
-            "pause_after": gap, "kind": kind, "scene_end": round(t + dur + gap, 3),
+            "i": i + 1, "text": item["text"], "voice": item.get("voice") or default_voice,
+            "start": round(t, 3), "end": round(t + dur, 3),
+            "pause_after": gap, "kind": str(kind), "scene_end": round(t + dur + gap, 3),
         })
         t += dur + gap
 

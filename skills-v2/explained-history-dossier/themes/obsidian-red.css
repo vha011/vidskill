@@ -1,0 +1,19 @@
+/* Obsidian Red — Hồ sơ tối mật / An ninh / Kinh tế chiến lược */
+:root {
+  --bg: #101012;
+  --bg2: #1A1A1E;
+  --glow: rgba(201, 42, 42, .12);
+  --panel: #18181C;
+  --panel2: #222228;
+  --edge: #35353F;
+  --cream: #F0F0EC;
+  --paper: #E4E2DC;
+  --paper-ink: #18181B;
+  --gold: #D4B475;
+  --red: #C92A2A;
+  --red-hi: #B32020;
+  --salmon: #E05A5A;
+  --mut: #9E9EA8;
+  --txt: #DCDCE0;
+  --muted-ui: #8D8D96;
+}

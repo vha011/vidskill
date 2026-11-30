@@ -1,0 +1,19 @@
+/* Navy Maritime — Chiến lược / Hàng hải / Thương mại toàn cầu */
+:root {
+  --bg: #0C1520;
+  --bg2: #152436;
+  --glow: rgba(224, 179, 84, .12);
+  --panel: #132030;
+  --panel2: #1A2B40;
+  --edge: #2E4663;
+  --cream: #F1ECE0;
+  --paper: #E3DEC9;
+  --paper-ink: #17202B;
+  --gold: #E3B659;
+  --red: #C93838;
+  --red-hi: #B52B2B;
+  --salmon: #E06D6D;
+  --mut: #9AB0C7;
+  --txt: #DCE4EC;
+  --muted-ui: #889EB5;
+}

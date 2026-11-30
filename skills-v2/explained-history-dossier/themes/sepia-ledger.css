@@ -1,0 +1,19 @@
+/* Sepia Ledger — Hồ sơ lưu trữ cổ điển / Lịch sử cận đại */
+:root {
+  --bg: #181410;
+  --bg2: #262019;
+  --glow: rgba(185, 135, 70, .16);
+  --panel: #221D17;
+  --panel2: #2C261E;
+  --edge: #463C30;
+  --cream: #F3E7D1;
+  --paper: #E7D9BE;
+  --paper-ink: #241D15;
+  --gold: #D9AD66;
+  --red: #A83228;
+  --red-hi: #96281F;
+  --salmon: #CF6655;
+  --mut: #B39671;
+  --txt: #E2D9CB;
+  --muted-ui: #A29482;
+}

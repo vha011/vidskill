@@ -1,4 +1,4 @@
-# Bản Windows của new-project.sh (không cần Git Bash).
+﻿# Bản Windows của new-project.sh (không cần Git Bash).
 # Dùng:  powershell -ExecutionPolicy Bypass -File new-project.ps1 <skill> <slug> [-Theme <tên>] [-Kit <thư-mục-herk-edit-kit>]
 #        ... <skill> -Theme list     liệt kê bảng màu của skill
 param(

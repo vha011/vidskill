@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/components/chatpanel.tsx","./src/components/pipelinepanel.tsx","./src/components/presetcarousel.tsx","./src/components/videoplayerpanel.tsx","./src/components/voicestudio.tsx","./src/data/catalog.ts","./src/lib/api.ts","./src/lib/pipeline.ts"],"version":"5.9.3"}

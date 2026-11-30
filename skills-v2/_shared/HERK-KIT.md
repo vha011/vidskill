@@ -29,5 +29,5 @@ Ví dụ hoàn chỉnh: `herk-edit-kit/examples/showcase/youtube-showreel.mp4` (
 - Kiểm tra kết nối: `python muse.py check`.
 - Ảnh chọn sẵn (biết đúng file): trong `assets.json` ghi `"url"` thay `"query"`, `fetch_assets.py` tải đúng file đó.
 - Ảnh: `python muse.py image "<prompt>" -o assets/img/p3.jpg --size 16:9`. Dùng cho ô ảnh không tìm được ảnh thật; slot `source` ghi "ẢNH MINH HOẠ · TẠO BẰNG AI".
-- Clip (cách làm B, cảnh chèn của video người nói): `python muse.py batch output/<video>-broll-prompts.txt output/<video>-broll --kind video --duration 6` → `01.mp4`, `02.mp4`… đúng số prompt, bỏ qua file đã có (chạy lại để tiếp tục). Thời lượng muse2api: 5/6/8/10 s (số khác tự làm tròn lên). Sau đó `broll.py ingest <dự-án> output/<video>-broll`.
+- Clip (cách làm B, cảnh chèn của video người nói): `python muse.py batch output/<video>-broll-prompts.txt output/<video>-broll --kind video --duration 6 --plan <dự-án>/assets/broll_plan.json --concurrency 3` → `01_<noi_dung>.mp4`, `02_<noi_dung>.mp4`… đúng số thứ tự kèm trích đoạn nội dung, chạy song song theo pool, bỏ qua số đã có (chạy lại để tiếp tục) và lưu `manifest.json`. Thời lượng muse2api: 5/6/8/10 s (số khác tự làm tròn lên). Sau đó `broll.py ingest <dự-án> output/<video>-broll`.
 - Không gọi `kie.mjs` của herk.

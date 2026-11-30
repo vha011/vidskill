@@ -36,17 +36,18 @@ Thùng hàng: 230×92 px, gỗ `#caa26e`→`#b98a52`, viền `#8c6532`; rơi t�
 Sơ đồ: hộp 620×210 px, viền 7 px lime, bo 30 px, glow `0 0 40px rgba(203,247,62,.45)`; mũi tên lime 8 px; hộp vào `scale .8→1, back.out(1.6), 0,4 s`; mũi tên vẽ `scaleY 0→1, 0,3 s`; hộp cuối nhấp sáng 2 nhịp. `✓` tròn lime 76 px ở góc phải trên hộp "ĐẠT".
 Donut: SVG r=70, stroke 34, nền `#3a3a3a`, cung lime; animate bằng `onUpdate` + `setAttribute('stroke-dashoffset')` (tween trực tiếp `strokeDashoffset` trên `<circle>` này không hiện khi em thử, nên dùng cách này).
 
-## Quy trình
-1. `_shared/PIPELINE.md` bước 1–3. Viết kịch bản theo mốc năm; mỗi mốc 1 vật thể (bản đồ / thùng / hộp / xe).
-2. `bash skills-v2/_shared/scripts/new-project.sh explained-fdi-timeline <slug>`.
-3. Chỉnh mốc thời gian đầu/cuối của thước, số thùng mỗi cột (tỉ lệ đúng với số liệu: thùng = đơn vị, ghi chú đơn vị), nội dung hộp sơ đồ.
-4. Thay `.photo` bằng ảnh thật (`<img>` trong `.photo`, `object-fit:cover`).
-5. Lint → snapshot → QA → render.
+## Quy trình (v2 Data-Driven chống lặp 100+ video)
+1. `_shared/PIPELINE.md` bước 1–3 (`build_voiceover.py` → `assets/timing.json`, `mix_audio.py` → `assets/mix.wav`).
+2. Lập kế hoạch chống lặp: `python skills-v2/explained-fdi-timeline/engine/build_fdi.py plan --intents hook,compare,mechanism,photo,outro --seed <slug> --json` (xoay vòng 6 bảng màu × 10 layout dọc).
+3. Viết `storyboard.json` và biên dịch: `python skills-v2/explained-fdi-timeline/engine/build_fdi.py build <thư-mục-dự-án>`.
+4. Lint → render → `package_output.py` → `qa_video.py`.
 
 ## Không được làm
 - Không để thước thời gian đổi tốc độ giữa chừng; nếu cần nhảy mốc, tạo thước mới.
 - Không dùng quá 7 hộp trong một sơ đồ; hộp chưa nói phải mờ (opacity .25).
-- Thùng/cột phải tỉ lệ với số liệu thật, không vẽ cho đẹp.
+- **CẤM dùng thùng hàng (`.crate`) làm đồ họa trang trí vô nghĩa**: chỉ dùng thùng khi có đại lượng đếm được theo từng mốc (bắt buộc ghi rõ chú thích đơn vị, VD: `1 thùng = 100 triệu USD`), nếu so sánh tỷ lệ/thuế/giá thì đổi sang cột dữ liệu (`.bar-col`) có số và đơn vị rõ ràng.
+- **CẤM dùng biểu đồ tròn (`.donut`) cho số đếm rời rạc** (như `"2 BANG"`): donut chỉ dùng cho tỷ lệ phần trăm thực tế (`stroke-dashoffset = 1 - tỷ_lệ`), nếu kết bài là 2 vai trò đối lập thì dùng 2 thẻ tóm tắt rõ ràng.
+- **Chống lặp 100 video**: không giữ nguyên 4 beat cứng của template cho mọi chủ đề; phải thay đổi cấu trúc beat, loại biểu đồ và điểm nhấn theo từng kịch bản.
 
 ## Hạn chế
 Ảnh quảng cáo cũ, xe, chân dung phải do người dùng cung cấp; template dùng khung giữ chỗ. Chưa trích lời đọc và nhạc nền.

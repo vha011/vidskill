@@ -1,0 +1,114 @@
+{
+  "title": "Taylor Swift: Bí Ẩn Sáng Tác",
+  "aspect": "16:9",
+  "duration": 124.74,
+  "video": "assets/edited-clean.mp4",
+  "scenes": [
+    {
+      "type": "hook",
+      "start": 0.2,
+      "end": 5.8,
+      "kicker": "TAYLOR SWIFT · EXCLUSIVE INTERVIEW",
+      "title": "Bí Ẩn Sau Mỗi\nCa Khúc",
+      "accent": "cyan",
+      "sfx": "sfx_hit.wav"
+    },
+    {
+      "type": "split",
+      "side": "right",
+      "start": 11.2,
+      "end": 19.6,
+      "kicker": "NGUỒN CẢM HỨNG",
+      "title": "Không Có Công Thức Cố Định",
+      "image": "assets/img/img_mythology.jpg",
+      "accent": "cyan",
+      "pills": [
+        { "text": "Cuộc sống", "at": 12.4 },
+        { "text": "Thần thoại", "at": 14.0 },
+        { "text": "Ngụ ngôn", "at": 14.9 },
+        { "text": "Sách & Phim", "at": 15.8 },
+        { "text": "Nhân vật", "at": 16.9 },
+        { "text": "Bài học", "at": 18.2 }
+      ]
+    },
+    {
+      "type": "stat",
+      "start": 28.2,
+      "end": 36.5,
+      "kicker": "TÂM LÝ SÁNG TÁC TUỔI TRẺ",
+      "stat": "17 – 22",
+      "subtitle": "Độ tuổi cảm nhận mọi thứ\nmãnh liệt & chi tiết nhất",
+      "accent": "cyan",
+      "chips": [
+        "Khao khát & vươn tới",
+        "Trăn trở suốt cả ngày",
+        "Để ý từng chi tiết nhỏ"
+      ]
+    },
+    {
+      "type": "broll",
+      "start": 47.4,
+      "end": 57.1,
+      "kicker": "CHI TIẾT TẠO NÊN HUYỀN THOẠI",
+      "title": "Tàn Nến Trên Cổ Tay Áo",
+      "desc": "Từ chiếc cúc áo đến vệt tàn nến — giữ trọn sự sắc nét ấy để biến cảm xúc thành âm nhạc.",
+      "image": "assets/img/img_candle_cuff.jpg",
+      "accent": "gold"
+    },
+    {
+      "type": "split",
+      "side": "left",
+      "start": 68.1,
+      "end": 83.2,
+      "kicker": "CỘT MỐC KHỞI ĐẦU",
+      "number": "12",
+      "title": "Tuổi Bắt Đầu\nSáng Tác",
+      "image": "assets/img/img_guitar_12.jpg",
+      "accent": "gold",
+      "sfx": "sfx_ping.wav",
+      "steps": [
+        "01 · Tình yêu ca hát bùng nổ",
+        "02 · Cầm lên cây đàn đầu tiên",
+        "03 · Trở thành trụ cột cuộc đời"
+      ]
+    },
+    {
+      "type": "floating_card",
+      "start": 83.4,
+      "end": 96.2,
+      "kicker": "FOLK & COUNTRY",
+      "title": "Storytime Structure",
+      "desc": "Cấu trúc kể chuyện — thể loại đầu tiên khiến Taylor phải lòng nghệ thuật viết nhạc.",
+      "image": "assets/img/img_country_vinyl.jpg",
+      "accent": "cyan"
+    },
+    {
+      "type": "split",
+      "side": "right",
+      "start": 100.3,
+      "end": 116.4,
+      "kicker": "ẢNH HƯỞNG CA TỪ",
+      "title": "Sức Mạnh Của Nhạc Emo",
+      "image": "assets/img/img_emo_lyrics.jpg",
+      "accent": "red",
+      "badges": ["DASHBOARD CONFESSIONAL", "FALL OUT BOY"],
+      "quote": "Lấy một cụm từ quen thuộc — rồi xoay chuyển sắc lẹm như lưỡi dao."
+    },
+    {
+      "type": "word_swap",
+      "start": 116.5,
+      "end": 124.6,
+      "flip_at": 120.2,
+      "kicker": "KỸ THUẬT ĐẢO NGỮ · FALL OUT BOY",
+      "prefix1": "DROP A",
+      "word1": "NAME",
+      "prefix2": ", BREAK A",
+      "word2": "HEART",
+      "caption": "Đảo vị trí từ khóa để tạo cú đấm cảm xúc"
+    }
+  ],
+  "subs": [
+    [0.0, 1.82, "Điều đó vẫn luôn là một bí ẩn đối với tôi."],
+    [2.02, 6.24, "Dù tôi đã sáng tác nhạc suốt bao năm qua..."]
+  ]
+}

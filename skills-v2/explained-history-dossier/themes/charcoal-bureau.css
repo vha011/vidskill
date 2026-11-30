@@ -1,0 +1,19 @@
+/* Charcoal Bureau — Điều tra / Chính sách / Kinh tế doanh nghiệp */
+:root {
+  --bg: #141416;
+  --bg2: #1F1F23;
+  --glow: rgba(217, 101, 40, .12);
+  --panel: #1D1D20;
+  --panel2: #26262B;
+  --edge: #3A3A42;
+  --cream: #F2EEE4;
+  --paper: #E6DFD0;
+  --paper-ink: #1E1C1A;
+  --gold: #E5A94C;
+  --red: #D9532F;
+  --red-hi: #C44221;
+  --salmon: #EB7B59;
+  --mut: #B59F80;
+  --txt: #DFDDD7;
+  --muted-ui: #9A9894;
+}
