@@ -1,8 +1,6 @@
 {
   "title": "Taylor Swift: Bí Ẩn Sáng Tác",
-  "aspect": "16:9",
-  "duration": 124.74,
-  "video": "assets/edited-clean.mp4",
+  "aspect": "both",
   "scenes": [
     {
       "type": "hook",
@@ -11,7 +9,10 @@
       "kicker": "TAYLOR SWIFT · EXCLUSIVE INTERVIEW",
       "title": "Bí Ẩn Sau Mỗi\nCa Khúc",
       "accent": "cyan",
-      "sfx": "sfx_hit.wav"
+      "sfx": "sfx_hit.wav",
+      "16:9": {
+        "position": "right"
+      }
     },
     {
       "type": "split",
@@ -23,13 +24,34 @@
       "image": "assets/img/img_mythology.jpg",
       "accent": "cyan",
       "pills": [
-        { "text": "Cuộc sống", "at": 12.4 },
-        { "text": "Thần thoại", "at": 14.0 },
-        { "text": "Ngụ ngôn", "at": 14.9 },
-        { "text": "Sách & Phim", "at": 15.8 },
-        { "text": "Nhân vật", "at": 16.9 },
-        { "text": "Bài học", "at": 18.2 }
-      ]
+        {
+          "text": "Cuộc sống",
+          "at": 12.4
+        },
+        {
+          "text": "Thần thoại",
+          "at": 14.0
+        },
+        {
+          "text": "Ngụ ngôn",
+          "at": 14.9
+        },
+        {
+          "text": "Sách & Phim",
+          "at": 15.8
+        },
+        {
+          "text": "Nhân vật",
+          "at": 16.9
+        },
+        {
+          "text": "Bài học",
+          "at": 18.2
+        }
+      ],
+      "9:16": {
+        "title": "Không Có\nCông Thức Cố Định"
+      }
     },
     {
       "type": "stat",
@@ -80,7 +102,10 @@
       "title": "Storytime Structure",
       "desc": "Cấu trúc kể chuyện — thể loại đầu tiên khiến Taylor phải lòng nghệ thuật viết nhạc.",
       "image": "assets/img/img_country_vinyl.jpg",
-      "accent": "cyan"
+      "accent": "cyan",
+      "16:9": {
+        "position": "left"
+      }
     },
     {
       "type": "split",
@@ -91,8 +116,15 @@
       "title": "Sức Mạnh Của Nhạc Emo",
       "image": "assets/img/img_emo_lyrics.jpg",
       "accent": "red",
-      "badges": ["DASHBOARD CONFESSIONAL", "FALL OUT BOY"],
-      "quote": "Lấy một cụm từ quen thuộc — rồi xoay chuyển sắc lẹm như lưỡi dao."
+      "badges": [
+        "DASHBOARD CONFESSIONAL",
+        "FALL OUT BOY"
+      ],
+      "quote": "Lấy một cụm từ quen thuộc — rồi xoay chuyển sắc lẹm như lưỡi dao.",
+      "9:16": {
+        "title": "Sức Mạnh Của\nNhạc Emo",
+        "quote": "Lấy cụm từ quen thuộc — xoay chuyển sắc lẹm như lưỡi dao."
+      }
     },
     {
       "type": "word_swap",
@@ -107,8 +139,5 @@
       "caption": "Đảo vị trí từ khóa để tạo cú đấm cảm xúc"
     }
   ],
-  "subs": [
-    [0.0, 1.82, "Điều đó vẫn luôn là một bí ẩn đối với tôi."],
-    [2.02, 6.24, "Dù tôi đã sáng tác nhạc suốt bao năm qua..."]
-  ]
+  "words": "assets/edited-clean.json"
 }
