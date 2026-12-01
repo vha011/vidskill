@@ -1,0 +1,72 @@
+{
+  "title": "Nimitz 2004 — Tic Tac",
+  "format": "16:9",
+  "palette": "cyanotype",
+  "timing": "assets/timing.json",
+  "voice": "assets/vo.wav",
+  "duration": "b10.end+5.9",
+  "world": {"w": 5200, "h": 3600, "grid": 100},
+  "sheet": {"title": "HỒ SƠ NIMITZ · 2004", "fields": ["BẢN VẼ: UAP-04", "TỶ LỆ: 1:1000", "TỜ: 01/01"]},
+  "bed": {"drone": 0.16, "pulse": 0.05, "root": 55},
+
+  "items": [
+    {"id": "hdr", "type": "label", "lines": ["HỒ SƠ NIMITZ", "SỰ KIỆN 'TIC TAC' · 14.11.2004"], "sizes": [170, 46], "at": [1150, 520]},
+    {"id": "ship", "type": "icon", "icon": "ship", "at": [1100, 1500], "size": 950, "label": "USS PRINCETON · CG-59", "show": "b1@0.45"},
+    {"id": "jet1", "type": "icon", "icon": "jet", "at": [2450, 1350], "size": 360, "rot": 100, "label": "F/A-18F · 01", "show": "b4@0.3"},
+    {"id": "jet2", "type": "icon", "icon": "jet", "at": [2500, 1900], "size": 360, "rot": 78, "label": "F/A-18F · 02", "show": "b4@0.45"},
+    {"id": "tic", "type": "icon", "icon": "tictac", "at": [3500, 1650], "size": 460, "label": "VẬT THỂ 'TIC TAC'", "show": "b5~vật thể"},
+    {"id": "cap", "type": "point", "at": [4500, 750], "size": 150, "label": "ĐIỂM HẸN (CAP)", "show": "b7~điểm hẹn-0.4"},
+    {"id": "memo", "type": "note", "at": [3950, 2850], "w": 900, "rot": -2, "size": 32, "show": "c1-0.7",
+     "lines": ["NHẬT KÝ QUAN SÁT · 14.11.2004", "> ĐỘ CAO BAN ĐẦU: 80.000+ FT", "> HẠ XUỐNG: ~20.000 FT", "> CHIỀU DÀI: ~12 M (40 FT)", "> CÁNH / KHÍ THẢI: KHÔNG"]},
+    {"id": "flir", "type": "icon", "icon": "camera", "at": [1250, 2850], "size": 430, "label": "ATFLIR · VIDEO 'FLIR1'", "show": "b8@0.2"},
+    {"id": "doc", "type": "icon", "icon": "document", "at": [2250, 2850], "size": 330, "label": "DOD · 27.04.2020", "show": "b8@0.45"}
+  ],
+
+  "camera": [
+    {"at": 0, "focus": "hdr", "fill": 0.7},
+    {"at": "b1@0.5", "focus": "ship", "fill": 0.6},
+    {"at": "b2", "focus": "ship", "fill": 0.48},
+    {"at": "b4", "focus": ["jet1", "jet2", "tic"], "fill": 0.66},
+    {"at": "b5~vật thể-0.2", "focus": "tic", "fill": 0.42},
+    {"at": "b6", "focus": "tic", "fill": 0.3, "offset": [0, 20]},
+    {"at": "c1-0.6", "focus": "memo", "fill": 0.66},
+    {"at": "b7", "focus": ["tic", "cap"], "fill": 0.6},
+    {"at": "b8", "focus": ["flir", "doc"], "fill": 0.6},
+    {"at": "b9", "focus": "all", "fill": 0.8},
+    {"at": "b10.end+0.2", "focus": "all", "fill": 0.86}
+  ],
+
+  "marks": [
+    {"type": "callout", "target": "ship:-0.11,-0.1", "n": 1, "text": "RADAR AN/SPY-1", "at": "b2~SPY", "off": [-170, -190]},
+    {"type": "callout", "target": "ship:0.25,-0.25", "n": 2, "text": "LỚP TICONDEROGA", "at": "b2~tuần dương", "off": [90, -230]},
+    {"type": "route", "points": ["jet1:0,-0.5", "tic:left"], "at": "b4~điều", "dur": 1.2, "bulge": -0.12},
+    {"type": "route", "points": ["jet2:0,-0.5", "tic:left"], "at": "b4~điều+0.3", "dur": 1.2, "bulge": 0.12},
+    {"type": "lock", "target": "tic", "label": "TARGET LOCK · AAV", "at": "b5~vật thể+0.3", "life": 3.0},
+    {"type": "dimension", "from": "tic:left", "to": "tic:right", "offset": -110, "label": "~12 M", "at": "b5~mười hai"},
+    {"type": "callout", "target": "tic:0.3,-0.5", "n": 1, "text": "KHÔNG CÁNH", "at": "b6~cánh", "off": [230, -110], "life": 6},
+    {"type": "callout", "target": "tic:0.5,0", "n": 2, "text": "KHÔNG CỬA HÚT GIÓ", "at": "b6~cửa", "off": [180, 60], "life": 6},
+    {"type": "callout", "target": "tic:-0.5,0.1", "n": 3, "text": "KHÔNG KHÍ THẢI", "at": "b6~khí", "off": [-200, 150], "life": 6},
+    {"type": "underline", "target": "memo", "line": 1, "at": "c1@0.15"},
+    {"type": "cloud", "target": "memo", "line": 4, "at": "c1@0.5", "dur": 0.9},
+    {"type": "route", "points": ["tic:right", "cap"], "at": "b7~radar", "dur": 1.0, "bulge": 0.22, "label": "~60 DẶM", "label_at": 0.7},
+    {"type": "stamp", "text": "ĐÃ CÔNG BỐ", "target": "doc:0.1,0.05", "at": "b8~công bố", "size": 64, "rot": -11},
+    {"type": "stamp", "text": "CHƯA GIẢI THÍCH", "target": "memo:0.18,0.12", "at": "b10.end+0.7", "size": 96, "rot": -7}
+  ],
+  "recall": "b10.end+0.2",
+
+  "overlays": [
+    {"type": "title_block", "at": 0.2, "until": "b1.end", "kicker": "HỒ SƠ UAP · SỐ 04", "big": "2004",
+     "fields": ["14 THÁNG 11", "NGOÀI KHƠI SAN DIEGO", "TỜ 01/06"]},
+    {"type": "radar", "at": "b2~vật thể", "until": "b3.end+0.3", "title": "AN/SPY-1 · USS PRINCETON", "range": 80,
+     "phosphor": "green", "period": 2.4, "caption": "THEO DÕI: VẬT THỂ BAY KHÔNG XÁC ĐỊNH",
+     "blips": [
+       {"label": "CG-59", "keys": [["b2~vật thể", 0.0, 0]], "no_trail": true},
+       {"label": "AAV-1", "keys": [["b2~vật thể", 0.86, 38], ["b3.end", 0.6, 64]]},
+       {"label": "AAV-2", "keys": [["b2~vật thể+0.5", 0.74, 112], ["b3.end", 0.52, 126]]},
+       {"label": "AAV-3", "keys": [["b3", 0.9, 300], ["b3.end", 0.71, 318]]}
+     ],
+     "altitude": {"from": 80000, "to": 20000, "max": 90000, "at": "b3~lao", "dur": 1.4, "label": "ĐỘ CAO · FT"}},
+    {"type": "thesis", "at": "b9", "until": "b10.end+0.1", "old": "NÓ CÓ THẬT HAY KHÔNG?", "new": "BAY BẰNG CÁCH NÀO", "mark": "?"},
+    {"type": "end", "at": "b10.end+2.3", "dur": 3.6, "title": "NIMITZ 2004", "sub": "HỒ SƠ VẪN CHƯA ĐÓNG"}
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "voice": "Minh Đức",
+  "lead": 0.4,
+  "tail": 1.4,
+  "pauses": {"sentence": 0.65, "scene": 1.1, "cameo": 0.55},
+  "lines": [
+    {"id": "b1", "text": "Mười bốn tháng mười một năm hai nghìn không trăm linh bốn, ngoài khơi San Diego.", "pause": "scene"},
+    {"id": "b2", "text": "Radar SPY-1 trên tuần dương hạm USS Princeton đã theo dõi những vật thể lạ suốt nhiều ngày."},
+    {"id": "b3", "text": "Theo các sĩ quan radar, chúng lao từ độ cao hơn tám mươi nghìn feet xuống còn khoảng hai mươi nghìn feet chỉ trong chốc lát.", "pause": "scene"},
+    {"id": "b4", "text": "Hai chiếc tiêm kích Super Hornet được điều tới để xác minh."},
+    {"id": "b5", "text": "Trung tá David Fravor nhìn thấy một vật thể màu trắng, dài khoảng mười hai mét, giống một viên kẹo Tic Tac."},
+    {"id": "b6", "text": "Không cánh. Không cửa hút gió. Không có khí thải.", "pause": "scene"},
+    {"id": "c1", "role": "cameo", "voice": "Hải Đăng", "fx": "radio",
+     "text": "Nó tăng tốc theo cách tôi chưa từng thấy.",
+     "speaker": "Trung tá David Fravor · 2017 (lược dịch)",
+     "quote": "“Nó tăng tốc theo cách tôi chưa từng thấy.”"},
+    {"id": "b7", "text": "Chỉ ít phút sau, theo lời phi công, radar bắt lại tín hiệu ở điểm hẹn cách đó khoảng sáu mươi dặm.", "pause": "scene"},
+    {"id": "b8", "text": "Năm hai nghìn không trăm hai mươi, Lầu Năm Góc chính thức công bố đoạn video hồng ngoại.", "pause": "scene"},
+    {"id": "b9", "text": "Câu hỏi chưa bao giờ là nó có thật hay không."},
+    {"id": "b10", "text": "Mà là thứ gì có thể bay như vậy."}
+  ]
+}
