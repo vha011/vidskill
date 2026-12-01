@@ -17,6 +17,7 @@ Bản cũ (`SKILL.md`, `setup_all.bat`, `README.zip`) giữ nguyên ở thư m�
 | Motion graphics ngắn | `motion-graphics/` | chưa có | Khung hướng dẫn |
 | Phim ngắn / kể chuyện (khung chung) | `cinematic-movie/` | chưa có | Khung hướng dẫn |
 | Hoạt hình 3D kể chuyện dài, nhân vật do AI tạo | `animated-story-ai/` | mario-animation-ai.mp4 (68 s mở đầu) | Quy trình + sổ nhân vật + kịch bản/shot; ghép bằng HyperFrames đã kiểm |
+| Quảng bá thành phố / điểm đến / thương hiệu kiểu "MORE …", ngang 16:9 | `promo-city-montage/` | vibrant-hcmc.mp4 (60 s) | Engine data-driven: `storyboard.json` → 1 lệnh `run_promo.py`; đã render thử 67 s, lint 0 lỗi |
 
 Gemini đọc theo thứ tự: `_shared/PIPELINE.md` → `<skill>/SKILL.md` → mở `<skill>/template/index.html` và `<skill>/reference/*.jpg`. Làm theo template, không tự thiết kế lại.
 
