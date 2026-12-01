@@ -1,6 +1,6 @@
 # CURRENT — Ảnh chụp trạng thái hiện tại
 
-> Cập nhật: **2026-12-01 21:30 (GMT+7)** · Nhánh: `main` · Commit cuối: `046d134` (+ thay đổi Phase 2 chưa commit)
+> Cập nhật: **2026-12-01 22:35 (GMT+7)** · Nhánh: `main` · Commit cuối: `2da6636`
 > Chi tiết đầy đủ: xem `BACKLOG.md`
 
 ---
@@ -51,8 +51,8 @@ Test `ignored`: `ghi_kich_ban_vao_du_an_that_roi_python_doc_duoc` cần dự án
   → Phase 3 là phần thay thế cơ chế này bằng LLM thật.
 - **Media URL** phải là `http://vidskill.localhost/<path>`, không phải `vidskill://media/...`.
 - **Build release** phải bằng `npx tauri build`, không dùng `cargo build --release`.
-- `studio-app/` **đã nằm trong git** và sạch (kiểm chứng 2026-12-01); riêng thay đổi
-  Phase 2 (lib.rs, api.ts, VoiceStudio.tsx, build_voiceover.py) chưa commit.
+- `studio-app/` **đã nằm trong git** (kiểm chứng 2026-12-01); thay đổi Phase 2
+  (lib.rs, api.ts, VoiceStudio.tsx, build_voiceover.py) đã commit ở `2da6636`.
 - **Giọng clone** lưu ở `~/.vieneu/user_voices_v3_turbo.json` (kho của VieNeu, do
   `clone_voice.py` quản) — không dùng `custom_voices/voices.json` như bản nháp cũ.
   `build_voiceover.py` đã nạp kho này trước khi synth nên `script.json` ghi tên giọng

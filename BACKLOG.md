@@ -104,5 +104,5 @@ Hiện `send()` trong `App.tsx` **không gọi LLM**; nó `parseCommand` → `ma
 | Dung lượng ổ C | 🟢 Đã xử lý | đo 2026-12-01 còn 22 GB trống |
 | `clone_voice` blocking async runtime | 🟢 Đã sửa | spawn + event từ 2026-12-01 |
 | Snapshot backup sinh tự động trong `~/.workbuddy-ai/workspace/sessions/` | 🟡 TB | Không loại trừ `src-tauri/target` → mỗi lần sửa file lại backup cả GB |
-| `studio-app/` chưa commit | 🟢 Đã xử lý | đã tracked trong git; thay đổi Phase 2 chưa commit |
+| `studio-app/` chưa commit | 🟢 Đã xử lý | đã tracked trong git; Phase 2 đã commit ở `2da6636` |
 | `catalog.ts` chép tay từ HTML | 🟢 Thấp | Sửa preset/giọng phải sửa 2 nơi |
