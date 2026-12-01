@@ -1,11 +1,19 @@
 {
   "title": "Taylor Swift: Bí Ẩn Sáng Tác",
   "aspect": "both",
+  "words": "assets/raw.mistakes-transcript.json",
+  "emphasis": {
+    "bí": "teal",
+    "ẩn": "teal",
+    "12": "green",
+    "mãnh": "red",
+    "liệt": "red"
+  },
   "scenes": [
     {
       "type": "hook",
       "start": 0.2,
-      "end": 5.8,
+      "end": 3.4,
       "kicker": "TAYLOR SWIFT · EXCLUSIVE INTERVIEW",
       "title": "Bí Ẩn Sau Mỗi\nCa Khúc",
       "accent": "cyan",
@@ -15,14 +23,23 @@
       }
     },
     {
+      "type": "punch",
+      "start": 4.1,
+      "end": 5.6,
+      "scale": 1.2
+    },
+    {
       "type": "split",
       "side": "right",
       "start": 11.2,
       "end": 19.6,
       "kicker": "NGUỒN CẢM HỨNG",
       "title": "Không Có Công Thức Cố Định",
-      "image": "assets/img/img_mythology.jpg",
+      "video": "assets/video/01_than_thoai.mp4",
       "accent": "cyan",
+      "9:16": {
+        "title": "Không Có\nCông Thức Cố Định"
+      },
       "pills": [
         {
           "text": "Cuộc sống",
@@ -48,15 +65,18 @@
           "text": "Bài học",
           "at": 18.2
         }
-      ],
-      "9:16": {
-        "title": "Không Có\nCông Thức Cố Định"
-      }
+      ]
+    },
+    {
+      "type": "punch",
+      "start": 22.3,
+      "end": 23.8,
+      "scale": 1.25
     },
     {
       "type": "stat",
       "start": 28.2,
-      "end": 36.5,
+      "end": 31.6,
       "kicker": "TÂM LÝ SÁNG TÁC TUỔI TRẺ",
       "stat": "17 – 22",
       "subtitle": "Độ tuổi cảm nhận mọi thứ\nmãnh liệt & chi tiết nhất",
@@ -68,24 +88,49 @@
       ]
     },
     {
+      "type": "punch",
+      "start": 36.0,
+      "end": 37.4,
+      "scale": 1.18
+    },
+    {
+      "type": "punch",
+      "start": 42.0,
+      "end": 43.4,
+      "scale": 1.2
+    },
+    {
       "type": "broll",
       "start": 47.4,
-      "end": 57.1,
+      "end": 50.6,
       "kicker": "CHI TIẾT TẠO NÊN HUYỀN THOẠI",
       "title": "Tàn Nến Trên Cổ Tay Áo",
       "desc": "Từ chiếc cúc áo đến vệt tàn nến — giữ trọn sự sắc nét ấy để biến cảm xúc thành âm nhạc.",
-      "image": "assets/img/img_candle_cuff.jpg",
+      "video": "assets/video/02_tan_nen.mp4",
+      "video_from": 0.5,
       "accent": "gold"
+    },
+    {
+      "type": "punch",
+      "start": 55.0,
+      "end": 56.4,
+      "scale": 1.18
+    },
+    {
+      "type": "punch",
+      "start": 61.5,
+      "end": 63.0,
+      "scale": 1.25
     },
     {
       "type": "split",
       "side": "left",
       "start": 68.1,
-      "end": 83.2,
+      "end": 76.0,
       "kicker": "CỘT MỐC KHỞI ĐẦU",
       "number": "12",
       "title": "Tuổi Bắt Đầu\nSáng Tác",
-      "image": "assets/img/img_guitar_12.jpg",
+      "video": "assets/video/03_cay_dan.mp4",
       "accent": "gold",
       "sfx": "sfx_ping.wav",
       "steps": [
@@ -95,9 +140,16 @@
       ]
     },
     {
+      "type": "punch",
+      "start": 79.0,
+      "end": 80.5,
+      "scale": 1.2,
+      "sfx": "none"
+    },
+    {
       "type": "floating_card",
       "start": 83.4,
-      "end": 96.2,
+      "end": 89.0,
       "kicker": "FOLK & COUNTRY",
       "title": "Storytime Structure",
       "desc": "Cấu trúc kể chuyện — thể loại đầu tiên khiến Taylor phải lòng nghệ thuật viết nhạc.",
@@ -108,13 +160,19 @@
       }
     },
     {
+      "type": "punch",
+      "start": 94.0,
+      "end": 95.4,
+      "scale": 1.2
+    },
+    {
       "type": "split",
       "side": "right",
       "start": 100.3,
-      "end": 116.4,
+      "end": 108.0,
       "kicker": "ẢNH HƯỞNG CA TỪ",
       "title": "Sức Mạnh Của Nhạc Emo",
-      "image": "assets/img/img_emo_lyrics.jpg",
+      "video": "assets/video/04_emo.mp4",
       "accent": "red",
       "badges": [
         "DASHBOARD CONFESSIONAL",
@@ -127,10 +185,16 @@
       }
     },
     {
+      "type": "punch",
+      "start": 112.0,
+      "end": 113.4,
+      "scale": 1.18
+    },
+    {
       "type": "word_swap",
-      "start": 116.5,
-      "end": 124.6,
-      "flip_at": 120.2,
+      "start": 117.5,
+      "end": 120.9,
+      "flip_at": 119.2,
       "kicker": "KỸ THUẬT ĐẢO NGỮ · FALL OUT BOY",
       "prefix1": "DROP A",
       "word1": "NAME",
@@ -138,6 +202,5 @@
       "word2": "HEART",
       "caption": "Đảo vị trí từ khóa để tạo cú đấm cảm xúc"
     }
-  ],
-  "words": "assets/edited-clean.json"
+  ]
 }
