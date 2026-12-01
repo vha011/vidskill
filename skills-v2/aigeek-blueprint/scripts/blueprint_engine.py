@@ -26,6 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FONT_DIR = os.path.abspath(os.path.join(HERE, "..", "..", "_shared", "fonts"))
 sys.path.insert(0, HERE)
 import blueprint_style as bstyle
+import blueprint_layouts as blay
 FONTS = dict(bstyle.TYPE_PACKS["plex-barlow"])  # replaced by the storyboard's type pack in Scene()
 FPS = 30
 R = 2.0  # sprite pixels per world unit
@@ -344,7 +345,19 @@ class Scene:
         tpath = self.rel(sb.get("timing", "assets/timing.json"))
         self.timing = json.load(open(tpath, encoding="utf-8")) if os.path.exists(tpath) else None
         self.clock = Clock(self.timing)
-        wd = sb.get("world", {}); tall = self.H > self.W  # portrait videos default to a portrait sheet
+        self.scn = []; self.chrome = self.style["chrome"] if sb.get("scenes") else "none"
+        self.view = self.build_view()
+        wd = dict(sb.get("world", {}))
+        if sb.get("scenes"):  # content-only storyboard: lay the scenes out, then render like a hand-placed one
+            t_end = self.clock(sb.get("duration")) or (self.timing or {}).get("total_dur") or \
+                max(float(self.clock(s.get("at", 0))) for s in sb["scenes"]) + 8
+            ex = blay.expand(sb, self.style, self.clock, ICON_ASPECT, self.view, (self.W, self.H), t_end)
+            sb = self.sb = dict(sb)
+            for k in ("items", "marks", "overlays"): sb[k] = ex[k] + list(sb.get(k, []))
+            sb["camera"] = ex["camera"] + list(sb.get("camera", []))
+            for k, v in ex["world"].items(): wd.setdefault(k, v)
+            self.scn = ex["meta"]; self.n_scenes = ex["total"]
+        tall = self.H > self.W  # portrait videos default to a portrait sheet
         self.WW, self.WH = int(wd.get("w", 3200 if tall else 5200)), int(wd.get("h", 5200 if tall else 3600))
         self.grid = int(wd.get("grid", 100))
         self.seed = int(sb.get("seed", 7))
@@ -364,6 +377,86 @@ class Scene:
         self._radar_cache = {}; self._noise = {}
 
     def rel(self, p): return p if os.path.isabs(p) else os.path.join(self.dir, p)
+
+    # ---------- presentation: screen area left for the sheet once the chrome is drawn
+    def build_view(self):
+        W, H, ch, wide = self.W, self.H, self.chrome, self.W > self.H
+        if ch == "sidebar": return (0, 0, W * .7, H) if wide else (0, 0, W, H * .76)
+        if ch == "lower": return (0, 0, W, H * .85) if wide else (0, 0, W, H * .87)
+        if ch == "strip": return (0, H * .09, W, H) if wide else (0, H * .065, W, H)
+        if ch == "minimap": return (W * .2, 0, W, H) if wide else (0, H * .17, W, H)
+        return (0, 0, W, H)
+
+    def scene_at(self, t):
+        cur = None
+        for k, s in enumerate(self.scn):
+            if s["t0"] <= t: cur = k
+        return cur
+
+    def draw_chrome(self, d, t):
+        if self.chrome == "none" or not self.scn: return
+        k = self.scene_at(t)
+        if k is None: return
+        P = self.pal; W, H = self.W, self.H; s = self.scn[k]; I, A, T = P["ink"], P["accent"], P["text"]
+        a = ss((t - s["t0"]) / .35) if k else 1.0; al = int(255 * a)
+        n_tot = max(1, self.n_scenes); num = f"{s['n']:02d} / {n_tot:02d}" if s.get("n") else ""
+        vx0, vy0, vx1, vy1 = self.view; big = min(W, H)
+        if self.chrome == "sidebar":
+            x0, y0, x1, y1 = (vx1, 0, W, H) if W > H else (0, vy1, W, H)
+            d.rectangle([x0, y0, x1, y1], fill=P["panel"] + (240,)); d.line([(x0, y0), (x0, y1)] if W > H else [(x0, y0), (x1, y0)], fill=A, width=4)
+            m = big * .04; tx = x0 + m; ty = y0 + m; cw = x1 - x0 - 2 * m
+            d.text((tx, ty), num, font=font("mono", big * .028), fill=A + (al,)); ty += big * .06
+            ttl = s.get("title", ""); fb = fit("cond", big * .07, ttl, cw); d.text((tx, ty), ttl, font=fb, fill=T + (al,)); ty += big * .09
+            d.line([(tx, ty), (tx + cw * a, ty)], fill=P["dim"], width=2); ty += big * .03
+            spec_t = [tt for _, tt in s.get("specs", [])]
+            for (line, _), tt in zip(s.get("specs", []), spec_t):
+                if t < tt or ty > y1 - m: continue
+                aa = int(255 * ss((t - tt) / .3)); fl = fit("mono", big * .03, line, cw)
+                d.text((tx, ty), line, font=fl, fill=T + (aa,)); ty += big * .055
+        elif self.chrome == "lower":
+            y0 = vy1; d.rectangle([0, y0, W, H], fill=P["panel"] + (240,)); d.rectangle([0, y0, big * .018, H], fill=A)
+            m = big * .045; ttl = s.get("title", ""); n = min(len(ttl), int(max(0, t - s["t0"]) * 30) + 1)
+            fn = font("mono", big * .028); d.text((m, y0 + (H - y0) * .16), num, font=fn, fill=A + (al,))
+            ft = fit("cond", (H - y0) * .5, ttl, W - 2 * m); d.text((m, y0 + (H - y0) * .38), ttl[:n], font=ft, fill=T + (al,))
+        elif self.chrome == "strip":
+            y1 = vy0; d.rectangle([0, 0, W, y1], fill=P["panel"] + (235,)); m = big * .035
+            segs = [x for x in self.scn if x.get("n")]; gap = 8; sw = (W - 2 * m - gap * (len(segs) - 1)) / max(1, len(segs)); yb = y1 - big * .022
+            for j, x in enumerate(segs):
+                sx = m + j * (sw + gap)
+                if x["t0"] > t: d.rectangle([sx, yb, sx + sw, yb + 6], outline=P["dim"], width=1)
+                elif x is s: d.rectangle([sx, yb, sx + sw, yb + 6], fill=P["dim"]); d.rectangle([sx, yb, sx + sw * clamp((t - x["t0"]) / max(.1, x["t1"] - x["t0"])), yb + 6], fill=A)
+                else: d.rectangle([sx, yb, sx + sw, yb + 6], fill=P["dim"])
+            fm = fit("mono", big * .03, f"{num}   {s.get('title', '')}", W - 2 * m); d.text((m, y1 * .2), f"{num}   {s.get('title', '')}", font=fm, fill=T + (al,))
+        elif self.chrome == "minimap":
+            x0, y0, x1, y1 = (0, 0, vx0, H) if W > H else (0, 0, W, vy0)
+            d.rectangle([x0, y0, x1, y1], fill=P["panel"] + (240,)); d.line([(x1, y0), (x1, y1)] if W > H else [(x0, y1), (x1, y1)], fill=A, width=3)
+            m = big * .03; mw, mh = (x1 - x0 - 2 * m), (y1 - y0) * (.55 if W > H else .78) - m
+            sc = min(mw / self.WW, mh / self.WH); ox = x0 + m + (mw - self.WW * sc) / 2; oy = y0 + m
+            d.rectangle([ox, oy, ox + self.WW * sc, oy + self.WH * sc], outline=P["dim"], width=1)
+            for x in self.scn:
+                if not x.get("box"): continue
+                (bx0, by0), (bx1, by1) = x["box"]; on = x is s; done = x["t0"] <= t
+                d.rectangle([ox + bx0 * sc, oy + by0 * sc, ox + bx1 * sc, oy + by1 * sc], fill=(A + (200,)) if on else ((P["dim"] + (120,)) if done else None), outline=P["dim"], width=1)
+            C = self.cam(t); hw, hh = W / 2 / C[2], H / 2 / C[2]
+            d.rectangle([ox + (C[0] - hw) * sc, oy + (C[1] - hh) * sc, ox + (C[0] + hw) * sc, oy + (C[1] + hh) * sc], outline=I, width=2)
+            ty = oy + self.WH * sc + m * .8
+            if W > H:
+                d.text((x0 + m, ty), num, font=font("mono", big * .028), fill=A + (al,))
+                ttl = s.get("title", ""); d.text((x0 + m, ty + big * .05), ttl, font=fit("cond", big * .055, ttl, mw), fill=T + (al,))
+            else:
+                ttl = f"{num}  {s.get('title', '')}"; d.text((x0 + m, ty), ttl, font=fit("mono", big * .035, ttl, mw), fill=T + (al,))
+
+    def transition_fx(self, f, t):
+        for i, b in enumerate(self.beats):
+            if not i: continue
+            tb, tr = b["_t"], b["_trans"]
+            if tr == "dip" and abs(t - tb) < .26:
+                f = f * (1 - .92 * ss(1 - abs(t - tb) / .26)) + np.array(self.pal["bg2"], np.float32) * .92 * ss(1 - abs(t - tb) / .26)
+            elif tr == "whip" and tb <= t <= tb + b["_mv"]:
+                A, Bc = self.cam(t - 1 / FPS), self.cam(t); dx, dy = (Bc[0] - A[0]) * Bc[2], (Bc[1] - A[1]) * Bc[2]
+                k = int(min(91, max(abs(dx), abs(dy)) * 1.2)) | 1
+                if k > 5: f = cv2.blur(f, (k, 1) if abs(dx) >= abs(dy) else (1, k))
+        return f
     def T(self, ref, default=None): return self.clock(ref, default)
 
     # ---------- background sheet
@@ -502,27 +595,36 @@ class Scene:
                 bw = (pw + 2 * b) / R; bh = (ph + 2 * b + caph) / R; padx = pady = pad; draw_t = .8
             elif kind == "note":
                 bw, bh = float(it.get("w", 560)), float(it.get("h", 0)) or None
-                lines = it["lines"]; sz = float(it.get("size", 30))
-                need = max(tw(font("cond", sz * 1.25 * R) if i == 0 else font("mono", sz * R), s) for i, s in enumerate(lines)) / R + 80
+                lines = it["lines"]; sz = float(it.get("size", 30)); plain = bool(it.get("plain"))
+                hf = lambda i, z: font("mono", z * R) if (plain or i) else font("cond", z * 1.25 * R)
+                need = max(tw(hf(i, sz), s) for i, s in enumerate(lines)) / R + 80
+                mxw = float(it.get("max_w", 0))
+                if mxw and need > mxw:  # a layout gave a fixed width: shrink the type instead of overflowing
+                    sz *= (mxw - 80) / (need - 80); need = mxw
                 bw = max(bw, need); pw = bw * R  # widen instead of letting a long line run past the panel
-                if bh is None: bh = 70 + sz * 1.25 * 1.6 + (len(lines) - 1) * sz * 1.7
+                if bh is None: bh = 70 + (sz * 1.7 if plain else sz * 1.25 * 1.6) + (len(lines) - 1) * sz * 1.7
                 ph = bh * R; pad = 30 * R; c = body_canvas(pw, ph, pad, pad); d = ImageDraw.Draw(c)
                 d.rectangle([pad, pad, pad + pw, pad + ph], fill=P["panel"] + (235,), outline=P["ink"] + (255,), width=int(2.5 * R))
                 d.rectangle([pad + 10 * R, pad + 10 * R, pad + pw - 10 * R, pad + ph - 10 * R], outline=P["dim"] + (255,), width=int(R))
                 y = 34 * R; boxes = []
                 for i, txt in enumerate(lines):
-                    f = font("cond", sz * 1.25 * R) if i == 0 else font("mono", sz * R)
-                    x0 = 36 * R; d.text((pad + x0, pad + y), txt, font=f, fill=(P["accent"] if i == 0 else P["text"]) + (255,))
+                    f = hf(i, sz); head = i == 0 and not plain
+                    x0 = 36 * R; d.text((pad + x0, pad + y), txt, font=f, fill=(P["accent"] if head else P["text"]) + (255,))
                     bb = f.getbbox(txt) if txt else (0, 0, 0, int(sz * R))
                     boxes.append((x0 + bb[0], y + bb[1], x0 + bb[2], y + bb[3]))
-                    y += (sz * 1.25 * 1.6 if i == 0 else sz * 1.7) * R
-                    if i == 0: d.line([(pad + 30 * R, pad + y - 14 * R), (pad + pw - 30 * R, pad + y - 14 * R)], fill=P["dim"] + (255,), width=int(R))
+                    y += (sz * 1.25 * 1.6 if head else sz * 1.7) * R
+                    if head: d.line([(pad + 30 * R, pad + y - 14 * R), (pad + pw - 30 * R, pad + y - 14 * R)], fill=P["dim"] + (255,), width=int(R))
                 meta = dict(pw=pw, ph=ph, lines=boxes); padx = pady = pad; draw_t = .7
             elif kind == "label":
                 lines = it["lines"] if isinstance(it.get("lines"), list) else [it.get("text", "")]
-                sizes = it.get("sizes") or [150] + [48] * (len(lines) - 1)
+                sizes = list(it.get("sizes") or [150] + [48] * (len(lines) - 1))
                 fs = [font("cond" if i == 0 else "mono", sizes[i] * R) for i in range(len(lines))]
-                pw = max(tw(f, s) for f, s in zip(fs, lines)) + 10 * R; ph = sum(s * R * 1.15 for s in sizes)
+                pw = max(tw(f, s) for f, s in zip(fs, lines)) + 10 * R
+                if it.get("max_w") and pw > it["max_w"] * R:  # shrink to the space the layout gave it
+                    k = it["max_w"] * R / pw; sizes = [s * k for s in sizes]
+                    fs = [font("cond" if i == 0 else "mono", sizes[i] * R) for i in range(len(lines))]
+                    pw = max(tw(f, s) for f, s in zip(fs, lines)) + 10 * R
+                ph = sum(s * R * 1.15 for s in sizes)
                 pad = 20 * R; c = body_canvas(pw, ph, pad, pad); d = ImageDraw.Draw(c); y = 0
                 for i, (f, s) in enumerate(zip(fs, lines)):
                     col = P["accent"] if (i == 0 and it.get("accent")) else P["ink"]
@@ -530,14 +632,16 @@ class Scene:
                 bw, bh = pw / R, ph / R; padx = pady = pad; draw_t = .8
             else:
                 sys.exit(f"[blueprint] unknown item type '{kind}'")
-            img = premult(np.array(c))
-            rec = dict(id=it.get("id", f"item{n}"), kind=kind, img=img, pyr=pyramid(img), c=tuple(it["at"]),
+            img = premult(np.array(c)); cx_, cy_ = it["at"]
+            if kind == "label" and it.get("align") in ("left", "right"):  # `at` is the left/right edge, not the centre
+                cx_ += bw / 2 if it["align"] == "left" else -bw / 2
+            rec = dict(id=it.get("id", f"item{n}"), kind=kind, img=img, pyr=pyramid(img), c=(cx_, cy_),
                        rot=float(it.get("rot", 0)), body=(bw, bh), padx=padx / R, pady=pady / R,
                        t0=self.T(it.get("show"), 0.0), t1=self.T(it.get("hide"), 1e9),
                        draw=float(it.get("draw", draw_t)), meta=meta, icon=it.get("icon"), lab=None)
             lab = it.get("label", "") if kind in ("icon", "point") else ""
             if lab:  # caption stays horizontal under the rotated body, so it is always readable
-                fl = font("mono", it.get("label_size", 26) * R); lw_, lh_ = tw(fl, lab) + 8 * R, 40 * R
+                fl = font("mono", it.get("label_size", 26) * R); lw_, lh_ = tw(fl, lab) + 8 * R, max(40, it.get("label_size", 26) * 1.55) * R
                 lc = Image.new("RGBA", (int(lw_), int(lh_)), (0, 0, 0, 0))
                 ImageDraw.Draw(lc).text((4 * R, 2 * R), lab, font=fl, fill=P["ink"] + (255,))
                 limg = premult(np.array(lc)); by = max(p[1] for p in self.corners(rec))
@@ -661,30 +765,51 @@ class Scene:
                 x0, y0, x1, y1 = self.bbox_of(b.get("focus"), b["_ids"] | (set() if b.get("frame") == "focus" else b["_own"])); fill_d = .62
             fill = float(b.get("fill", fill_d))
             mv = float(b.get("move", cs["move"])); dr = float(b.get("drift", cs["drift"]))
-            z = float(b["zoom"]) if "zoom" in b else clamp(min(self.W * fill / max(1, x1 - x0), self.H * fill / max(1, y1 - y0)), .22, 2.6)
+            tr = b.get("transition", self.style["transition"]) if i else "glide"; b["_trans"] = tr
+            if "move" not in b: mv = dict(dip=.06, whip=.42, zoom=max(1.25, mv * 1.35)).get(tr, mv)
+            b["_mv"] = mv
+            VX0, VY0, VX1, VY1 = self.view; VW, VH = VX1 - VX0, VY1 - VY0
+            sx, sy = (VX0 + VX1) / 2 - self.W / 2, (VY0 + VY1) / 2 - self.H / 2  # view centre offset from screen centre
+            z = float(b["zoom"]) if "zoom" in b else clamp(min(VW * fill / max(1, x1 - x0), VH * fill / max(1, y1 - y0)), .1, 2.6)
             if dr > 1:  # the hold pushes in; make sure the framed area still fits at the end of the push
-                z = min(z, clamp(min(self.W * .9 / max(1, x1 - x0), self.H * .9 / max(1, y1 - y0)), .22, 2.6) / dr)
+                z = min(z, clamp(min(VW * .9 / max(1, x1 - x0), VH * .9 / max(1, y1 - y0)), .1, 2.6) / dr)
             off = b.get("offset", [0, 0])
-            z = max(z, self.W / (self.WW - 40), self.H / (self.WH - 40)); hx, hy = self.W / 2 / z, self.H / 2 / z  # keep the view on the sheet
-            mx_, my_ = clamp((x0 + x1) / 2 + off[0], hx + 20, self.WW - hx - 20), clamp((y0 + y1) / 2 + off[1], hy + 20, self.WH - hy - 20)
-            if dr > 1:  # centre may be clamped to the sheet, so measure the fit around the real centre
-                zf = min(self.W / 2 / max(1, mx_ - x0, x1 - mx_), self.H / 2 / max(1, my_ - y0, y1 - my_))
-                dr = min(dr, max(1.0, zf * .98 / z))
+            for _ in range(2):
+                z = max(z, self.W / (self.WW - 40), self.H / (self.WH - 40)); hx, hy = self.W / 2 / z, self.H / 2 / z  # keep the view on the sheet
+                mx_ = clamp((x0 + x1) / 2 + off[0] - sx / z, hx + 20, self.WW - hx - 20)
+                my_ = clamp((y0 + y1) / 2 + off[1] - sy / z, hy + 20, self.WH - hy - 20)
+                # largest zoom that keeps [x0,x1]x[y0,y1] inside the view around this centre
+                zx = min((VX1 - self.W / 2) / max(1e-3, x1 - mx_) if x1 > mx_ else 1e9, (self.W / 2 - VX0) / max(1e-3, mx_ - x0) if x0 < mx_ else 1e9)
+                zy = min((VY1 - self.H / 2) / max(1e-3, y1 - my_) if y1 > my_ else 1e9, (self.H / 2 - VY0) / max(1e-3, my_ - y0) if y0 < my_ else 1e9)
+                zfit = min(zx, zy)
+                if z <= zfit * 1.001 or "zoom" in b: break
+                z = zfit * .98
+            if dr > 1: dr = min(dr, max(1.0, zfit * .98 / z))
             # level camera: tilt only when the storyboard asks for it explicitly
-            targets.append((b["_t"], (mx_, my_, z, float(b.get("rot", 0.0))), mv, dr))
-            zv = z * max(1.0, dr); vx0, vx1, vy0, vy1 = mx_ - self.W / 2 / zv, mx_ + self.W / 2 / zv, my_ - self.H / 2 / zv, my_ + self.H / 2 / zv
+            targets.append((b["_t"], (mx_, my_, z, float(b.get("rot", 0.0))), mv, dr, tr))
+            zv = z * max(1.0, dr)  # sheet area that stays inside the view (chrome excluded) at the end of the hold
+            vx0, vx1 = mx_ + (VX0 - self.W / 2) / zv, mx_ + (VX1 - self.W / 2) / zv
+            vy0, vy1 = my_ + (VY0 - self.H / 2) / zv, my_ + (VY1 - self.H / 2) / zv
+            vx0_, vx1_ = mx_ + (VX0 - self.W / 2) / z, mx_ + (VX1 - self.W / 2) / z  # and at the start of it
+            vy0_, vy1_ = my_ + (VY0 - self.H / 2) / z, my_ + (VY1 - self.H / 2) / z
+            vx0, vx1, vy0, vy1 = max(vx0, vx0_), min(vx1, vx1_), max(vy0, vy0_), min(vy1, vy1_)
             sh = self.items.get("_sheet")
             if sh and b["_all"]:
                 xs, ys = [p[0] for p in self.corners(sh)], [p[1] for p in self.corners(sh)]
                 if min(xs) >= vx0 and max(xs) <= vx1 and min(ys) >= vy0 and max(ys) <= vy1: ids = ids | {"_sheet"}
             self.vsets.append(ids)
         K = []
-        for i, (t, C, mv, dr) in enumerate(targets):
+        for i, (t, C, mv, dr, tr) in enumerate(targets):
             tn = targets[i + 1][0] if i + 1 < len(targets) else max(self.DUR, t + mv + .1)
             if i == 0: K.append((min(0.0, t), C))
             else: K.append((t, K[-1][1]))
+            land = t + min(mv, max(.05, tn - t - .05))
+            if tr == "zoom" and i:  # pull back to a wide view halfway, then dive into the next shot
+                A = K[-1][1]; zm = max(min(A[2], C[2]) * .45, self.W / (self.WW - 40), self.H / (self.WH - 40))
+                hx, hy = self.W / 2 / zm, self.H / 2 / zm
+                K.append(((t + land) / 2, (clamp((A[0] + C[0]) / 2, hx + 20, self.WW - hx - 20), clamp((A[1] + C[1]) / 2, hy + 20, self.WH - hy - 20), zm, C[3])))
             Cd = (C[0], C[1], C[2] * dr, C[3])
-            K.append((t + min(mv, max(.05, tn - t - .05)), C)); K.append((tn, Cd))
+            K.append((land, C)); K.append((tn, Cd))
         self.K = K; self.beats = beats
         self.shakes = [(self.T(b.get("at")), float(b.get("shake", 14))) for b in self.sb.get("camera", []) if b.get("shake")]
         self.shakes += [(m["t0"], 16.0) for m in self.marks if m["type"] == "stamp"]
@@ -702,8 +827,8 @@ class Scene:
         cur = self.vsets[i]; prev = self.vsets[i - 1] if i > 0 and t >= b["_t"] else cur
         if self.recall is not None and t >= self.recall:
             cur = {it["id"] for it in self.order if it["kind"] != "sheet"} | (cur & {"_sheet"})
-        mv = float(b.get("move", self.camstyle["move"]))
-        u_out = ss((t - b["_t"]) / .3); u_in = ss((t - b["_t"] - mv * .35) / max(.2, mv * .6))
+        mv = b["_mv"]
+        u_out = ss((t - b["_t"]) / (.1 if b.get("_trans") == "dip" else .3)); u_in = ss((t - b["_t"] - mv * .35) / max(.2, mv * .6))
         vis = {}
         for it in self.order:
             a, p = it["id"] in cur, it["id"] in prev
@@ -717,7 +842,7 @@ class Scene:
         refs += [p.partition(":")[0] for p in m.get("points", []) if isinstance(p, str)]
         refs = [r for r in refs if r in vis]
         own = self.mark_owner[n]
-        if m["type"] in ("counter", "lock", "callout") and beat != own and not (m["type"] == "callout" and self.recall is not None and t >= self.recall):
+        if m["type"] in ("counter", "lock", "callout", "tag", "gauge") and beat != own and not (m["type"] == "callout" and self.recall is not None and t >= self.recall):
             # screen-space tags are laid out for their own shot; in another framing they would land on other drawings
             return (1 - u_out) * (min(vis[r] for r in refs) if refs else 1.0) if beat == own + 1 else 0.0
         if refs: return min(vis[r] for r in refs)
@@ -802,6 +927,9 @@ class Scene:
         lay.composite(f)
         img = Image.fromarray(np.clip(f, 0, 255).astype(np.uint8)); d = ImageDraw.Draw(img, "RGBA")
         for fn in texts: fn(d)
+        f = self.transition_fx(np.asarray(img).astype(np.float32), t)
+        img = Image.fromarray(np.clip(f, 0, 255).astype(np.uint8)); d = ImageDraw.Draw(img, "RGBA")
+        self.draw_chrome(d, t)
         self.cameo(d, t)
         f = np.asarray(img).astype(np.float32)
         for o in self.overlays:
@@ -881,11 +1009,11 @@ class Scene:
             if m.get("label") and u > .5: texts.append(self.tag_box(mid, m["label"], A, alpha * ss((u - .5) * 2), center=True))
         elif ty == "callout":
             p = self.scr(self.anchor(m["target"]), C); off = list(m.get("off", [110, -110]))
-            fc = fit("mono", 27, m["text"] + "_", self.W * .42); need = tw(fc, m["text"] + "_") + 24 + 26 + 56
-            if (off[0] >= 0 and p[0] + off[0] + need > self.W - SAFE) or (off[0] < 0 and p[0] + off[0] - need < SAFE): off = [-off[0], off[1]]  # flip side instead of clipping
+            VX0, VY0, VX1, VY1 = self.view; fc = fit("mono", 27, m["text"] + "_", (VX1 - VX0) * .42); need = tw(fc, m["text"] + "_") + 24 + 26 + 56
+            if (off[0] >= 0 and p[0] + off[0] + need > VX1 - SAFE) or (off[0] < 0 and p[0] + off[0] - need < VX0 + SAFE): off = [-off[0], off[1]]  # flip side instead of clipping
             sg = 1 if off[0] >= 0 else -1
-            ex = clamp(p[0] + off[0], SAFE + 6, self.W - SAFE - need) if sg > 0 else clamp(p[0] + off[0], SAFE + need, self.W - SAFE - 6)
-            e = (ex, clamp(p[1] + off[1], SAFE + 30, self.H - SAFE - 30)); q = (e[0] + sg * 26, e[1])
+            ex = clamp(p[0] + off[0], VX0 + SAFE + 6, VX1 - SAFE - need) if sg > 0 else clamp(p[0] + off[0], VX0 + SAFE + need, VX1 - SAFE - 6)
+            e = (ex, clamp(p[1] + off[1], VY0 + SAFE + 30, VY1 - SAFE - 30)); q = (e[0] + sg * 26, e[1])
             L.dot(p, 6, A, alpha); L.poly(partial([p, e, q], ss((t - t0) / .35)), I, 2, alpha)
             if t - t0 > .3:
                 txt = m["text"]; n = min(len(txt), int((t - t0 - .3) * 24) + 1); num = str(m.get("n", ""))
@@ -936,10 +1064,54 @@ class Scene:
                 cs = [self.scr(p, C) for p in self._grow(it, q, 12)]
                 L.poly(partial(cs + [cs[0]], u), A, lw, alpha)
         elif ty == "counter":
-            p = self.scr(self.anchor(m["target"]), C); off = m.get("off", [0, -90]); q = (p[0] + off[0], p[1] + off[1])
+            p = self.scr(self.anchor(m.get("target", m.get("pos", [0, 0]))), C); off = m.get("off", [0, -90]); q = (p[0] + off[0], p[1] + off[1])
             v = float(m["from"]) + (float(m["to"]) - float(m["from"])) * ease((t - t0) / float(m.get("dur", 1.6)))
             s = " ".join(str(x).strip() for x in (m.get("label", ""), num_vi(v), m.get("unit", "")) if str(x).strip())
-            texts.append(self.tag_box(q, s, A, alpha, center=True, big=True))
+            texts.append(self.tag_box(q, s, A, alpha, center=True, big=True, size=m.get("size")))
+        elif ty == "tag":  # boxed text pinned to a sheet point; types in
+            p = self.scr(self.anchor(m.get("target", m.get("pos", [0, 0]))), C); off = m.get("off", [0, 0]); q = (p[0] + off[0], p[1] + off[1])
+            s = m["text"]; n = min(len(s), int((t - t0) * 40) + 1)
+            texts.append(self.tag_box(q, s, A if m.get("accent") else I, alpha, align=m.get("align", "center"), size=m.get("size", 26), shown=n))
+        elif ty == "rule":
+            a, b = self.scr(self.anchor(m["from"]), C), self.scr(self.anchor(m["to"]), C)
+            wd = max(1, int(float(m["width"]) * min(z, 1.6))) if m.get("width") else lw; col = P["dim"] if m.get("dim") else A
+            q = (a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u)
+            if m.get("dashed"): dashed(L, [a, q], col, wd, alpha, *self.dash)
+            else: L.line(a, q, col, wd, alpha)
+        elif ty == "frame":  # drafting crop marks around an item or a box
+            if m.get("target"):
+                cs = [self.scr(p, C) for p in self.corners(self.items[m["target"]], 18)]
+            else:
+                (x0, y0), (x1, y1) = m["from"], m["to"]; cs = [self.scr(p, C) for p in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
+            cx, cy = sum(p[0] for p in cs) / 4, sum(p[1] for p in cs) / 4; k = 1.12 - .12 * u
+            cs = [(cx + (p[0] - cx) * k, cy + (p[1] - cy) * k) for p in cs]
+            for i, c in enumerate(cs):
+                pa, pb = cs[i - 1], cs[(i + 1) % 4]
+                for nb in (pa, pb):
+                    L_ = math.dist(c, nb) or 1; arm = min(46, L_ * .18)
+                    L.line(c, (c[0] + (nb[0] - c[0]) / L_ * arm, c[1] + (nb[1] - c[1]) / L_ * arm), A, lw, alpha)
+            for i in range(4): dashed(L, [cs[i], cs[(i + 1) % 4]], P["dim"], 1, alpha * .8 * u, 6, 10)
+        elif ty == "rings":
+            p = self.scr(self.anchor(m.get("target", m.get("pos", [0, 0]))), C)
+            for j, r in enumerate(m.get("radii", [200, 300])):
+                uu = clamp(u * 1.4 - j * .2); rr = float(r) * z
+                pts = [(p[0] + rr * math.cos(a_), p[1] + rr * math.sin(a_)) for a_ in np.linspace(-math.pi / 2, -math.pi / 2 + 2 * math.pi * uu, 90)]
+                if len(pts) > 1: dashed(L, pts, P["dim"], max(1, lw - 1), alpha, 10, 8)
+                if uu >= 1:
+                    for a_ in (0, math.pi / 2, math.pi, 1.5 * math.pi):
+                        L.line((p[0] + (rr - 12) * math.cos(a_), p[1] + (rr - 12) * math.sin(a_)), (p[0] + (rr + 12) * math.cos(a_), p[1] + (rr + 12) * math.sin(a_)), A, lw, alpha)
+        elif ty == "gauge":
+            p = self.scr(self.anchor(m.get("target", m.get("pos", [0, 0]))), C); rr = float(m.get("r", 300)) * z
+            mx = float(m.get("max", 1)) or 1; v = float(m.get("from", 0)) + (float(m["value"]) - float(m.get("from", 0))) * ease((t - t0) / float(m.get("dur", 1.6)))
+            arc = lambda f0, f1: [(p[0] + rr * math.cos(math.pi + math.pi * f), p[1] + rr * math.sin(math.pi + math.pi * f)) for f in np.linspace(f0, f1, 60)]
+            L.poly(arc(0, 1), P["dim"], lw, alpha)
+            if v > 0: L.poly(arc(0, clamp(v / mx)), A, lw * 3, alpha)
+            for j in range(11):
+                a_ = math.pi + math.pi * j / 10; r0 = rr * (.86 if j % 5 == 0 else .92)
+                L.line((p[0] + r0 * math.cos(a_), p[1] + r0 * math.sin(a_)), (p[0] + rr * math.cos(a_), p[1] + rr * math.sin(a_)), I, max(1, lw - 1), alpha)
+            a_ = math.pi + math.pi * clamp(v / mx); L.line(p, (p[0] + rr * .8 * math.cos(a_), p[1] + rr * .8 * math.sin(a_)), I, lw + 1, alpha); L.dot(p, 7, A, alpha)
+            s = " ".join(x for x in (num_vi(v), str(m.get("unit", ""))) if x)
+            texts.append(self.tag_box((p[0], p[1] + 70), s, A, alpha, center=True, big=True, size=m.get("size", 48)))
 
     def _inv(self, it, p):
         r = math.radians(-it["rot"]); dx, dy = p[0] - it["c"][0], p[1] - it["c"][1]
@@ -949,15 +1121,19 @@ class Scene:
         loc = [self._inv(it, p) for p in q]; cx = sum(p[0] for p in loc) / 4; cy = sum(p[1] for p in loc) / 4
         return [self.local(it, p[0] + (ex if p[0] > cx else -ex), p[1] + (ex if p[1] > cy else -ex)) for p in loc]
 
-    def tag_box(self, p, s, col, alpha, center=False, big=False):
-        P = self.pal; W, H = self.W, self.H
+    def tag_box(self, p, s, col, alpha, center=False, big=False, size=None, align=None, shown=None):
+        P = self.pal; VX0, VY0, VX1, VY1 = self.view
         def fn(d):
-            f = fit("mono", 34 if big else 26, s, W - 2 * SAFE - 30); w_ = tw(f, s); bh = 50 if big else 40
-            x = p[0] - w_ / 2 if center else p[0]; y = p[1] - (26 if center else 0)
-            x = clamp(x, SAFE + 12, W - SAFE - 12 - w_); y = clamp(y, SAFE + 6, H - SAFE - bh)
-            al = int(240 * alpha); tc = P["text"] if self.light else col  # accent on a dark panel is too dim on light sheets
+            fs = float(size or (34 if big else 26)); f = fit("mono", fs, s, VX1 - VX0 - 2 * SAFE - 30); w_ = tw(f, s)
+            bh = (f.getbbox("ẤgÀ")[3] if fs > 30 else (50 if big else 40)) + (6 if fs > 30 else 0)
+            if align in ("left", "right", "center"):  # anchored tags: vertically centred on the point
+                x = p[0] if align == "left" else (p[0] - w_ if align == "right" else p[0] - w_ / 2); y = p[1] - bh / 2
+            else:
+                x = p[0] - w_ / 2 if center else p[0]; y = p[1] - (bh / 2 if center else 0)
+            x = clamp(x, VX0 + SAFE + 12, VX1 - SAFE - 12 - w_); y = clamp(y, VY0 + SAFE + 6, VY1 - SAFE - bh)
+            al = int(240 * alpha); tc = P["text"] if (self.light or col == P["ink"]) else col  # keep text readable on the dark panel
             d.rectangle([x - 12, y - 6, x + w_ + 12, y + bh], fill=P["panel"] + (int(225 * alpha),), outline=col + (al,), width=2)
-            d.text((x, y), s, font=f, fill=tc + (al,))
+            d.text((x, y), s if shown is None else s[:shown], font=f, fill=tc + (al,))
         return fn
 
     def callout_text(self, q, sg, num, s, full, alpha, cursor, f=None):
@@ -972,6 +1148,7 @@ class Scene:
             else:  # bracket: solid accent tab
                 d.rectangle([cx - r, cy - r, cx + r, cy + r], fill=A)
             if num: d.text((cx - tw(fb, num) / 2, cy - 17), num, font=fb, fill=(P["panel"] + (al,)) if st == "bracket" else A)
+            if not full: return  # marker-only callout: the text is listed elsewhere
             wfull = tw(ff, full + "_"); x = cx + r + 12 if sg > 0 else cx - r - 12 - wfull - 24
             if st == "bracket":
                 d.rectangle([x, cy - 24, x + wfull + 24, cy + 24], fill=P["panel"] + (int(225 * alpha),))
@@ -994,7 +1171,7 @@ class Scene:
             full = q.get("quote", ""); n = min(len(full), int(max(0, t - t0) * 30) + 3)
             bw = min(W - 160, max(tw(fs, q.get("speaker", "")) + 260, tw(fq, full) + 300)); bh = 120
             fq = fit("body", 34 if W > H else 30, full, bw - 70)
-            x0 = (W - bw) / 2; y0 = H - bh - 60 if W > H else H * .70
+            VX0, VY0, VX1, VY1 = self.view; bw = min(bw, VX1 - VX0 - 80); fq = fit("body", 34 if W > H else 30, full, bw - 70); x0 = (VX0 + VX1 - bw) / 2; y0 = VY1 - bh - 50 if W > H else VY0 + (VY1 - VY0) * .7
             d.rectangle([x0, y0, x0 + bw, y0 + bh], fill=P["panel"] + (int(232 * a),), outline=P["dim"] + (al,), width=2)
             d.rectangle([x0, y0, x0 + 10, y0 + bh], fill=P["accent"] + (al,))
             d.text((x0 + 34, y0 + 14), "TX  ·  " + q.get("speaker", "").upper(), font=fs, fill=P["accent"] + (al,))
@@ -1007,7 +1184,7 @@ class Scene:
     def overlay(self, o, t, f, fi):
         P = self.pal; W, H = self.W, self.H; ty = o["type"]; t0, t1 = o["t0"], o["t1"]
         a = ss((t - t0) / .4) * (1 - ss((t - (t1 - .35)) / .35)) if ty != "end" else ss((t - t0) / .6)
-        f = f * (1 - (.86 if ty == "end" else .9 if ty == "title_block" else .62 if not self.light else .7) * a)
+        f = f * (1 - (.86 if ty == "end" else .9 if ty in ("title_block", "chapter") else .62 if not self.light else .7) * a)
         img = Image.fromarray(np.clip(f, 0, 255).astype(np.uint8)); d = ImageDraw.Draw(img, "RGBA"); al = int(255 * a)
         I, A = P["text"], P["accent"]; big = min(W, H)  # overlays sit on a darkened frame: light text reads on every palette
         if ty == "title_block":
@@ -1051,6 +1228,13 @@ class Scene:
                 s2 = o.get("new", ""); mk = o.get("mark", "."); f2 = fit("cond", big * .15, s2 + mk, W * .9); n2 = min(len(s2), int((t - tn) * 14))
                 w2 = tw(f2, s2 + mk); x2 = (W - w2) / 2; d.text((x2, H * .44), s2[:n2], font=f2, fill=P["text"] + (al,))
                 if n2 == len(s2): d.text((x2 + tw(f2, s2), H * .44), mk, font=f2, fill=A + (al,))
+        elif ty == "chapter":  # scene card: number, rule, title
+            u = ease((t - t0) / .45); num = str(o.get("num", "")); s = o.get("title", "")
+            fn = font("cond", big * .2); fw = tw(fn, num); y = H * .3
+            d.text(((W - fw) / 2, y), num, font=fn, fill=A + (al,))
+            yy = y + big * .25; d.line([(W / 2 - W * .3 * u, yy), (W / 2 + W * .3 * u, yy)], fill=I + (al,), width=3)
+            ft = fit("cond", big * .085, s, W * .84); n = min(len(s), int(max(0, t - t0 - .2) * 40) + 1)
+            d.text(((W - tw(ft, s)) / 2, yy + big * .04), s[:n], font=ft, fill=I + (al,))
         elif ty == "end":
             m = big * .07; pts = [(m, m), (W - m, m), (W - m, H - m), (m, H - m), (m, m)]
             d.line(partial(pts, ease((t - t0) / 1.2)), fill=I + (al,), width=3)
@@ -1180,6 +1364,9 @@ class Scene:
             elif ty == "lock": add(t0, "lock")
             elif ty == "stamp": add(t0, "thud")
             elif ty == "counter": add(t0, "flap", dur=float(m.get("dur", 1.6)))
+            elif ty == "tag": add(t0, "type", n=min(12, len(m.get("text", ""))))
+            elif ty in ("rule", "frame", "rings"): add(t0, "scratch", dur=float(m.get("dur", .6)))
+            elif ty == "gauge": add(t0, "flap", dur=float(m.get("dur", 1.6)))
         for o in self.overlays:
             t0, t1 = o["t0"], o["t1"]
             if o["type"] == "title_block":
@@ -1189,6 +1376,7 @@ class Scene:
             elif o["type"] == "thesis":
                 s1 = o.get("old", ""); add(t0 + .3, "type", n=len(s1)); ts_ = t0 + .3 + len(s1) / 18 + .4; add(ts_, "swipe"); add(ts_ + .7, "thud")
             elif o["type"] == "end": add(t0, "boom")
+            elif o["type"] == "chapter": add(t0, "whoosh"); add(t0 + .2, "type", n=min(14, len(o.get("title", ""))))
             elif o["type"] == "radar":
                 add(t0 - .25, "crt"); add(t0, "hum", dur=t1 - t0); add(t1, "crt")
                 per = float(o.get("period", 2.4)); st = float(o.get("start_deg", 300))
@@ -1207,7 +1395,7 @@ class Scene:
     def check(self):
         issues = []
         for i, b in enumerate(self.beats):
-            mv = float(b.get("move", self.camstyle["move"])); ts = [b["_t"] + mv + .05, (b["_t"] + mv + b["_t1"]) / 2, b["_t1"] - .05]
+            mv = b["_mv"]; ts = [b["_t"] + mv + .05, (b["_t"] + mv + b["_t1"]) / 2, b["_t1"] - .05]
             for t in ts:
                 if t < b["_t"] + mv or t > self.DUR or any(o["type"] == "radar" and o["t0"] - .3 <= t < o["t1"] + .3 for o in self.overlays): continue
                 C = self.cam(t); vis = self.visibility(t)[0]
@@ -1215,7 +1403,8 @@ class Scene:
                     if vis[it["id"]] < .5 or t < it["t0"] or t > it["t1"]: continue
                     sp = [self.scr(p, C) for p in self.item_pts(it, 0)]
                     xs, ys = [p[0] for p in sp], [p[1] for p in sp]
-                    if min(xs) < 0 or min(ys) < 0 or max(xs) > self.W or max(ys) > self.H:
+                    VX0, VY0, VX1, VY1 = self.view
+                    if min(xs) < VX0 - 2 or min(ys) < VY0 - 2 or max(xs) > VX1 + 2 or max(ys) > VY1 + 2:
                         issues.append(f"t={t:6.2f}s shot {i + 1} ({b.get('at')}): '{it['id']}' is cut by the frame edge")
         return sorted(set(issues))
 
@@ -1289,7 +1478,8 @@ def stills(sb_path, ts, outdir):
     report(sc)
 
 def report(sc):
-    st = sc.style; print("[blueprint] style: " + " · ".join(f"{k}={st[k]}" for k in bstyle.AXES))
+    st = sc.style; print("[blueprint] style: " + " · ".join(f"{k}={st[k]}" for k in bstyle.AXES if k not in ("chrome", "chapter") or sc.scn))
+    if sc.scn: print("[blueprint] scenes: " + " → ".join(f"{s.get('n') or 'all'}:{s.get('layout', 'overview')}" for s in sc.scn))
     issues = sc.check()
     for s in issues: print("[blueprint] FRAME: " + s)
     print(f"[blueprint] frame check: {'OK' if not issues else f'{len(issues)} problem(s) - fix coordinates/focus, then re-run'}")
@@ -1312,7 +1502,7 @@ def main():
         json.dump(Scene(sb).cues(), open(out, "w", encoding="utf-8"), ensure_ascii=False, indent=1); print(f"[blueprint] cues -> {out}")
     elif mode == "full":
         full(sb, opt("--out", os.path.join(base, "out", "video.mp4")), int(opt("--jobs", os.cpu_count() or 2)), int(opt("--crf", 23)))
-        bstyle.record(sb, Scene(sb).style)
+        bstyle.record(sb, Scene(sb).style, json.load(open(sb, encoding="utf-8")))
     else: sys.exit(__doc__)
 
 if __name__ == "__main__":

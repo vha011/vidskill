@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
-"""AI Geek Blueprint — look variation so no two videos share the same skin.
+"""AI Geek Blueprint — structure and look variation so no two videos are composed alike.
 
-Every storyboard gets a `style` with one value per axis (palette, grid, sheet frame,
-texture, type pack, reveal, callout, camera feel, route dash, title block, radar
-phosphor, layout pattern). Missing axes are filled deterministically from the
-project, so even an un-planned storyboard differs from the next one.
+Every storyboard gets a `style`: structural axes (scene arrangement on the sheet, shot
+transition, screen chrome, chapter markers, camera feel, title block, reveal, callouts)
+and surface axes (palette, grid, sheet frame, texture, fonts, route dash, radar phosphor).
+Storyboards written as `scenes` also get one layout per scene (see blueprint_layouts.py).
 
-`plan` picks the least-used value on every axis from the render history (and other
-aigeek-blueprint storyboards next to the project), never repeats a previous
-combination, writes the result into storyboard.json and prints layout zones.
+`plan` picks the least-used value on every axis and the least-used layout per scene
+intent from the render history (and other aigeek-blueprint storyboards next to the
+project), never reuses the previous video's choices, and never repeats an earlier
+structure + layout sequence. It writes the result into storyboard.json.
 
 Usage:
-  python blueprint_style.py plan <storyboard.json> [--scenes 8] [--keep palette,phosphor]
+  python blueprint_style.py plan <storyboard.json> [--keep palette,phosphor,layouts] [--scenes 8]
   python blueprint_style.py show <storyboard.json>
   python blueprint_style.py history
 """
@@ -75,21 +76,26 @@ CAMERAS = {  # move: travel seconds, drift: zoom factor over the hold (>1 push i
 ROUTES = {"dash": (18, 12), "dot": (4, 11), "long": (36, 14)}
 
 AXES = {
+    # structure: how the video is composed and told
+    "arrange": ["snake", "columns", "zigzag", "brick", "spiral", "ring"],
+    "transition": ["glide", "dip", "zoom", "whip"],
+    "chrome": ["none", "sidebar", "lower", "strip", "minimap"],
+    "chapter": ["none", "card", "corner"],
+    "camera": list(CAMERAS),
+    "title": ["flap", "type"],
+    "reveal": ["wipe-lr", "wipe-tb", "center-out", "dissolve", "scan"],
+    "callout": ["circle", "square", "bracket"],
+    # surface
     "palette": list(PALETTES),
     "grid": ["mm", "fine", "dots", "cross", "iso"],
     "frame": ["coord", "double", "ticks", "minimal", "none"],
     "texture": list(TEXTURES),
     "type": list(TYPE_PACKS),
-    "reveal": ["wipe-lr", "wipe-tb", "center-out", "dissolve", "scan"],
-    "callout": ["circle", "square", "bracket"],
-    "camera": list(CAMERAS),
     "route": list(ROUTES),
-    "title": ["flap", "type"],
     "phosphor": ["green", "amber", "cyan"],
-    "layout": ["row", "column", "zigzag", "diagonal", "ring", "grid"],
 }
-# axes that define the visible "skin"; two videos may never share all of them
-KEY_AXES = ("palette", "grid", "frame", "texture", "type", "reveal", "callout", "camera")
+# a new video may never repeat this structural signature (plus its sequence of scene layouts)
+KEY_AXES = ("arrange", "transition", "chrome", "chapter", "camera")
 
 
 def _rng(*parts):
@@ -99,10 +105,10 @@ def _rng(*parts):
 def resolve(sb, sb_path):
     """Full style dict for a storyboard: explicit `style` values win, then top-level `palette`,
     then a deterministic pick seeded by the project folder + sheet title."""
-    st = dict(sb.get("style") or {})
+    st = {k: v for k, v in (sb.get("style") or {}).items() if k in AXES}  # unknown/legacy keys are ignored
     if "palette" not in st and sb.get("palette"): st["palette"] = sb["palette"]
     for ax, val in st.items():
-        if ax in AXES and val not in AXES[ax]:
+        if val not in AXES[ax]:
             sys.exit(f"[blueprint] style.{ax}='{val}' is not valid (have: {', '.join(AXES[ax])})")
     proj = os.path.basename(os.path.dirname(os.path.abspath(sb_path)))
     g = _rng(proj, (sb.get("sheet") or {}).get("title", ""), sb.get("seed", ""))
@@ -119,11 +125,15 @@ def load_history():
     except (OSError, ValueError):
         return []
 
-def record(sb_path, style):
+def scene_layouts(sb):
+    return [f"{s.get('intent')}:{s.get('layout')}" for s in sb.get("scenes", []) if s.get("layout")]
+
+def record(sb_path, style, sb=None):
     """Remember a rendered/planned style so later plans steer away from it."""
     hist = [h for h in load_history() if h.get("path") != os.path.abspath(sb_path)]
     hist.append(dict(path=os.path.abspath(sb_path), slug=os.path.basename(os.path.dirname(os.path.abspath(sb_path))),
-                     style={k: style.get(k) for k in AXES}, time=time.strftime("%Y-%m-%d %H:%M:%S")))
+                     style={k: style.get(k) for k in AXES}, layouts=scene_layouts(sb or {}),
+                     time=time.strftime("%Y-%m-%d %H:%M:%S")))
     try:
         os.makedirs(os.path.dirname(HISTORY), exist_ok=True)
         with open(HISTORY, "w", encoding="utf-8") as fh: json.dump(hist, fh, ensure_ascii=False, indent=1)
@@ -145,7 +155,7 @@ def _neighbour_storyboards(sb_path):
             except (OSError, ValueError):
                 continue
             if sb.get("preset") == PRESET and isinstance(sb.get("style"), dict):
-                out.append(dict(path=p, style=sb["style"], time=""))
+                out.append(dict(path=p, style=sb["style"], layouts=scene_layouts(sb), time=""))
     return out
 
 def used_styles(sb_path):
@@ -155,58 +165,58 @@ def used_styles(sb_path):
     return hist
 
 
+def _least(vals, counts, g, avoid=()):
+    pool = [v for v in vals if v not in avoid] or list(vals)
+    lo = min(counts.get(v, 0) for v in pool)
+    return g.choice([v for v in pool if counts.get(v, 0) == lo])
+
 def plan_style(sb, sb_path, keep=()):
+    import blueprint_layouts as blay
     used = used_styles(sb_path)
-    sigs = {tuple(h["style"].get(a) for a in KEY_AXES) for h in used}
-    last = used[-1]["style"] if used else {}
-    cur = resolve(sb, sb_path)
-    g = random.Random(time.time_ns())
-    for attempt in range(400):
+    sigs = {(tuple(h["style"].get(a) for a in KEY_AXES), tuple(h.get("layouts", []))) for h in used}
+    last = used[-1] if used else {"style": {}, "layouts": []}
+    cur = resolve(sb, sb_path); g = random.Random(time.time_ns())
+    lay_cnt = {}
+    for h in used:
+        for x in h.get("layouts", []): lay_cnt[x] = lay_cnt.get(x, 0) + 1
+    last_by_intent = {}
+    for x in last.get("layouts", []):
+        it, _, l = x.partition(":"); last_by_intent.setdefault(it, set()).add(l)
+    scenes = sb.get("scenes", [])
+    for attempt in range(300):
         st = {}
         for ax, vals in AXES.items():
             if ax in keep: st[ax] = cur[ax]; continue
-            cnt = {v: 0 for v in vals}
+            cnt = {}
             for h in used:
-                v = h["style"].get(ax)
-                if v in cnt: cnt[v] += 1
-            pool = [v for v in vals if v != last.get(ax)] or vals  # never repeat the previous video's choice
-            lo = min(cnt[v] for v in pool)
-            slack = 0 if attempt < 40 else 1 + attempt // 120  # widen the pool only if every low-use combo is taken
-            cands = [v for v in pool if cnt[v] <= lo + slack]
-            st[ax] = g.choice(cands)
-        if tuple(st[a] for a in KEY_AXES) not in sigs:
-            return st, len(used)
-    return st, len(used)
+                v = h["style"].get(ax); cnt[v] = cnt.get(v, 0) + 1
+            if attempt > 60: cnt = {v: 0 for v in vals}  # every low-use combination is taken: allow any
+            st[ax] = _least(vals, cnt, g, avoid={last["style"].get(ax)})
+        lays, prev, used_here = [], None, set()
+        for s in scenes:
+            intent = s.get("intent", "")
+            if "layouts" in keep and s.get("layout"): lays.append(s["layout"]); prev = s["layout"]; continue
+            cands = blay.candidates(s)
+            if not cands: lays.append(None); continue
+            avoid = {prev} | last_by_intent.get(intent, set()) | {l for l in used_here if l in cands}
+            cnt = {l: lay_cnt.get(f"{intent}:{l}", 0) for l in cands}
+            pick = _least(cands, cnt, g, avoid=avoid if len(cands) > 1 else ())
+            lays.append(pick); prev = pick; used_here.add(pick)
+        sig = (tuple(st[a] for a in KEY_AXES), tuple(f"{s.get('intent')}:{l}" for s, l in zip(scenes, lays) if l))
+        if sig not in sigs: break
+    if not scenes and st.get("chrome") != "none":
+        st["chrome"] = "none"  # chrome needs scene titles; hand-placed storyboards keep the full frame
+    return st, lays, len(used)
 
 
-def layout_zones(pattern, n, ww, wh, fmt):
-    """Centres for n scene clusters on the sheet, following the chosen layout pattern."""
-    mx, my = 700, 650; W, H = ww - 2 * mx, wh - 2 * my; pts = []
-    if n <= 1: return [(ww // 2, wh // 2)]
-    if pattern == "row":  # two-lane snake, left->right then right->left
-        half = math.ceil(n / 2)
-        for i in range(n):
-            r, k = divmod(i, half); x = mx + W * (k / max(1, half - 1)); x = x if r == 0 else ww - x
-            pts.append((x, my + H * (.15 if r == 0 else .85)))
-    elif pattern == "column":
-        half = math.ceil(n / 2)
-        for i in range(n):
-            c, k = divmod(i, half); y = my + H * (k / max(1, half - 1)); y = y if c == 0 else wh - y
-            pts.append((mx + W * (.18 if c == 0 else .82), y))
-    elif pattern == "zigzag":
-        for i in range(n): pts.append((mx + W * i / (n - 1), my + H * (.12 if i % 2 == 0 else .88)))
-    elif pattern == "diagonal":
-        for i in range(n):
-            u = i / (n - 1); v = u + ((.12 if i % 2 else -.12) if 0 < i < n - 1 else 0)
-            pts.append((mx + W * u, my + H * min(1, max(0, v))))
-    elif pattern == "ring":
-        for i in range(n):
-            a = -math.pi / 2 + 2 * math.pi * i / n; pts.append((ww / 2 + W / 2 * .92 * math.cos(a), wh / 2 + H / 2 * .92 * math.sin(a)))
-    else:  # grid, raster order
-        cols = 2 if fmt == "9:16" else 3; rows = math.ceil(n / cols)
-        for i in range(n):
-            r, c = divmod(i, cols); pts.append((mx + W * (c / max(1, cols - 1)), my + H * (r / max(1, rows - 1))))
-    return [(int(round(x / 50) * 50), int(round(y / 50) * 50)) for x, y in pts]
+def layout_zones(n, ww, wh, pattern):
+    """World points for hand-placed (non-`scenes`) storyboards, following the arrangement."""
+    import blueprint_layouts as blay
+    cs = blay.cells(pattern, n)
+    if not cs: return []
+    xs, ys = [c[0] for c in cs], [c[1] for c in cs]
+    sx = (ww - 1400) / max(1, max(xs) - min(xs)); sy = (wh - 1300) / max(1, max(ys) - min(ys))
+    return [(int(round((700 + (x - min(xs)) * sx) / 50) * 50), int(round((650 + (y - min(ys)) * sy) / 50) * 50)) for x, y in cs]
 
 
 def main():
@@ -214,7 +224,8 @@ def main():
     mode = sys.argv[1]; args = sys.argv[2:]
     opt = lambda k, d: args[args.index(k) + 1] if k in args else d
     if mode == "history":
-        for h in load_history(): print(h.get("time", ""), h.get("slug", ""), json.dumps(h.get("style"), ensure_ascii=False))
+        for h in load_history():
+            print(h.get("time", ""), h.get("slug", ""), json.dumps(h.get("style"), ensure_ascii=False), " ".join(h.get("layouts", [])))
         return
     if not args: sys.exit(__doc__)
     sp = args[0]
@@ -223,18 +234,24 @@ def main():
         print(json.dumps(resolve(sb, sp), ensure_ascii=False, indent=1)); return
     if mode != "plan": sys.exit(__doc__)
     keep = [k for k in opt("--keep", "").split(",") if k]
-    st, n_prev = plan_style(sb, sp, keep)
-    sb["preset"] = PRESET; sb["style"] = st; sb["seed"] = random.Random(time.time_ns()).randint(1, 99999)
+    st, lays, n_prev = plan_style(sb, sp, keep)
+    g = random.Random(time.time_ns())
+    for s, l in zip(sb.get("scenes", []), lays):
+        if l: s["layout"] = l
+        if "layouts" not in keep: s["flip"] = g.random() < .5
+    sb["preset"] = PRESET; sb["style"] = st; sb["seed"] = g.randint(1, 99999)
     if "palette" in sb and "palette" not in keep: sb.pop("palette")
     with open(sp, "w", encoding="utf-8") as fh: json.dump(sb, fh, ensure_ascii=False, indent=2)
-    record(sp, st)
-    wd = sb.get("world", {}); n = int(opt("--scenes", 8))
-    zones = layout_zones(st["layout"], n, int(wd.get("w", 5200)), int(wd.get("h", 3600)), sb.get("format", "16:9"))
+    record(sp, st, sb)
     print(f"[blueprint] style planned against {n_prev} earlier video(s) -> {sp}")
-    for k in AXES: print(f"  {k:9s} {st[k]}")
-    print(f"  seed      {sb['seed']}")
-    print(f"[blueprint] layout '{st['layout']}': place scene clusters (in narration order) around these world points:")
-    for i, z in enumerate(zones, 1): print(f"  scene {i:2d}: {list(z)}")
+    for k in AXES: print(f"  {k:10s} {st[k]}")
+    if sb.get("scenes"):
+        print("[blueprint] scene layouts:")
+        for s in sb["scenes"]: print(f"  {str(s.get('id', '')):6s} {s.get('intent', ''):9s} {s.get('layout', '-')}{'  (mirrored)' if s.get('flip') else ''}")
+    else:
+        wd = sb.get("world", {}); n = int(opt("--scenes", 8))
+        print(f"[blueprint] hand-placed storyboard, arrangement '{st['arrange']}': put scene clusters (in narration order) around:")
+        for i, z in enumerate(layout_zones(n, int(wd.get("w", 5200)), int(wd.get("h", 3600)), st["arrange"]), 1): print(f"  scene {i:2d}: {list(z)}")
 
 if __name__ == "__main__":
     main()
