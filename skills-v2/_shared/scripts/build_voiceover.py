@@ -29,6 +29,32 @@ import wave
 DEFAULT_PAUSES = {"sentence": 0.7, "scene": 1.3, "question": 1.5}
 
 
+def _load_user_voices(tts, root):
+    """Nạp giọng clone của người dùng (~/.vieneu/user_voices_v3_turbo.json) vào engine.
+
+    Giọng clone KHÔNG nằm trong preset đóng gói của VieNeu; không nạp thủ công thì
+    `infer(voice="<tên clone>")` báo không tìm thấy giọng. Lỗi khi nạp không chặn
+    pipeline — giọng preset vẫn chạy bình thường (cùng cách clone_voice.py làm).
+    """
+    try:
+        apps_dir = os.path.join(root, "VieNeu-TTS")
+        if apps_dir not in sys.path:
+            sys.path.insert(0, apps_dir)
+        import importlib.util
+
+        path = os.path.join(apps_dir, "apps", "user_voices.py")
+        spec = importlib.util.spec_from_file_location("vieneu_user_voices", path)
+        if spec is None or spec.loader is None:
+            return
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        names = mod.load_user_voices(tts)
+        if names:
+            print(f"Đã nạp {len(names)} giọng clone: {', '.join(names)}", file=sys.stderr)
+    except Exception as e:  # noqa: BLE001
+        print(f"(bỏ qua) không nạp được giọng clone: {e}", file=sys.stderr)
+
+
 def synth(items, default_voice, paths):
     here = os.path.dirname(os.path.abspath(__file__))
     root = os.path.abspath(os.path.join(here, "..", "..", "..", ".."))
@@ -36,6 +62,7 @@ def synth(items, default_voice, paths):
     from vieneu import Vieneu
 
     tts = Vieneu()
+    _load_user_voices(tts, root)
     try:
         for item, path in zip(items, paths):
             if os.path.exists(path):

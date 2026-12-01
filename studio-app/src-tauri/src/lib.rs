@@ -376,8 +376,12 @@ struct ParsedCommandOut {
     topic: String,
 }
 
-/// Nhân bản giọng: chạy `clone_voice.py` và trả JSON kết quả (đọc dòng cuối stdout).
-#[derive(Serialize)]
+/// Nhân bản giọng: chạy `clone_voice.py` trong thread nền và phát event, giống `run_step`.
+///
+/// Lệnh trả ngay `run_id`; kết quả về qua event `clone:done` (payload `CloneDoneEvent`)
+/// hoặc `clone:error` (payload `(run_id, thông báo lỗi)`), log theo dòng qua `clone:line`.
+/// Cách cũ chờ `Command::output()` ngay trong async fn nên clone dài làm đứng UI.
+#[derive(Serialize, Clone)]
 struct CloneResult {
     ok: bool,
     /// JSON gốc do script in ra (UI tự bóc `voices`, `id`…).
@@ -385,8 +389,22 @@ struct CloneResult {
     log: Vec<String>,
 }
 
+#[derive(Serialize, Clone)]
+struct CloneLineEvent {
+    run_id: String,
+    stream: String,
+    text: String,
+}
+
+#[derive(Serialize, Clone)]
+struct CloneDoneEvent {
+    run_id: String,
+    result: CloneResult,
+}
+
 #[tauri::command]
 async fn clone_voice(
+    app: tauri::AppHandle,
     state: tauri::State<'_, Mutex<config::Paths>>,
     action: String,
     name: Option<String>,
@@ -394,7 +412,7 @@ async fn clone_voice(
     text: Option<String>,
     out_path: Option<String>,
     no_denoise: Option<bool>,
-) -> Result<CloneResult, String> {
+) -> Result<String, String> {
     let p = state.lock().map_err(|e| e.to_string())?.clone();
     let audio_paths: Vec<PathBuf> = audio
         .unwrap_or_default()
@@ -412,10 +430,41 @@ async fn clone_voice(
         no_denoise.unwrap_or(false),
     )?;
 
+    let runner: tauri::State<'_, std::sync::Arc<pipeline::Runner>> = app.state();
+    let run_id = runner.inner().new_run_id();
+
+    let app2 = app.clone();
+    let rid = run_id.clone();
+    std::thread::spawn(move || {
+        match run_clone_process(&app2, &rid, &inv) {
+            Ok(result) => {
+                let _ = app2.emit("clone:done", CloneDoneEvent { run_id: rid, result });
+            }
+            Err(e) => {
+                let _ = app2.emit("clone:error", (rid, e));
+            }
+        }
+    });
+
+    Ok(run_id)
+}
+
+/// Chạy tiến trình clone trong thread nền: bơm từng dòng log qua `clone:line`,
+/// đồng thời thu stdout để bóc dòng JSON kết quả cuối cùng (cách đọc như bản cũ).
+fn run_clone_process(
+    app: &tauri::AppHandle,
+    run_id: &str,
+    inv: &pipeline::Invocation,
+) -> Result<CloneResult, String> {
+    use std::io::{BufRead, BufReader};
+    use std::process::Stdio;
+
     let mut cmd = std::process::Command::new(&inv.program);
     cmd.args(&inv.args)
         .current_dir(&inv.cwd)
-        .stdin(std::process::Stdio::null());
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
     pipeline::apply_env(&mut cmd);
     #[cfg(windows)]
     {
@@ -423,16 +472,62 @@ async fn clone_voice(
         cmd.creation_flags(0x0800_0000);
     }
 
-    let output = cmd
-        .output()
+    let mut child = cmd
+        .spawn()
         .map_err(|e| format!("Không chạy được {}: {e}", inv.program))?;
 
-    let stdout = String::from_utf8_lossy(&output.stdout).to_string();
-    let log: Vec<String> = String::from_utf8_lossy(&output.stderr)
-        .lines()
-        .map(|s| s.trim().to_string())
-        .filter(|s| !s.is_empty())
-        .collect();
+    let app_out = app.clone();
+    let rid_out = run_id.to_string();
+    let out_thread = child.stdout.take().map(|out| {
+        std::thread::spawn(move || {
+            let mut buf = String::new();
+            for line in BufReader::new(out).lines() {
+                let Ok(line) = line else { break };
+                let _ = app_out.emit(
+                    "clone:line",
+                    CloneLineEvent {
+                        run_id: rid_out.clone(),
+                        stream: "stdout".to_string(),
+                        text: line.clone(),
+                    },
+                );
+                buf.push_str(&line);
+                buf.push('\n');
+            }
+            buf
+        })
+    });
+
+    let app_err = app.clone();
+    let rid_err = run_id.to_string();
+    let err_thread = child.stderr.take().map(|err| {
+        std::thread::spawn(move || {
+            let mut log: Vec<String> = Vec::new();
+            for line in BufReader::new(err).lines() {
+                let Ok(line) = line else { break };
+                let text = line.trim().to_string();
+                if text.is_empty() {
+                    continue;
+                }
+                let _ = app_err.emit(
+                    "clone:line",
+                    CloneLineEvent {
+                        run_id: rid_err.clone(),
+                        stream: "stderr".to_string(),
+                        text: text.clone(),
+                    },
+                );
+                log.push(text);
+            }
+            log
+        })
+    });
+
+    let status = child
+        .wait()
+        .map_err(|e| format!("Mất kết nối tiến trình clone: {e}"))?;
+    let stdout = out_thread.and_then(|h| h.join().ok()).unwrap_or_default();
+    let log = err_thread.and_then(|h| h.join().ok()).unwrap_or_default();
 
     // Dòng cuối cùng là JSON kết quả.
     let raw = stdout
@@ -445,7 +540,7 @@ async fn clone_voice(
     if raw.is_empty() {
         return Err(format!(
             "clone_voice.py không trả kết quả (mã {:?}).\n{}",
-            output.status.code(),
+            status.code(),
             log.iter().rev().take(6).cloned().collect::<Vec<_>>().join("\n")
         ));
     }
@@ -454,6 +549,29 @@ async fn clone_voice(
         .and_then(|v| v.get("ok").and_then(|b| b.as_bool()))
         .unwrap_or(false);
     Ok(CloneResult { ok, raw, log })
+}
+
+/// Mở hộp chọn file audio mẫu cho giọng clone (plugin dialog phía Rust,
+/// frontend không cần thêm gói npm nào). Trả về các đường dẫn đã chọn.
+#[tauri::command]
+async fn pick_audio_files(app: tauri::AppHandle) -> Result<Vec<String>, String> {
+    use tauri_plugin_dialog::DialogExt;
+
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        app.dialog()
+            .file()
+            .set_title("Chọn file audio mẫu (20–60 giây giọng nói rõ ràng)")
+            .add_filter("Audio", &["wav", "mp3", "m4a", "flac", "ogg"])
+            .blocking_pick_files()
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+
+    Ok(picked
+        .unwrap_or_default()
+        .into_iter()
+        .map(|f| f.to_string())
+        .collect())
 }
 
 /// Soạn `script.json` + `storyboard.json` từ chủ đề — bước còn thiếu trước khi sinh giọng.
@@ -575,6 +693,7 @@ pub fn run() {    let paths = config::detect();
             make_slug,
             parse_command,
             clone_voice,
+            pick_audio_files,
             scaffold_project,
             read_timing,
             draft_script,

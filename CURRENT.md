@@ -1,19 +1,20 @@
 # CURRENT — Ảnh chụp trạng thái hiện tại
 
-> Cập nhật: **2026-11-29 19:50 (GMT+7)** · Nhánh: `main` · Commit cuối: `7f0e007`
+> Cập nhật: **2026-12-01 21:30 (GMT+7)** · Nhánh: `main` · Commit cuối: `046d134` (+ thay đổi Phase 2 chưa commit)
 > Chi tiết đầy đủ: xem `BACKLOG.md`
 
 ---
 
 ## TL;DR
 
-**Đang ở Phase 2, gần xong.** Giao diện 3 tầng và toàn bộ dây chuyền Python đã chạy thật.
-Còn thiếu: **UI upload giọng clone**, và **toàn bộ Phase 3** (cầu nối LLM Antigravity + watcher video).
+**Phase 2 đã code xong (2026-12-01).** Giao diện 3 tầng, dây chuyền Python và giọng clone
+đã nối đủ vòng: upload → clone nền (không đứng UI) → nghe thử → pipeline dùng giọng clone.
+Còn thiếu: **nghiệm thu GUI của người dùng**, và **toàn bộ Phase 3** (theo plan v2: Thin Server + Antigravity).
 
 | Phase | Trạng thái |
 |---|---|
 | 1 — Khung + UI 3 tầng | ✅ Xong, đã xác minh end-to-end |
-| 2 — Python bridge + voice clone | 🟡 Backend xong · UI thiếu |
+| 2 — Python bridge + voice clone | 🟢 Code xong · chờ nghiệm thu GUI |
 | 3 — Antigravity + watcher video | ⛔ Chưa bắt đầu |
 | 4 — UX polish | ⬜ Chờ |
 | 5 — License Ed25519 | ⬜ Chờ (chỉ sau khi P1–P4 ĐẠT) |
@@ -23,9 +24,9 @@ Còn thiếu: **UI upload giọng clone**, và **toàn bộ Phase 3** (cầu n�
 ## Xác minh gần nhất
 
 ```
-cargo test   → 48 passed, 0 failed, 1 ignored
+cargo test   → 48 passed, 0 failed, 1 ignored (chạy lại 2026-12-01 sau sửa Phase 2)
                media 6 · pipeline 23 · story 19
-npm run build → tsc sạch · vite OK (189 kB js / 15 kB css)
+npm run build → tsc sạch · vite OK (210 kB js / 15 kB css)
 ```
 
 Test `ignored`: `ghi_kich_ban_vao_du_an_that_roi_python_doc_duoc` cần dự án thật tại
@@ -35,11 +36,11 @@ Test `ignored`: `ghi_kich_ban_vao_du_an_that_roi_python_doc_duoc` cần dự án
 
 ## Việc tiếp theo — 3 bước cụ thể
 
-1. **Upload giọng clone trong `VoiceStudio`** — `api.cloneVoice()` đã có sẵn, chỉ cần
-   nút chọn/kéo-thả file → gọi → phát `preview.wav`. Đây là mục nghiệm thu Phase 2.
-2. **Sửa `clone_voice` blocking** — đổi `Command::output()` sang spawn + event
-   (giống `run_step`), nếu không UI sẽ đứng khi clone giọng dài.
-3. **Giải phóng ổ C:** — còn ~2,0 GB; cần thêm trước lần build release kế tiếp.
+1. **Nghiệm thu Phase 2 (người dùng):** mở app → Voice Studio → clone thử 1 giọng
+   (file mẫu 20–60 giây) → nghe thử → chạy pipeline 1 video ngắn với giọng clone đó.
+2. **Phase 3A (theo `STUDIO_APP_PLAN.md` v2):** dựng `vidskill-server/` (FastAPI + SQLite)
+   — chờ chốt VPS.
+3. Ổ C: còn **22 GB** trống (đo 2026-12-01) — không cần dọn gấp nữa.
 
 ---
 
@@ -50,7 +51,13 @@ Test `ignored`: `ghi_kich_ban_vao_du_an_that_roi_python_doc_duoc` cần dự án
   → Phase 3 là phần thay thế cơ chế này bằng LLM thật.
 - **Media URL** phải là `http://vidskill.localhost/<path>`, không phải `vidskill://media/...`.
 - **Build release** phải bằng `npx tauri build`, không dùng `cargo build --release`.
-- `studio-app/` **chưa commit** vào git.
+- `studio-app/` **đã nằm trong git** và sạch (kiểm chứng 2026-12-01); riêng thay đổi
+  Phase 2 (lib.rs, api.ts, VoiceStudio.tsx, build_voiceover.py) chưa commit.
+- **Giọng clone** lưu ở `~/.vieneu/user_voices_v3_turbo.json` (kho của VieNeu, do
+  `clone_voice.py` quản) — không dùng `custom_voices/voices.json` như bản nháp cũ.
+  `build_voiceover.py` đã nạp kho này trước khi synth nên `script.json` ghi tên giọng
+  clone là chạy được. `clone_voice` (Rust) nay chạy nền: trả `run_id` ngay, kết quả
+  về qua event `clone:done`/`clone:error`, log qua `clone:line`.
 
 ---
 

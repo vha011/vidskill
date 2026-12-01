@@ -29,7 +29,7 @@
 - Build release **phải** dùng `npm run tauri build` / `npx tauri build`. `cargo build --release` nhúng `devUrl` → app cố nối `localhost:1420` → trang lỗi.
 - Thiếu Windows SDK debug libs → `LNK1181: dbghelp.lib` → cài `Microsoft.VisualStudio.Component.Windows11SDK.26100`.
 
-### Phase 2 — Python Bridge & Voice Cloning 🟡 GẦN XONG (backend xong, UI thiếu)
+### Phase 2 — Python Bridge & Voice Cloning 🟢 CODE XONG 2026-12-01 (chờ nghiệm thu GUI)
 
 | Hạng mục | Trạng thái | Ghi chú |
 |---|---|---|
@@ -41,12 +41,12 @@
 | Sinh `script.json` + `storyboard.json` từ chủ đề | ✅ | `story.rs`, **khuôn tất định — chưa gọi LLM** |
 | `clone_voice` command (Rust) | ✅ | gọi `voice_clone.py` qua python venv |
 | `api.cloneVoice()` (frontend) | ✅ | đã khai báo trong `api.ts` |
-| **UI upload giọng + nghe thử** | ❌ | **chưa có component nào gọi `cloneVoice`** |
+| UI upload giọng + nghe thử | ✅ | `VoiceStudio`: chọn file (lệnh Rust `pick_audio_files`) / kéo thả → `cloneVoice add` → `say` phát `preview.wav`; nút lọc **Clone (n)**; xoá giọng clone |
 | **`bridge/server.py` (FastAPI/uvicorn tự bật/tắt)** | ❌ | chưa tạo; hiện chạy trực tiếp bằng `std::process::Command` |
-| **`custom_voices/voices.json` + build_voiceover tự nhận giọng** | ❌ | chưa có |
+| build_voiceover tự nhận giọng clone | ✅ | thiết kế `voices.json` đã bỏ: `clone_voice.py` lưu vào kho VieNeu `~/.vieneu/user_voices_v3_turbo.json`; `build_voiceover.py` nay nạp kho đó (`_load_user_voices`) trước khi synth |
 
 **Test:** `48 passed, 0 failed` (media 6 · pipeline 23 · story 19 + 1 ignored cần dự án thật).
-Frontend: `tsc -b` sạch, `vite build` OK (189 kB js / 15 kB css).
+Frontend: `tsc -b` sạch, `vite build` OK (210 kB js / 15 kB css) — chạy lại 2026-12-01.
 
 ### Công cụ kiểm thử đã có
 - `studio-app/tools/ws.py` — WebSocket client tối giản, không cần lib ngoài.
@@ -57,21 +57,22 @@ Frontend: `tsc -b` sạch, `vite build` OK (189 kB js / 15 kB css).
 
 ## 2. ĐANG LÀM / VIỆC TRƯỚC MẮT
 
-- [ ] **Dọn ổ C:** — đã xoá 2 snapshot build `cargo target` trong
+- [x] **Dọn ổ C:** — đã xoá 2 snapshot build `cargo target` trong
       `~/.workbuddy-ai/workspace/sessions/95833538-…/modify_backup_v2/commits/{3,4}`
       (10,2 GB: 6.343 file `.o`, `.pdb`, `.rmeta` — artifact sinh tự động, không phải source).
-      → Hiện chỉ còn ~2,0 GB trống; **cần giải phóng thêm** trước khi build release.
-- [ ] **Đưa `studio-app/` vào git** — thư mục app chưa được commit (repo chỉ có các thay đổi cũ của `skills-v2/`).
+      → Đo lại 2026-12-01: ổ C còn **22 GB** trống — không còn gấp.
+- [x] **Đưa `studio-app/` vào git** — kiểm chứng 2026-12-01: đã tracked và sạch (ghi chú cũ đã lỗi thời).
 
 ---
 
 ## 3. VIỆC TIẾP THEO (theo thứ tự ưu tiên)
 
 ### Phase 2 — đóng nốt
-- [ ] `VoiceStudio`: nút chọn/kéo-thả file `.wav/.mp3` → gọi `api.cloneVoice({action:"create"})` → hiện `preview.wav` nghe được ngay.
-- [ ] Lọc mục **"Giọng đã Clone"** trong danh sách giọng.
-- [ ] `clone_voice` đang **blocking** (`Command::output()` trong async fn) → chuyển sang spawn + event giống `run_step` để UI không đứng.
-- [ ] Thêm `custom_voices/voices.json` + cho `build_voiceover.py` tự nhận giọng clone.
+- [x] `VoiceStudio`: nút chọn file (Rust `pick_audio_files` qua plugin dialog) + kéo thả `.wav/.mp3` → `api.cloneVoice({action:"add"})` → nghe thử bằng `say` ra `preview.wav` (2026-12-01).
+- [x] Lọc mục **"Giọng đã Clone"**: nút **Clone (n)** trong `VoiceStudio` + giọng clone hiện cùng danh sách (nhãn Clone).
+- [x] `clone_voice` **blocking** → đã chuyển spawn + event giống `run_step`: trả `run_id`, event `clone:line` / `clone:done` / `clone:error`; `api.cloneVoice` giữ giao diện Promise cho UI.
+- [x] `build_voiceover.py` tự nhận giọng clone qua kho VieNeu user voices (thay cho `custom_voices/voices.json`).
+- [ ] **Nghiệm thu GUI:** người dùng mở app, clone thử 1 giọng thật và chạy pipeline 1 video ngắn bằng giọng clone.
 
 ### Phase 3 — Cầu nối Antigravity ⛔ CHƯA BẮT ĐẦU
 Hiện `send()` trong `App.tsx` **không gọi LLM**; nó `parseCommand` → `makeSlug` → `scaffoldProject` → chạy pipeline bằng `story.rs` (khuôn tất định). Đây là phần lớn nhất còn lại.
@@ -100,8 +101,8 @@ Hiện `send()` trong `App.tsx` **không gọi LLM**; nó `parseCommand` → `ma
 
 | Vấn đề | Mức | Ghi chú |
 |---|---|---|
-| Dung lượng ổ C: còn ~2 GB | 🔴 Cao | `cargo build` release cần vài GB; thiếu chỗ → `LNK1108` |
-| `clone_voice` blocking async runtime | 🟡 TB | UI đứng khi clone giọng dài |
+| Dung lượng ổ C | 🟢 Đã xử lý | đo 2026-12-01 còn 22 GB trống |
+| `clone_voice` blocking async runtime | 🟢 Đã sửa | spawn + event từ 2026-12-01 |
 | Snapshot backup sinh tự động trong `~/.workbuddy-ai/workspace/sessions/` | 🟡 TB | Không loại trừ `src-tauri/target` → mỗi lần sửa file lại backup cả GB |
-| `studio-app/` chưa commit | 🟡 TB | Rủi ro mất việc |
+| `studio-app/` chưa commit | 🟢 Đã xử lý | đã tracked trong git; thay đổi Phase 2 chưa commit |
 | `catalog.ts` chép tay từ HTML | 🟢 Thấp | Sửa preset/giọng phải sửa 2 nơi |

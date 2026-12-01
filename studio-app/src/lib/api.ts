@@ -4,6 +4,7 @@
  * dữ liệu giả lập để UI vẫn render được — thuận tiện khi phát triển giao diện.
  */
 import { invoke as tauriInvoke } from "@tauri-apps/api/core";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
 export type VideoItem = {
   slug: string;
@@ -100,6 +101,10 @@ export type CloneVoiceArgs = {
 };
 
 export type CloneResult = { ok: boolean; raw: string; log: string[] };
+
+export type CloneLineEvent = { run_id: string; stream: string; text: string };
+
+export type CloneDoneEvent = { run_id: string; result: CloneResult };
 
 /** Một câu trong `script.json` (khớp `build_voiceover.py`). */
 export type ScriptSentence = { text: string; pause: "sentence" | "scene" | "question" };
@@ -257,7 +262,9 @@ function demo<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
         topic: "",
       } as unknown as T);
     case "clone_voice":
-      return Promise.resolve({ ok: true, raw: "{\"ok\":true,\"voices\":[]}", log: [] } as unknown as T);
+      return Promise.resolve("demo-run" as unknown as T);
+    case "pick_audio_files":
+      return Promise.resolve([] as unknown as T);
     case "draft_script": {
       const topic = String(args?.topic ?? "chủ đề mẫu");
       const sentences: ScriptSentence[] = [
@@ -344,7 +351,47 @@ export const api = {
       scriptJson: scriptJson ?? null,
     }),
   readTiming: (slug: string) => call<Timing | null>("read_timing", { slug }),
-  cloneVoice: (args: CloneVoiceArgs) => call<CloneResult>("clone_voice", args),
+  /**
+   * Nhân bản giọng chạy nền phía Rust: lệnh `clone_voice` trả ngay `run_id`,
+   * kết quả về qua event `clone:done` / `clone:error`, log qua `clone:line`.
+   * Hàm này giữ nguyên giao diện Promise<CloneResult> cho UI.
+   */
+  cloneVoice: async (
+    args: CloneVoiceArgs,
+    onLine?: (stream: string, text: string) => void,
+  ): Promise<CloneResult> => {
+    if (!isTauri()) {
+      return { ok: true, raw: "{\"ok\":true,\"voices\":[]}", log: [] };
+    }
+    let runId: string | null = null;
+    const result = new Promise<CloneResult>((resolve, reject) => {
+      const unlisteners: UnlistenFn[] = [];
+      const cleanup = () => unlisteners.forEach((u) => u());
+      const subs = [
+        listen<CloneDoneEvent>("clone:done", (ev) => {
+          if (ev.payload.run_id !== runId) return;
+          cleanup();
+          resolve(ev.payload.result);
+        }),
+        listen<[string, string]>("clone:error", (ev) => {
+          if (ev.payload[0] !== runId) return;
+          cleanup();
+          reject(new Error(ev.payload[1]));
+        }),
+        listen<CloneLineEvent>("clone:line", (ev) => {
+          if (ev.payload.run_id !== runId || !onLine) return;
+          onLine(ev.payload.stream, ev.payload.text);
+        }),
+      ];
+      Promise.all(subs)
+        .then((u) => unlisteners.push(...u))
+        .catch(reject);
+    });
+    runId = await call<string>("clone_voice", { ...args });
+    return result;
+  },
+  /** Mở hộp chọn file audio mẫu (plugin dialog phía Rust). */
+  pickAudioFiles: () => call<string[]>("pick_audio_files"),
 
   // ---------- Phase 2: soạn kịch bản ----------
   draftScript: (
