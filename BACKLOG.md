@@ -74,7 +74,17 @@ Frontend: `tsc -b` sạch, `vite build` OK (210 kB js / 15 kB css) — chạy l�
 - [x] `build_voiceover.py` tự nhận giọng clone qua kho VieNeu user voices (thay cho `custom_voices/voices.json`).
 - [ ] **Nghiệm thu GUI:** người dùng mở app, clone thử 1 giọng thật và chạy pipeline 1 video ngắn bằng giọng clone.
 
-### Phase 3 — Cầu nối Antigravity ⛔ CHƯA BẮT ĐẦU
+### Phase 3 — Thin Server + Antigravity 🟡 3A XONG KHUNG 2026-12-01
+
+**3A — `vidskill-server/` (repo riêng tại `D:\Downloads\git\vidskill-server`):** FastAPI + SQLite;
+activate bằng activation key ký Ed25519 + HWID → JWT + session key bọc AES-256-GCM;
+`/showreels` + admin CRUD (bump version); `/skill` watermark theo license + mã hoá session key +
+quota ngày; `/compile` storyboard → bundle zip (engine `cards.py` khi có kit, `fallback` khi chưa);
+`/runtime/manifest`; Docker + Caddy sẵn. **pytest 8 passed** + smoke uvicorn thật OK.
+Việc còn: `git init` repo server (allowlist chưa có `git init`), chốt VPS + deploy, đồng bộ
+bản slim herk-edit-kit (~7,5 GB bản gốc) vào `app/compiler/kit/`, viết skill tối giản thật cho
+từng preset (đang là file mẫu), sinh presigned URL R2 cho manifest. **3B chưa bắt đầu.**
+(Đặc tả cũ của Phase 3 bên dưới đã được plan v2 thay thế — giữ để đối chiếu.)
 Hiện `send()` trong `App.tsx` **không gọi LLM**; nó `parseCommand` → `makeSlug` → `scaffoldProject` → chạy pipeline bằng `story.rs` (khuôn tất định). Đây là phần lớn nhất còn lại.
 
 - [ ] `bridge/antigravity_client.py` + **Antigravity Python SDK** (`google-antigravity`), workspace trỏ `<ROOT>/vidskill`.
