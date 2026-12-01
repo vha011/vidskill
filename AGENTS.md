@@ -27,7 +27,7 @@ Khi người dùng yêu cầu làm video (hoặc mở repo và nói "bắt đầ
 > **1. Cách làm hình** (mặc định A)
 > - **A — Đồ họa động + ảnh/bản đồ thật:** dựng từ template; em tự tìm ảnh tư liệu tự do (Wikimedia, NASA), vẽ bản đồ từ ranh giới thật, trộn nhạc theo hồi (mở – cao trào – kết), ra video luôn kèm danh sách asset (`ASSETS.md`) để anh thay ảnh nào muốn.
 > - **B — Đồ họa + cảnh phim AI:** như A, thêm khoảng cứ 25–30 giây một clip 5–8 giây do Muse tạo qua pool `muse2api` (có SFX, không nhạc, không giọng). Em tự viết file prompt, tự gọi `muse.py batch` đẩy qua pool `muse2api` (tự bật server cục bộ nếu chưa chạy, tự điều phối giữa các tài khoản), nhận clip về lưu dạng `01_<noi_dung>.mp4` rồi tự `broll.py ingest` và render bản cuối. Chỉ dùng cho preset ngang 16:9.
-> - **C — Dựng video người nói anh tự quay:** anh đưa file video; em chép lời tiếng Việt trên máy, bỏ khoảng lặng, cắt câu vấp, thêm phụ đề, card chữ/số, cảnh chèn Muse, nhạc, SFX theo skill của herk-edit-kit (`skills-v2/talking-head-edit`). Dọc 9:16, ngang 16:9 hoặc cả hai (ghi "cả hai" để ra 2 file từ một lần dựng), quay ngang hay quay dọc đều được.
+> - **C — Dựng video người nói anh tự quay:** anh đưa file video; em chép lời tiếng Việt trên máy, bỏ khoảng lặng, cắt câu vấp, thêm phụ đề, card chữ/số, cảnh chèn Muse, nhạc, SFX theo skill của herk-edit-kit (`skills-v2/talking-head-edit`). Dọc 9:16, ngang 16:9 hoặc cả hai (ghi "cả hai" để ra 2 file từ một lần dựng), quay ngang hay quay dọc đều được. Muốn đúng phong cách reel của herk thì ghi "kiểu herk" (skill `short-form-edit`; video dài 16:9: `long-form-edit`).
 >
 > **2. Preset** (xem danh sách ở mục 2; gợi ý theo chủ đề: giải thích chung / lịch sử / sự kiện, muốn đẹp nhất → `explained-vox-cards` (card thiết kế sẵn của herk-edit-kit); lịch sử dài → `explained-history-chronicle`, hồ sơ tư liệu → `explained-history-dossier`, kinh tế vĩ mô → `explained-fdi-timeline`, tài chính doanh nghiệp → `explained-data-finance`, bản đồ/địa chính trị → `explained-geo-map`, điều tra → `explained-investigative`, kinh doanh → `explained-gym-business`, bán đất / review bất động sản → `bds-review-sales` (chỉ cần điền bảng `INPUT.md`), quảng bá thành phố / điểm đến / thương hiệu kiểu "MORE …" → `promo-city-montage`)
 >
@@ -37,7 +37,7 @@ Khi người dùng yêu cầu làm video (hoặc mở repo và nói "bắt đầ
 >
 > **5. Thời lượng và nguồn kịch bản** (anh dán kịch bản, hoặc em tự viết từ nguồn anh đưa)
 
-Sau khi có câu trả lời: nhắc lại một dòng tóm tắt lựa chọn, rồi làm đủ các bước ở mục 3. Chọn **C** thì làm theo `skills-v2/talking-head-edit/SKILL.md` (bỏ qua mục giọng đọc và màu). Chọn **B** thì thêm bước clip AI (`skills-v2/_shared/BROLL-VIDEO.md`) và giao bảng slot kèm file prompt trong `<ROOT>/output/`. Chỉ hỏi lại khi thiếu thông tin không có mặc định (chủ đề, kịch bản).
+Sau khi có câu trả lời: nhắc lại một dòng tóm tắt lựa chọn, rồi làm đủ các bước ở mục 3. Chọn **C** thì làm theo `skills-v2/talking-head-edit/SKILL.md` (hoặc `skills-v2/short-form-edit/SKILL.md` khi người dùng ghi "kiểu herk", `skills-v2/long-form-edit/SKILL.md` cho video dài kiểu herk) (bỏ qua mục giọng đọc và màu). Chọn **B** thì thêm bước clip AI (`skills-v2/_shared/BROLL-VIDEO.md`) và giao bảng slot kèm file prompt trong `<ROOT>/output/`. Chỉ hỏi lại khi thiếu thông tin không có mặc định (chủ đề, kịch bản).
 
 ### Mẫu câu lệnh siêu ngắn (người dùng chỉ cần gõ 1 dòng)
 
@@ -67,6 +67,8 @@ Thư mục làm việc chính của người dùng là `vidskill`. Hai hệ sinh
 │   │   ├── explained-history-chronicle\ (Ngang 16:9 · Lịch sử dài, nền giấy sáng, bản đồ + Polaroid)
 │   │   ├── explained-vox-cards\        (Ngang 16:9 · Ghép card Vox của herk-edit-kit, khuyên dùng)
 │   │   ├── talking-head-edit\          (Dọc/ngang · Dựng video người nói quay thật bằng skill của herk)
+│   │   ├── short-form-edit\            (Dọc 9:16 + ngang · Reel người nói kiểu herk, chép từ short-form-edit của herk)
+│   │   ├── long-form-edit\             (Ngang 16:9 · Video người nói dài kiểu herk, chép từ edit-video của herk)
 │   │   ├── animated-story-ai\         (Ngang 16:9 · Hoạt hình 3D nhân vật AI, truyện dài: sổ nhân vật, kịch bản, shot list)
 │   │   ├── promo-city-montage\        (Ngang 16:9 · Montage quảng bá thành phố/điểm đến kiểu "MORE …", 1 lệnh run_promo.py)
 │   │   ├── explained-data-finance\     (Dọc 9:16 · Báo cáo tài chính / cổ phiếu PNJ)
@@ -109,6 +111,8 @@ Agent tra cứu bảng ánh xạ sau để chọn đúng template gốc trong `s
 | **Cartoon Story** / Hoạt hình kể chuyện 2D Cutout | `explained-cartoon-story` | **16:9** (1920×1080) | `How a Chinese Spy Got Inside Nvidia`, `Why Companies Are Hiring Humans Again` | Nhân vật đầu tròn 2.5D Modular SVG + bối cảnh 2.5D tách lớp + Black Punchline Card + Cameo đa giọng VieNeu-TTS. Bản mở để tùy biến tự do SVG/GSAP |
 | **Cartoon Story (Hydrogen)** / Hoạt hình 2D cho model nhẹ | `explained-cartoon-story-hyd` | **16:9** (1920×1080) | Như trên | Bản **Data-Driven tối ưu cho model Hydrogen**: AI chỉ viết `storyboard.json` (7 bối cảnh, 7 kiểu tóc, 5 trang phục, Robot AI, cameo đa giọng), chạy `engine/build_cartoon.py` tự biên dịch ra `index.html` 0 lỗi lint |
 | **Talking Head** / Video người nói quay thật | `talking-head-edit` | **9:16**, **16:9** hoặc cả hai | `herk-edit-kit/examples/showcase/ai-edits-everything-*.mp4` | Dùng skill `short-form-edit` / `edit-video` của herk; chép lời bằng `transcribe_vi.py` (không ElevenLabs); không cần giọng VieNeu; cần FFmpeg 7+ |
+| **Short-form kiểu herk** / Reel người nói | `short-form-edit` | **9:16** (+ 16:9) | `herk-edit-kit/examples/showcase/ai-edits-everything-*.mp4` | Chép từ `short-form-edit` của herk: cắt cứng 1–2 s, B-roll trên – người nói dưới, phụ đề 1–3 từ in hoa, punch-in; AI chỉ viết `shots.json`, `plan_tool.py` + `build_reel.py` dựng (chạy được với Hydrogen) |
+| **Long-form kiểu herk** / Video người nói dài | `long-form-edit` | **16:9** | — | Chép từ `edit-video` của herk; dùng chung công cụ với `short-form-edit` (`--profile long`) |
 | **Data Finance** / PNJ Tài chính | `explained-data-finance` | **9:16** (1080×1920) | `video-reference/pnj-tai-chinh.mp4` | Nền tối `#080F0D`, Lime `#ADF400`, Vàng `#FEC73C`, Đỏ `#E70A23`, Biểu đồ đường/cột, Thẻ báo khoanh đỏ, Con dấu |
 | **Geo Map** / Singapore / Bản đồ | `explained-geo-map` | **9:16** (1080×1920) | `video-reference/singapore.mp4` | Bản đồ phẳng màu + ảnh vệ tinh, Vàng nhấn `#FFD708` (vòng tròn, năm, nhãn, đường tàu), Nhãn pop-up, Phụ đề từ khóa vàng |
 | **Gym Business** / Điểm hòa vốn | `explained-gym-business` | **9:16** (1080×1920) | `video-reference/gym center.mp4` | Nền ảnh vệ tinh tối (`#0E1114`), Lime `#CBF73E`, Đỏ `#C5202B`, Bảng giá viền trắng, Thẻ báo highlight lime, Biểu đồ cột, Chú giải bản đồ |
