@@ -33,7 +33,7 @@ Khi người dùng yêu cầu làm video (hoặc mở repo và nói "bắt đầ
 >
 > **3. Màu** (chỉ preset có `themes/`; hiện là `explained-history-chronicle` mặc định `paper`, và `explained-history-dossier` với 6 bảng màu `olive-archive`, `slate-intel`, `charcoal-bureau`, `sepia-ledger`, `navy-maritime`, `obsidian-red` — mặc định xoay vòng tự động qua `build_dossier.py plan`): `paper` giấy xám như video mẫu · `sepia-archive` ố vàng hoài cổ · `ocean-chart` xanh lạnh hải đồ · `slate-grid` nền tối lưới kỹ thuật + cam tín hiệu · `sage-graph` xanh rêu kẻ ô ly + đỏ đất nung. Preset khác dùng màu cố định của preset.
 >
-> **4. Giọng đọc** (mặc định giọng trong `voice_choice.txt`, chưa có thì chạy `preview_voices.bat` để nghe thử)
+> **4. Giọng đọc** (mặc định giọng trong `voice_choice.txt`, chưa có hoặc muốn đổi thì mở `nghe_thu_giong.html` để nghe thử 25 giọng và chọn tên giọng)
 >
 > **5. Thời lượng và nguồn kịch bản** (anh dán kịch bản, hoặc em tự viết từ nguồn anh đưa)
 
