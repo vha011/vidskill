@@ -21,10 +21,11 @@
       --danger: #ef4444;
     }
     * { box-sizing: border-box; }
+    button, input, select, textarea { font-family: inherit; }
     body {
       margin: 0;
       padding: 28px 20px 72px;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-family: "Segoe UI", Roboto, system-ui, -apple-system, sans-serif;
       background:
         radial-gradient(1000px 460px at 15% -10%, rgba(203, 247, 62, 0.05), transparent 60%),
         radial-gradient(800px 420px at 85% -5%, rgba(56, 189, 248, 0.05), transparent 55%),
@@ -184,6 +185,48 @@
       border-radius: 8px;
       padding: 7px 10px;
     }
+    .speed-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: #0e1218;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+    }
+    .speed-row input[type="range"] {
+      flex: 1;
+      min-width: 110px;
+      accent-color: var(--accent);
+      padding: 0;
+      border: 0;
+      background: transparent;
+    }
+    .speed-val {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--accent);
+      min-width: 44px;
+      text-align: center;
+    }
+    .speed-chips { display: flex; gap: 4px; flex-wrap: wrap; }
+    .speed-chip {
+      background: #1b222e;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .speed-chip:hover, .speed-chip.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(203, 247, 62, 0.1);
+    }
     .field { display: flex; flex-direction: column; gap: 4px; }
     .field label { font-size: 11.5px; color: var(--muted); font-weight: 600; }
     .field input, .field select, .field textarea {
@@ -220,9 +263,11 @@
       color: #0c0f14;
       border: 0;
       border-radius: 999px;
-      padding: 9px 18px;
+      padding: 10px 20px;
+      font-family: "Segoe UI", Roboto, system-ui, -apple-system, sans-serif;
       font-size: 13.5px;
-      font-weight: 800;
+      font-weight: 700;
+      letter-spacing: 0.01em;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -427,7 +472,10 @@
     <section class="upload-panel" aria-label="Upload giọng riêng của bạn">
       <div class="upload-head">
         <h2 class="upload-title">🎙️ Upload Giọng Riêng Của Bạn</h2>
-        <span class="format-pill">Tự động convert → WAV · 48 kHz · Mono · 16-bit PCM</span>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="format-pill" id="server-pill" style="background:rgba(245,158,11,0.14);border-color:rgba(245,158,11,0.4);color:#fcd34d;">⚪ Đang kiểm tra server AI...</span>
+          <span class="format-pill">Tự động convert → WAV · 48 kHz · Mono · 16-bit PCM</span>
+        </div>
       </div>
 
       <div class="upload-grid">
@@ -488,6 +536,21 @@
             </div>
           </div>
           <div class="lang-hint hidden" id="lang-hint"></div>
+          <div class="field">
+            <label for="custom-speed">Tốc độ đọc khi gen giọng mới</label>
+            <div class="speed-row">
+              <input id="custom-speed" type="range" min="0.8" max="1.5" step="0.05" value="1.0" />
+              <span class="speed-val" id="speed-val">1.00x</span>
+              <div class="speed-chips" id="speed-chips">
+                <button type="button" class="speed-chip" data-spd="0.9">0.9x</button>
+                <button type="button" class="speed-chip active" data-spd="1.0">1.0x</button>
+                <button type="button" class="speed-chip" data-spd="1.1">1.1x</button>
+                <button type="button" class="speed-chip" data-spd="1.15">1.15x</button>
+                <button type="button" class="speed-chip" data-spd="1.25">1.25x</button>
+                <button type="button" class="speed-chip" data-spd="1.4">1.4x</button>
+              </div>
+            </div>
+          </div>
           <div class="field">
             <label for="custom-text">Câu đọc mẫu để gen giọng mới</label>
             <textarea id="custom-text">Xin chào, đây là giọng đọc thử nghiệm dùng cho video giải thích của bạn. Hôm nay chúng ta sẽ cùng khám phá câu chuyện đằng sau những con số thú vị này.</textarea>
@@ -552,8 +615,64 @@
   <script>
     const TARGET_SAMPLE_RATE = 48000;
     const LOCAL_BRIDGE_BASE = "http://127.0.0.1:8765";
+    const LOCAL_HEALTH_URL = LOCAL_BRIDGE_BASE + "/api/health";
     const LOCAL_BRIDGE_URL = LOCAL_BRIDGE_BASE + "/api/clone-voice";
     const LOCAL_DELETE_URL = LOCAL_BRIDGE_BASE + "/api/delete-voice";
+    const LOCAL_RENAME_URL = LOCAL_BRIDGE_BASE + "/api/rename-voice";
+    const LOCAL_PROTOCOL_URL = "vidskill-voice://start";
+    let serverOnline = false;
+
+    function updateServerPill(online) {
+      serverOnline = online;
+      const pill = document.getElementById("server-pill");
+      if (!pill) return;
+      if (online) {
+        pill.textContent = "🟢 Server AI sẵn sàng · lưu vào voice_samples/";
+        pill.style.background = "rgba(16,185,129,0.16)";
+        pill.style.borderColor = "rgba(16,185,129,0.45)";
+        pill.style.color = "#6ee7b7";
+      } else {
+        pill.textContent = "🟡 Server AI chưa bật · tự mở khi bấm Gen";
+        pill.style.background = "rgba(245,158,11,0.14)";
+        pill.style.borderColor = "rgba(245,158,11,0.4)";
+        pill.style.color = "#fcd34d";
+      }
+    }
+
+    async function checkServerHealth(timeoutMs = 1200) {
+      try {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), timeoutMs);
+        const r = await fetch(LOCAL_HEALTH_URL, { method: "GET", signal: ctrl.signal, cache: "no-store" });
+        clearTimeout(tid);
+        const ok = r.ok;
+        updateServerPill(ok);
+        return ok;
+      } catch {
+        updateServerPill(false);
+        return false;
+      }
+    }
+
+    function triggerProtocolSync() {
+      // Phải gọi ĐỒNG BỘ ngay trong sự kiện click (trước mọi await) để trình duyệt không chặn custom protocol
+      const a = document.createElement("a");
+      a.href = LOCAL_PROTOCOL_URL;
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    async function waitForServerReady() {
+      if (await checkServerHealth(1000)) return true;
+      document.getElementById("waiting-title").textContent = "Đang chờ server AI cục bộ khởi động (bấm Mở nếu trình duyệt hỏi)...";
+      for (let i = 0; i < 24; i++) {
+        await new Promise(r => setTimeout(r, 500));
+        if (await checkServerHealth(800)) return true;
+      }
+      return false;
+    }
     const IDB_NAME = "vidskill_custom_voices_db";
     const IDB_STORE = "voices";
     const HIDDEN_DISK_KEY = "vidskill_hidden_disk_voices_v1";
@@ -921,15 +1040,36 @@
     refLangEl.addEventListener("change", () => updateLangUI(false));
     outLangEl.addEventListener("change", () => updateLangUI(true));
 
+    // --- Speed Slider & Quick Chips ---
+    const speedInputEl = document.getElementById("custom-speed");
+    const speedValEl = document.getElementById("speed-val");
+    function setSpeedUI(val) {
+      const n = Math.max(0.8, Math.min(1.5, Number(val) || 1.0));
+      speedInputEl.value = n.toFixed(2);
+      speedValEl.textContent = n.toFixed(2) + "x";
+      document.querySelectorAll(".speed-chip").forEach(ch => {
+        ch.classList.toggle("active", Math.abs(Number(ch.dataset.spd) - n) < 0.01);
+      });
+    }
+    speedInputEl.addEventListener("input", () => setSpeedUI(speedInputEl.value));
+    document.querySelectorAll(".speed-chip").forEach(ch => {
+      ch.addEventListener("click", () => setSpeedUI(ch.dataset.spd));
+    });
+
     // --- Main Convert & Generate Handler ---
     btnGenerate.addEventListener("click", async () => {
       if (!pendingFiles.length) return;
+      // Gọi protocol ĐỒNG BỘ ngay khi click nếu server chưa bật (nếu đã bật thì bỏ qua không gọi Python lại)
+      if (!serverOnline) {
+        triggerProtocolSync();
+      }
       const voiceName = document.getElementById("custom-name").value.trim() || "Giọng Riêng";
       const gender = document.getElementById("custom-gender").value;
       const region = document.getElementById("custom-region").value;
       const style = document.getElementById("custom-style").value;
       const refLang = refLangEl.value;
       const outLang = outLangEl.value;
+      const speed = Number(speedInputEl.value) || 1.0;
       const sampleText = customTextEl.value.trim();
       const trimNorm = document.getElementById("opt-trim").checked;
       const cap60 = document.getElementById("opt-cap60").checked;
@@ -951,9 +1091,11 @@
         const converted = await convertFilesToStandardWav(pendingFiles, trimNorm, cap60);
 
         setStepState("step-2", "done", `2. Chuẩn WAV 48kHz Mono (${converted.duration.toFixed(1)}s)`);
-        setStepState("step-3", "running", "3. Đang chờ gen giọng đọc mẫu mới...");
-        document.getElementById("waiting-title").textContent = "Đang chờ hệ thống gen giọng đọc mới (có thể mất 15–45 giây)...";
-        document.getElementById("progress-fill").style.width = "76%";
+        setStepState("step-3", "running", "3. Kiểm tra & kết nối server AI cục bộ...");
+        document.getElementById("progress-fill").style.width = "70%";
+
+        // Kiểm tra server đã sẵn sàng chưa (nếu chưa bật đã được triggerProtocolSync ở đầu sự kiện click)
+        const serverReady = await waitForServerReady();
 
         // Try local AI voice clone bridge if running; otherwise gracefully fall back to browser-converted WAV
         let finalSrc = null;
@@ -961,38 +1103,43 @@
         let generatedByServer = false;
         let finalDuration = converted.duration;
 
-        try {
-          const fd = new FormData();
-          fd.append("name", voiceName);
-          fd.append("gender", gender);
-          fd.append("region", region);
-          fd.append("style", style);
-          fd.append("ref_lang", refLang);
-          fd.append("out_lang", outLang);
-          fd.append("text", sampleText);
-          fd.append("audio", converted.blob, fileName);
+        if (serverReady) {
+          setStepState("step-3", "running", "3. Đang gen giọng đọc AI mới...");
+          document.getElementById("waiting-title").textContent = "Server AI đã sẵn sàng — đang gen giọng đọc mới (15–45 giây)...";
+          document.getElementById("progress-fill").style.width = "82%";
+          try {
+            const fd = new FormData();
+            fd.append("name", voiceName);
+            fd.append("gender", gender);
+            fd.append("region", region);
+            fd.append("style", style);
+            fd.append("ref_lang", refLang);
+            fd.append("out_lang", outLang);
+            fd.append("speed", speed.toFixed(2));
+            fd.append("text", sampleText);
+            fd.append("audio", converted.blob, fileName);
 
-          const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), 180000);
-          const resp = await fetch(LOCAL_BRIDGE_URL, {
-            method: "POST",
-            body: fd,
-            signal: controller.signal
-          });
-          clearTimeout(timeoutId);
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 180000);
+            const resp = await fetch(LOCAL_BRIDGE_URL, {
+              method: "POST",
+              body: fd,
+              signal: controller.signal
+            });
+            clearTimeout(timeoutId);
 
-          if (resp.ok) {
-            const data = await resp.json();
-            if (data.ok && data.sample_url) {
-              generatedByServer = true;
-              finalSrc = data.sample_url + "?t=" + Date.now();
-              finalBlobUrl = finalSrc;
-              if (data.duration) finalDuration = data.duration;
+            if (resp.ok) {
+              const data = await resp.json();
+              if (data.ok && data.sample_url) {
+                generatedByServer = true;
+                finalSrc = data.sample_url + "?t=" + Date.now();
+                finalBlobUrl = finalSrc;
+                if (data.duration) finalDuration = data.duration;
+              }
             }
-          }
-        } catch {
-          // Bridge chưa chạy -> dùng bản WAV đã convert chuẩn 48kHz Mono 16-bit ngay trên trình duyệt
-          await new Promise(r => setTimeout(r, 900));
+          } catch {}
+        } else {
+          await new Promise(r => setTimeout(r, 400));
         }
 
         document.getElementById("progress-fill").style.width = "100%";
@@ -1007,6 +1154,7 @@
           style,
           refLang,
           outLang,
+          speed: Number(speed.toFixed(2)),
           langLabel: `Mẫu: ${LANG_NAMES[refLang] || refLang} → Đọc: ${LANG_NAMES[outLang] || outLang}`,
           duration: Number(finalDuration.toFixed(1)),
           format: "WAV · 48kHz · Mono · 16-bit",
@@ -1099,6 +1247,8 @@
 
       for (const v of filteredCustom) {
         const audioSrc = v.blobUrl || v.src;
+        const spd = Number(v.speed) || 1.0;
+        const speedBadge = Math.abs(spd - 1.0) > 0.01 ? `<span class="badge star">⚡ ${spd.toFixed(2)}x</span>` : "";
         const card = document.createElement("div");
         card.className = "card custom-card";
         card.innerHTML = `
@@ -1107,22 +1257,79 @@
             <div class="badges">
               <span class="badge custom">${v.mode}</span>
               ${v.langLabel ? `<span class="badge star">${v.langLabel}</span>` : ''}
+              ${speedBadge}
               <span class="badge">${v.gender} · Miền ${v.region}</span>
             </div>
           </div>
           <div class="meta">${v.style} · ${v.format} (${v.duration}s)</div>
-          <audio controls preload="metadata" src="${audioSrc}"></audio>
+          <audio controls preload="metadata" src="${audioSrc}" data-rate="${v.savedOnDisk ? 1.0 : spd}"></audio>
           <div class="actions">
             <span>voice_samples/${v.file}</span>
             <div class="action-btns">
               <a class="copy-btn" href="${audioSrc}" download="${v.file}">⬇ Tải WAV</a>
+              <button class="copy-btn" data-rename="${v.id}">✏️ Đổi tên</button>
               <button class="copy-btn" data-id="${v.id}">Copy tên</button>
               <button class="copy-btn danger" data-del="${v.id}">✕</button>
             </div>
           </div>
         `;
         customGrid.appendChild(card);
+        const audioEl = card.querySelector("audio");
+        if (audioEl && !v.savedOnDisk && Math.abs(spd - 1.0) > 0.01) {
+          audioEl.preservesPitch = true;
+          audioEl.defaultPlaybackRate = spd;
+          audioEl.playbackRate = spd;
+          audioEl.addEventListener("loadedmetadata", () => { audioEl.playbackRate = spd; });
+        }
       }
+
+      document.querySelectorAll("[data-rename]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const oldId = btn.dataset.rename;
+          const target = customVoices.find(x => x.id === oldId);
+          if (!target) return;
+          const next = prompt("Nhập tên mới cho giọng đọc:", oldId);
+          if (next === null) return;
+          const newId = next.trim();
+          if (!newId || newId === oldId) return;
+          if (VOICES.some(v => v.id.toLowerCase() === newId.toLowerCase()) ||
+              customVoices.some(v => v.id.toLowerCase() === newId.toLowerCase())) {
+            alert(`Tên giọng "${newId}" đã tồn tại, hãy chọn tên khác.`);
+            return;
+          }
+
+          const oldFile = target.file;
+          const newFile = sanitizeFileName(newId);
+          btn.disabled = true;
+          btn.textContent = "…";
+
+          if (target.savedOnDisk) {
+            try {
+              const resp = await fetch(LOCAL_RENAME_URL, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ old_id: oldId, new_id: newId, old_file: oldFile })
+              });
+              if (resp.ok) {
+                const data = await resp.json();
+                if (data.ok && data.sample_url) {
+                  target.src = data.sample_url + "?t=" + Date.now();
+                  target.blobUrl = target.src;
+                }
+              }
+            } catch {}
+          } else {
+            await idbDeleteVoice(oldId);
+          }
+
+          target.id = newId;
+          target.file = newFile;
+          if (!target.savedOnDisk) {
+            await idbPutVoice(target);
+          }
+          render();
+        });
+      });
 
       document.querySelectorAll("[data-del]").forEach(btn => {
         btn.addEventListener("click", async () => {
@@ -1208,6 +1415,8 @@
     });
 
     initCustomVoices();
+    checkServerHealth(1200);
+    setInterval(() => checkServerHealth(1000), 5000);
   </script>
 </body>
 </html>

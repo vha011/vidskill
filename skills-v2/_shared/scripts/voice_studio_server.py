@@ -20,6 +20,7 @@ import email.policy
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
 import tempfile
@@ -35,6 +36,7 @@ CUSTOM_VOICES_JS = VOICE_SAMPLES / "custom_voices.js"
 CLONE_SCRIPT = HERE / "clone_voice.py"
 PORT = int(os.environ.get("VOICE_STUDIO_PORT", "8765"))
 LANG_NAMES = {"vi": "Việt", "en": "Anh", "other": "Ngoại ngữ"}
+SUBPROC_FLAGS = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
 
 
 def load_saved_voices() -> list[dict]:
@@ -74,18 +76,31 @@ def sanitize_filename(name: str) -> str:
     return f"{clean}.wav"
 
 
-def convert_to_standard_wav(src: Path, dst: Path) -> float:
-    subprocess.run(
-        [
-            "ffmpeg", "-y", "-i", str(src),
-            "-ac", "1", "-ar", "48000", "-c:a", "pcm_s16le",
-            str(dst),
-        ],
-        check=True,
-        capture_output=True,
-    )
+def convert_to_standard_wav(src: Path, dst: Path, speed: float = 1.0) -> float:
+    speed = max(0.7, min(1.8, float(speed)))
+    cmd = ["ffmpeg", "-y", "-i", str(src)]
+    if abs(speed - 1.0) > 0.01:
+        cmd += ["-af", f"atempo={speed:.3f}"]
+    cmd += ["-ac", "1", "-ar", "48000", "-c:a", "pcm_s16le", str(dst)]
+    subprocess.run(cmd, check=True, capture_output=True, creationflags=SUBPROC_FLAGS)
     with wave.open(str(dst), "rb") as w:
         return w.getnframes() / float(w.getframerate())
+
+
+def rename_in_user_voices_json(old_name: str, new_name: str) -> None:
+    home = Path(os.environ.get("VIENEU_HOME") or (Path.home() / ".vieneu"))
+    for fname in ("user_voices_v3_turbo.json", "user_voices_v3_nano.json"):
+        p = home / fname
+        if not p.is_file():
+            continue
+        try:
+            data = json.loads(p.read_text(encoding="utf-8"))
+            presets = data.get("presets")
+            if isinstance(presets, dict) and old_name in presets:
+                presets[new_name] = presets.pop(old_name)
+                p.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        except Exception:
+            pass
 
 
 def parse_multipart(content_type: str, body: bytes) -> tuple[dict[str, str], bytes | None, str]:
@@ -114,6 +129,11 @@ class VoiceStudioHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(VIDSKILL), **kwargs)
 
+    def log_message(self, format, *args):
+        # Dưới pythonw.exe, sys.stderr có thể là None -> bỏ qua log nếu không có stderr
+        if sys.stderr is not None:
+            super().log_message(format, *args)
+
     def end_headers(self):
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
@@ -123,6 +143,12 @@ class VoiceStudioHandler(SimpleHTTPRequestHandler):
     def do_OPTIONS(self):
         self.send_response(204)
         self.end_headers()
+
+    def do_GET(self):
+        if self.path.split("?")[0] == "/api/health":
+            self._send_json(200, {"ok": True, "port": PORT})
+            return
+        super().do_GET()
 
     def _send_json(self, code: int, obj: dict):
         data = json.dumps(obj, ensure_ascii=False).encode("utf-8")
@@ -136,6 +162,9 @@ class VoiceStudioHandler(SimpleHTTPRequestHandler):
         route = self.path.split("?")[0]
         if route == "/api/delete-voice":
             self._handle_delete_voice()
+            return
+        if route == "/api/rename-voice":
+            self._handle_rename_voice()
             return
         if route != "/api/clone-voice":
             self._send_json(404, {"ok": False, "error": "Not found"})
@@ -156,6 +185,10 @@ class VoiceStudioHandler(SimpleHTTPRequestHandler):
             style = (fields.get("style") or "Giọng riêng tự nhiên").strip()
             ref_lang = (fields.get("ref_lang") or "vi").strip()
             out_lang = (fields.get("out_lang") or "vi").strip()
+            try:
+                speed = max(0.8, min(1.5, float(fields.get("speed") or "1.0")))
+            except ValueError:
+                speed = 1.0
             default_txt = (
                 "Hello, this is a custom voice test for your explainer video. "
                 "Today we will uncover the fascinating story behind these numbers."
@@ -164,7 +197,7 @@ class VoiceStudioHandler(SimpleHTTPRequestHandler):
                      "Hôm nay chúng ta sẽ cùng khám phá câu chuyện đằng sau những con số thú vị này."
             )
             sample_text = (fields.get("text") or default_txt).strip()
-            desc = f"{gender} · Miền {region} · {style} · Mẫu:{ref_lang.upper()}→Đọc:{out_lang.upper()}"
+            desc = f"{gender} · Miền {region} · {style} · Mẫu:{ref_lang.upper()}→Đọc:{out_lang.upper()} · {speed:.2f}x"
 
             VOICE_SAMPLES.mkdir(parents=True, exist_ok=True)
             out_name = sanitize_filename(voice_name)
@@ -181,7 +214,7 @@ class VoiceStudioHandler(SimpleHTTPRequestHandler):
                 # 1. Enroll custom voice
                 r_add = subprocess.run(
                     [tts_py, str(CLONE_SCRIPT), "add", "--name", voice_name, "--audio", str(std_ref), "--desc", desc],
-                    capture_output=True, text=True, check=False,
+                    capture_output=True, text=True, check=False, creationflags=SUBPROC_FLAGS,
                 )
                 if r_add.returncode != 0:
                     self._send_json(500, {"ok": False, "error": f"Enroll failed: {r_add.stderr[-400:]}"})
@@ -191,14 +224,14 @@ class VoiceStudioHandler(SimpleHTTPRequestHandler):
                 raw_gen = td_path / "gen_raw.wav"
                 r_say = subprocess.run(
                     [tts_py, str(CLONE_SCRIPT), "say", "--name", voice_name, "--text", sample_text, "--out", str(raw_gen)],
-                    capture_output=True, text=True, check=False,
+                    capture_output=True, text=True, check=False, creationflags=SUBPROC_FLAGS,
                 )
                 if r_say.returncode != 0 or not raw_gen.is_file():
                     self._send_json(500, {"ok": False, "error": f"Generate failed: {r_say.stderr[-400:]}"})
                     return
 
-                # 3. Convert generated sample to exact 48kHz Mono 16-bit PCM WAV
-                dur = convert_to_standard_wav(raw_gen, final_wav)
+                # 3. Convert generated sample to exact 48kHz Mono 16-bit PCM WAV (applying requested speed)
+                dur = convert_to_standard_wav(raw_gen, final_wav, speed=speed)
 
             entry = {
                 "id": voice_name,
@@ -208,6 +241,7 @@ class VoiceStudioHandler(SimpleHTTPRequestHandler):
                 "style": style,
                 "refLang": ref_lang,
                 "outLang": out_lang,
+                "speed": round(speed, 2),
                 "langLabel": f"Mẫu: {LANG_NAMES.get(ref_lang, ref_lang)} → Đọc: {LANG_NAMES.get(out_lang, out_lang)}",
                 "duration": round(dur, 1),
                 "format": "WAV · 48kHz · Mono · 16-bit",
@@ -251,14 +285,94 @@ class VoiceStudioHandler(SimpleHTTPRequestHandler):
             tts_py = find_tts_python()
             subprocess.run(
                 [tts_py, str(CLONE_SCRIPT), "remove", "--name", voice_name],
-                capture_output=True, text=True, check=False,
+                capture_output=True, text=True, check=False, creationflags=SUBPROC_FLAGS,
             )
             self._send_json(200, {"ok": True, "id": voice_name})
         except Exception as e:
             self._send_json(500, {"ok": False, "error": str(e)})
 
+    def _handle_rename_voice(self):
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            raw = self.rfile.read(length).decode("utf-8", errors="replace")
+            payload = json.loads(raw or "{}")
+            old_id = (payload.get("old_id") or "").strip()
+            new_id = (payload.get("new_id") or "").strip()
+            old_file = (payload.get("old_file") or "").strip()
+            if not old_id or not new_id:
+                self._send_json(400, {"ok": False, "error": "Thiếu tên cũ hoặc tên mới"})
+                return
+
+            new_file = sanitize_filename(new_id)
+            if old_file:
+                old_wav = (VOICE_SAMPLES / Path(old_file).name).resolve()
+                new_wav = (VOICE_SAMPLES / new_file).resolve()
+                if old_wav.parent == VOICE_SAMPLES.resolve() and old_wav.is_file() and old_wav != new_wav:
+                    old_wav.replace(new_wav)
+
+            saved = load_saved_voices()
+            for v in saved:
+                if v.get("id") == old_id:
+                    v["id"] = new_id
+                    v["file"] = new_file
+            write_saved_voices(saved)
+            rename_in_user_voices_json(old_id, new_id)
+
+            self._send_json(200, {
+                "ok": True,
+                "id": new_id,
+                "file": new_file,
+                "sample_url": f"http://127.0.0.1:{PORT}/voice_samples/{new_file}",
+            })
+        except Exception as e:
+            self._send_json(500, {"ok": False, "error": str(e)})
+
+
+def is_port_open(host: str, port: int) -> bool:
+    try:
+        with socket.create_connection((host, port), timeout=0.4):
+            return True
+    except OSError:
+        return False
+
+
+def register_windows_protocol() -> None:
+    """Đăng ký custom URL protocol `vidskill-voice://` trong HKCU để trình duyệt bật server tự động."""
+    if sys.platform != "win32":
+        print("Chỉ hỗ trợ đăng ký protocol tự động trên Windows.")
+        return
+    import winreg
+
+    py_dir = Path(sys.executable).resolve().parent
+    pyw = py_dir / "pythonw.exe"
+    exe = str(pyw if pyw.is_file() else Path(sys.executable).resolve())
+    script = str(Path(__file__).resolve())
+    cmd = f'"{exe}" "{script}"'
+
+    base = r"Software\Classes\vidskill-voice"
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, base) as k:
+        winreg.SetValueEx(k, "", 0, winreg.REG_SZ, "URL:Vidskill Voice Studio Protocol")
+        winreg.SetValueEx(k, "URL Protocol", 0, winreg.REG_SZ, "")
+    with winreg.CreateKey(winreg.HKEY_CURRENT_USER, base + r"\shell\open\command") as k:
+        winreg.SetValueEx(k, "", 0, winreg.REG_SZ, cmd)
+    print(f"Đã đăng ký protocol vidskill-voice:// -> {cmd}")
+
 
 def main():
+    if sys.stdout is None:
+        sys.stdout = open(os.devnull, "w", encoding="utf-8")
+    if sys.stderr is None:
+        sys.stderr = open(os.devnull, "w", encoding="utf-8")
+
+    if "--register-protocol" in sys.argv:
+        register_windows_protocol()
+        return
+
+    # Tránh bật trùng server nếu cổng 8765 đã chạy sẵn
+    if is_port_open("127.0.0.1", PORT):
+        print(f"Voice Studio Server đã chạy sẵn tại http://127.0.0.1:{PORT} — bỏ qua khởi chạy mới.")
+        return
+
     server = ThreadingHTTPServer(("127.0.0.1", PORT), VoiceStudioHandler)
     print(f"Voice Studio Server đang chạy tại: http://127.0.0.1:{PORT}/nghe_thu_giong.html")
     print("Nhấn Ctrl+C để dừng.")
