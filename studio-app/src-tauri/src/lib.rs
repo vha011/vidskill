@@ -1,7 +1,9 @@
 mod config;
+mod crypto;
 mod media;
 mod pipeline;
 mod protocol;
+mod server_client;
 pub mod story;
 
 use std::path::PathBuf;
@@ -674,6 +676,14 @@ pub fn run() {    let paths = config::detect();
         .plugin(tauri_plugin_opener::init())
         .manage(Mutex::new(paths))
         .manage(std::sync::Arc::new(pipeline::Runner::new()))
+        .setup(|app| {
+            let dir = app
+                .path()
+                .app_config_dir()
+                .unwrap_or_else(|_| std::path::PathBuf::from("."));
+            app.manage(server_client::ServerState::load(dir.join("server.json")));
+            Ok(())
+        })
         .register_uri_scheme_protocol("vidskill", |ctx, req| protocol::handle(&ctx, &req))
         .invoke_handler(tauri::generate_handler![
             get_paths,
@@ -698,7 +708,12 @@ pub fn run() {    let paths = config::detect();
             read_timing,
             draft_script,
             read_script,
-            clean_project
+            clean_project,
+            server_client::server_get_settings,
+            server_client::server_set_settings,
+            server_client::server_activate,
+            server_client::server_showreels,
+            server_client::server_runtime_manifest
         ])
         .build(tauri::generate_context!())
         .expect("error while building Vidskill Studio");
@@ -726,11 +741,14 @@ pub mod testing {
         fn from(t: PathsForTest) -> Self {
             let kit = t.root.join("herk-edit-kit");
             Paths {
+                vieneu: t.root.join("VieNeu-TTS"),
+                muse2api: t.root.join("muse2api"),
                 root: t.root,
                 repo: t.repo,
                 kit,
                 output: t.output,
                 voice_samples: t.voice_samples,
+                runtime: None,
             }
         }
     }
