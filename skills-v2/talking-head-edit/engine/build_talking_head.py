@@ -52,13 +52,20 @@ ACCENT_MAP = {
     "lime": "#CBF73E",
 }
 
-# Karaoke dọc cần cụm ngắn để chữ to vẫn nằm 1-2 dòng trong vùng an toàn TikTok.
+# Chuẩn phụ đề herk: cụm 1-3 từ, hiện trước tiếng 2 khung hình, đổi cứng không nảy.
 CAPTION_RULES = {
-    "karaoke": {"max_chars": 24, "max_words": 4, "pause": 0.35, "soft_min": 8},
+    "karaoke": {"max_chars": 20, "max_words": 3, "pause": 0.30, "soft_min": 6},
     "line": {"max_chars": 58, "max_words": 14, "pause": 0.70, "soft_min": 28},
 }
+CAPTION_LEAD = 2 / 30
 SENTENCE_END = ".?!…"
 SOFT_BREAK = ",;:"
+EMPHASIS_COLORS = {"red": "#FF4D42", "teal": "#2DD4BF", "green": "#4ADE80"}
+FULLSCREEN = {"stat", "broll", "word_swap"}
+STAGE_MOVERS = {"split", "flowchart", "punch"}
+TRANSITION_SFX = ["sfx_whoosh.wav", "sfx_click.wav"]
+# Phụ đề 9:16 nhảy lên đường nối khi khung trên che nửa trên (herk: "Split: seam").
+SEAM_SHIFT_9X16 = -830
 
 
 def copy_shared_assets(proj_dir):
@@ -197,52 +204,75 @@ def split_line_words(start, end, text, mode):
     return chunk_words(words, mode)
 
 
-def build_captions(subs, words, mode):
-    """Trả danh sách [start, end, text, words|None] cho window.SUBS."""
+def norm_word(w):
+    return w.strip(".,;:!?…\"'“”()[]").lower()
+
+
+def build_captions(subs, words, mode, emphasis=None):
+    """Trả [start, end, text, words|None, karaoke] cho window.SUBS; words = [[chữ, bắt đầu, kết thúc, màu|None], ...]."""
     if mode == "none":
         return []
+    emph = {norm_word(k): EMPHASIS_COLORS.get(v) or ACCENT_MAP.get(v, v) for k, v in (emphasis or {}).items()}
     if words:
         chunks = chunk_words(words, mode)
-    elif mode == "karaoke":
+    elif mode == "karaoke" or emph:
         chunks = [c for s, e, txt in subs for c in split_line_words(float(s), float(e), str(txt), mode)]
     else:
-        return [[round(float(s), 3), round(float(e), 3), str(txt), None] for s, e, txt in subs]
+        return [[round(float(s), 3), round(float(e), 3), str(txt), None, False] for s, e, txt in subs]
 
-    caps = []
+    caps, prev_end = [], 0.0
     for i, ch in enumerate(chunks):
-        s, last_end = ch[0][1], ch[-1][2]
+        # Hiện trước tiếng 2 khung hình (herk), không đè lên cụm trước.
+        s, last_end = max(prev_end, ch[0][1] - CAPTION_LEAD), ch[-1][2]
         e = max(last_end + 0.3, s + 0.4)
         if i + 1 < len(chunks):
-            e = min(e, max(last_end, chunks[i + 1][0][1] - 0.02))
-        kw = [[x[0], round(x[1], 3), round(x[2], 3)] for x in ch] if mode == "karaoke" else None
-        caps.append([round(s, 3), round(e, 3), " ".join(x[0] for x in ch), kw])
+            e = min(e, max(last_end, chunks[i + 1][0][1] - CAPTION_LEAD))
+        kw = [[x[0], round(x[1], 3), round(x[2], 3), emph.get(norm_word(x[0]))] for x in ch]
+        caps.append([round(s, 3), round(e, 3), " ".join(x[0] for x in ch), kw, mode == "karaoke"])
+        prev_end = e
     return caps
 
 
 def check_plan(scenes, dur, out_dir, is_vertical):
-    """Cảnh báo sớm các lỗi hay gặp thay vì để lộ ra lúc render."""
+    """Cảnh báo sớm lỗi kỹ thuật và lỗi nhịp so với chuẩn dựng reel của herk (EDITING-PLAYBOOK)."""
     warns = []
     timed = sorted((float(sc["start"]), float(sc["end"]), sc["type"]) for sc in scenes)
+    stage_movers = [x for x in timed if x[2] in STAGE_MOVERS]
     for (s1, e1, t1), (s2, e2, t2) in zip(timed, timed[1:]):
-        if s2 < e1:
+        if s2 < e1 and "punch" not in (t1, t2):
             warns.append(f"cảnh {t1} [{s1}-{e1}] chồng thời gian với {t2} [{s2}-{e2}]")
+    for (s1, e1, t1), (s2, e2, t2) in zip(stage_movers, stage_movers[1:]):
+        if s2 < e1 and "punch" in (t1, t2):
+            warns.append(f"punch [{s1}-{e1}] chồng với {t2 if t1 == 'punch' else t1}: cả hai cùng điều khiển khung người nói")
+    absent_max = 3.5 if is_vertical else 6.0
     for s, e, t in timed:
         if e > dur + 0.05:
             warns.append(f"cảnh {t} kết thúc {e}s sau khi video hết ({dur:.2f}s)")
-        if e - s < 2.0:
+        if t != "punch" and e - s < 2.0:
             warns.append(f"cảnh {t} [{s}-{e}] ngắn hơn 2s, chữ chưa kịp đọc")
+        if t in FULLSCREEN and e - s > absent_max:
+            warns.append(f"cảnh {t} [{s}-{e}] che người nói {e - s:.1f}s (> {absent_max}s): tách ngắn hoặc chèn lại người nói")
+    if is_vertical and timed and timed[0][0] > 1.0:
+        warns.append(f"thay đổi hình đầu tiên ở {timed[0][0]}s: reel cần điểm chạm trong ~1s đầu (hook/split/punch)")
+    max_gap = 8.0 if is_vertical else 20.0
     prev = 0.0
     for s, e, t in timed + [(dur, dur, "end")]:
-        if s - prev > 25:
-            warns.append(f"{prev:.1f}s -> {s:.1f}s ({s - prev:.0f}s) không có cảnh minh họa nào")
-        prev = max(prev, e)
+        if s - prev > max_gap:
+            warns.append(f"{prev:.1f}s -> {s:.1f}s ({s - prev:.0f}s) không có thay đổi hình nào (ngưỡng {max_gap:.0f}s)")
+        prev = max(prev, s if t == "punch" else e)
+    stills = 0
     for sc in scenes:
-        img = sc.get("image")
-        if img and "://" not in img and not os.path.isfile(os.path.join(out_dir, img)):
-            warns.append(f"thiếu ảnh {img} (cảnh {sc['type']} @ {sc['start']}s)")
+        for key in ("image", "video"):
+            src = sc.get(key)
+            if src and "://" not in src and not os.path.isfile(os.path.join(out_dir, src)):
+                warns.append(f"thiếu {'ảnh' if key == 'image' else 'clip'} {src} (cảnh {sc['type']} @ {sc['start']}s)")
+        if sc.get("image") and not sc.get("video"):
+            stills += 1
         ttl = str(sc.get("title", ""))
         if is_vertical and sc["type"] == "split" and len(ttl) > 34 and "\n" not in ttl:
             warns.append(f"tiêu đề split dọc dài ({ttl!r}): thêm \\n hoặc rút gọn trong khối \"9:16\"")
+    if stills:
+        warns.append(f"{stills} cảnh chỉ có ảnh tĩnh + zoom: herk coi đó là ảnh, không phải B-roll; nên thay bằng \"video\" (clip Muse/quay thật)")
     return warns
 
 
@@ -267,8 +297,11 @@ def build_variant(src_dir, proj_dir, plan, aspect):
     video_src = plan.get("video") or default_video(src_dir, aspect)
     scenes = [r for r in (resolve_for_aspect(sc, aspect) for sc in plan.get("scenes", [])) if r]
 
+    # HyperFrames: video luôn muted, tiếng đi bằng <audio> riêng. Có mix.wav (giọng + nhạc) thì dùng nó.
+    audio_src = plan.get("audio") or ("assets/mix.wav" if os.path.isfile(os.path.join(src_dir, "assets", "mix.wav")) else video_src)
+
     if os.path.normpath(os.path.abspath(src_dir)) != os.path.normpath(os.path.abspath(proj_dir)):
-        for rel in [video_src] + [sc.get("image") for sc in scenes]:
+        for rel in [video_src, audio_src] + [sc.get(k) for sc in scenes for k in ("image", "video")]:
             link_asset(src_dir, proj_dir, rel)
 
     probed = try_probe(os.path.join(proj_dir, video_src))
@@ -289,7 +322,7 @@ def build_variant(src_dir, proj_dir, plan, aspect):
     if mode == "auto":
         mode = "karaoke" if is_vertical else "line"
     words = load_words(src_dir, plan["words"]) if plan.get("words") else []
-    subs = build_captions(plan.get("subs", []), words, mode)
+    subs = build_captions(plan.get("subs", []), words, mode, plan.get("emphasis"))
 
     with open(os.path.join(proj_dir, "hyperframes.json"), "w", encoding="utf-8") as f:
         json.dump({"width": W, "height": H, "fps": 30, "duration": round(dur, 3)}, f, indent=2)
@@ -304,20 +337,63 @@ def build_variant(src_dir, proj_dir, plan, aspect):
     scene_dom = []
     scene_js = []
     sfx_idx = 0
+    track = [1]  # 0 = video người nói; mỗi clip/âm thanh khác một track riêng
+    n_transition = [0]
+    n_clips = [0]
+
+    def next_track():
+        track[0] += 1
+        return track[0]
+
+    audio_tags.append(
+        f'  <audio id="voice" src="{esc(audio_src)}" data-start="0" data-duration="{dur:.3f}" '
+        f'data-track-index="1" data-volume="1"></audio>'
+    )
 
     def add_sfx(t, wav, vol=0.22):
         nonlocal sfx_idx
-        if not wav:
+        if not wav or wav == "none":
             return
         d = SFX_DURATIONS.get(wav, 0.70)
         audio_tags.append(
             f'  <audio id="sfx-{sfx_idx}" src="assets/{wav}" data-start="{t:.2f}" '
-            f'data-duration="{d:.2f}" data-track-index="{sfx_idx + 1}" data-volume="{vol}"></audio>'
+            f'data-duration="{d:.2f}" data-track-index="{next_track()}" data-volume="{vol}"></audio>'
         )
         sfx_idx += 1
 
+    def transition_sfx(sc):
+        """Tránh whoosh ở mọi lần chuyển (herk): xoay vòng whoosh/click nếu plan không chỉ định."""
+        if "sfx" in sc:
+            return sc["sfx"]
+        n_transition[0] += 1
+        return TRANSITION_SFX[(n_transition[0] - 1) % len(TRANSITION_SFX)]
+
+    def media_html(sid, sc, s, span):
+        """Clip động ("video") ưu tiên hơn ảnh tĩnh ("image"); clip nằm trong wrapper không định thời."""
+        if sc.get("video"):
+            n_clips[0] += 1
+            return (
+                f'    <div class="media-wrap" id="{sid}-img"><video id="{sid}-vid" class="clip" src="{esc(sc["video"])}" '
+                f'data-start="{s:.2f}" data-duration="{span:.2f}" data-media-start="{float(sc.get("video_from", 0)):.2f}" '
+                f'data-track-index="{next_track()}" muted playsinline></video></div>\n'
+            )
+        if sc.get("image"):
+            return f'    <img id="{sid}-img" src="{esc(sc["image"])}" alt="">\n'
+        return ""
+
+    def ken_burns(sid, sc, s, span, a, b):
+        if sc.get("video"):
+            a, b = 1.0, 1.0 + (b - a) * 0.4  # clip đã tự chuyển động, chỉ đẩy nhẹ
+        if sc.get("video") or sc.get("image"):
+            scene_js.append(f'tl.fromTo("#{sid}-img", {{ scale: {a} }}, {{ scale: {b:.3f}, duration: {span:.2f}, ease: "none" }}, {s:.2f});')
+
+    def caption_to_seam(s, e):
+        if is_vertical:
+            scene_js.append(f'tl.set("#sub-wrap", {{ y: {SEAM_SHIFT_9X16} }}, {s:.2f});')
+            scene_js.append(f'tl.set("#sub-wrap", {{ y: 0 }}, {e:.2f});')
+
     # Subtle opening camera push-in; must settle before the first scene that moves #video-stage.
-    first_move = min((float(sc["start"]) for sc in scenes if sc["type"] in ("split", "flowchart")), default=99.0)
+    first_move = min((float(sc["start"]) for sc in scenes if sc["type"] in STAGE_MOVERS), default=99.0)
     if first_move >= 7.25:
         scene_js.append('tl.to("#video-stage", { scale: 1.06, duration: 5.5, ease: "power1.inOut" }, 0.0);')
         scene_js.append('tl.to("#video-stage", { scale: 1.0, duration: 1.0, ease: "power2.out" }, 6.2);')
@@ -359,9 +435,9 @@ def build_variant(src_dir, proj_dir, plan, aspect):
                 scene_js.append(f'tl.to("#{sid}", {{ opacity: 0, x: {30 * dx}, filter: "blur(8px)", duration: 0.5, ease: "power2.in" }}, {e-0.5:.2f});')
 
         elif stype == "split":
-            add_sfx(s, sc.get("sfx", "sfx_whoosh.wav"), 0.20)
+            add_sfx(s, transition_sfx(sc), 0.20)
             side = sc.get("side", "right")
-            img_tag = f'    <img id="{sid}-img" src="{esc(sc["image"])}" alt="">\n' if sc.get("image") else ""
+            img_tag = media_html(sid, sc, s, span)
             num_html = f'<div class="split-num" id="{sid}-num" style="color:{acc};">{esc(sc["number"])}</div>' if sc.get("number") else ""
             badges_html = ""
             if sc.get("badges"):
@@ -418,8 +494,9 @@ def build_variant(src_dir, proj_dir, plan, aspect):
                 scene_js.append(f'tl.to("#{sid}", {{ opacity: 0, x: {px}, duration: 0.55, ease: "power3.in" }}, {e-0.55:.2f});')
                 scene_js.append(f'tl.to("#video-stage", {{ x: 0, scale: 1.0, duration: 0.7, ease: "power3.inOut" }}, {e-0.5:.2f});')
 
-            if sc.get("image"):
-                scene_js.append(f'tl.fromTo("#{sid}-img", {{ scale: 1.0 }}, {{ scale: 1.13, duration: {span:.2f}, ease: "none" }}, {s:.2f});')
+            ken_burns(sid, sc, s, span, 1.0, 1.13)
+            if is_vertical:
+                caption_to_seam(s, e)
             if sc.get("number"):
                 scene_js.append(f'tl.fromTo("#{sid}-num", {{ scale: 0.7, opacity: 0 }}, {{ scale: 1, opacity: 1, duration: 0.6, ease: "back.out(1.6)" }}, {s+0.3:.2f});')
             if sc.get("badges"):
@@ -461,10 +538,10 @@ def build_variant(src_dir, proj_dir, plan, aspect):
             scene_js.append(f'tl.to("#{sid}", {{ opacity: 0, duration: 0.5, ease: "power2.in" }}, {e-0.5:.2f});')
 
         elif stype == "broll":
-            add_sfx(s, sc.get("sfx", "sfx_whoosh.wav"), 0.22)
+            add_sfx(s, transition_sfx(sc), 0.22)
             scene_dom.append(
                 f'  <div class="scene-broll" id="{sid}">\n'
-                f'    <img id="{sid}-img" src="{esc(sc["image"])}" alt="">\n'
+                f'{media_html(sid, sc, s, span)}'
                 f'    <div class="broll-scrim"></div>\n'
                 f'    <div class="broll-callout" id="{sid}-call" style="border-color:{acc};">\n'
                 f'      <div class="ck" style="color:{acc};">{esc(sc.get("kicker"))}</div>\n'
@@ -474,25 +551,25 @@ def build_variant(src_dir, proj_dir, plan, aspect):
                 f'  </div>'
             )
             scene_js.append(f'tl.fromTo("#{sid}", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.55, ease: "power2.out" }}, {s:.2f});')
-            scene_js.append(f'tl.fromTo("#{sid}-img", {{ scale: 1.02 }}, {{ scale: 1.15, duration: {span:.2f}, ease: "none" }}, {s:.2f});')
+            ken_burns(sid, sc, s, span, 1.02, 1.15)
             scene_js.append(f'tl.fromTo("#{sid}-call", {{ opacity: 0, y: 32, filter: "blur(10px)" }}, {{ opacity: 1, y: 0, filter: "blur(0px)", duration: 0.65, ease: "power3.out" }}, {s+0.45:.2f});')
             scene_js.append(f'tl.to("#{sid}", {{ opacity: 0, duration: 0.55, ease: "power2.in" }}, {e-0.55:.2f});')
 
         elif stype == "floating_card":
-            add_sfx(s, sc.get("sfx", "sfx_whoosh.wav"), 0.20)
+            add_sfx(s, transition_sfx(sc), 0.20)
             float_style = ' style="right:auto;left:76px;"' if flipped else ""
             scene_dom.append(
                 f'  <div class="scene-float" id="{sid}"{float_style}>\n'
                 f'    <div class="float-img-wrap">\n'
-                f'      <img id="{sid}-img" src="{esc(sc["image"])}" alt="">\n'
+                f'  {media_html(sid, sc, s, span)}'
                 f'      <div class="float-badge" style="color:{acc};border-color:{acc};">{esc(sc.get("kicker"))}</div>\n'
                 f'    </div>\n'
                 f'    <div class="float-body"><h2>{esc(sc.get("title"))}</h2><p>{esc(sc.get("desc"))}</p></div>\n'
                 f'  </div>'
             )
-            y_in = -45 if is_vertical else 45
+            y_in = 45
             scene_js.append(f'tl.fromTo("#{sid}", {{ opacity: 0, y: {y_in}, rotation: 2.5, scale: 0.92 }}, {{ opacity: 1, y: 0, rotation: -1.0, scale: 1, duration: 0.7, ease: "back.out(1.3)" }}, {s:.2f});')
-            scene_js.append(f'tl.fromTo("#{sid}-img", {{ scale: 1.0 }}, {{ scale: 1.12, duration: {span:.2f}, ease: "none" }}, {s:.2f});')
+            ken_burns(sid, sc, s, span, 1.0, 1.12)
             scene_js.append(f'tl.to("#{sid}", {{ opacity: 0, y: -32, scale: 0.94, duration: 0.5, ease: "power2.in" }}, {e-0.5:.2f});')
 
         elif stype == "flowchart":
@@ -523,6 +600,7 @@ def build_variant(src_dir, proj_dir, plan, aspect):
                 scene_js.append(f'tl.fromTo("#{sid}", {{ opacity: 0, y: -760 }}, {{ opacity: 1, y: 0, duration: 0.7, ease: "power4.out" }}, {s:.2f});')
                 scene_js.append(f'tl.to("#{sid}", {{ opacity: 0, y: -760, duration: 0.55, ease: "power3.in" }}, {e-0.55:.2f});')
                 scene_js.append(f'tl.to("#video-stage", {{ y: 0, scale: 1.0, duration: 0.65, ease: "power3.inOut" }}, {e-0.5:.2f});')
+                caption_to_seam(s, e)
             else:
                 scene_js.append(f'tl.to("#video-stage", {{ x: -330, scale: 1.05, duration: 0.8, ease: "power3.inOut" }}, {s:.2f});')
                 scene_js.append(f'tl.fromTo("#{sid}", {{ opacity: 0, x: 880 }}, {{ opacity: 1, x: 0, duration: 0.75, ease: "power4.out" }}, {s:.2f});')
@@ -535,9 +613,17 @@ def build_variant(src_dir, proj_dir, plan, aspect):
                     add_sfx(nt, "sfx_hit.wav", 0.22)
                 scene_js.append(f'tl.fromTo("{sel}", {{ opacity: 0, y: 22 }}, {{ opacity: 1, y: 0, duration: 0.55, stagger: 0.14, ease: "power3.out" }}, {nt:.2f});')
 
+        elif stype == "punch":
+            # Cắt cứng phóng to người nói (herk: 5-15% thời lượng), mặc định không SFX.
+            add_sfx(s, sc.get("sfx"), 0.18)
+            zoom = float(sc.get("scale", 1.2))
+            fx, fy = sc.get("focus", [0.5, 0.36 if is_vertical else 0.4])
+            scene_js.append(f'tl.set("#video-stage", {{ scale: {zoom}, transformOrigin: "{fx * 100:.0f}% {fy * 100:.0f}%" }}, {s:.2f});')
+            scene_js.append(f'tl.set("#video-stage", {{ scale: 1, transformOrigin: "50% 42%" }}, {e:.2f});')
+
         elif stype == "word_swap":
             flip_at = float(sc.get("flip_at", s + span * 0.45))
-            add_sfx(s, sc.get("sfx", "sfx_whoosh.wav"), 0.20)
+            add_sfx(s, transition_sfx(sc), 0.20)
             add_sfx(flip_at, "sfx_hit.wav", 0.26)
             p1, w1 = esc(sc.get("prefix1", "DROP A")), esc(sc.get("word1", "NAME"))
             p2, w2 = esc(sc.get("prefix2", ", BREAK A")), esc(sc.get("word2", "HEART"))
@@ -608,6 +694,9 @@ def build_variant(src_dir, proj_dir, plan, aspect):
     .dot-grid {{ position: absolute; inset: 0; opacity: 0.18; background-image: radial-gradient(rgba(255,255,255,0.6) 1.5px, transparent 1.5px); background-size: 44px 44px; pointer-events: none; }}
     .panel-kicker {{ font-family: "PlexMono", monospace; font-size: 19px; letter-spacing: 0.18em; text-transform: uppercase; }}
     .split-scrim {{ position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,14,20,0.84) 0%, rgba(10,14,20,0.32) 45%, rgba(10,14,20,0.92) 100%); }}
+    .media-wrap {{ position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }}
+    .media-wrap video {{ width: 100%; height: 100%; object-fit: cover; }}
+    .side-split .media-wrap, .top-split .media-wrap {{ opacity: 0.85; }}
     .pill-grid {{ display: flex; flex-wrap: wrap; gap: 14px; }}
     .kw-pill {{ padding: 12px 24px; border-radius: 999px; font-weight: 700; font-size: 23px; background: rgba(16,22,34,0.86); border: 1.5px solid #37BDF8; color: #FFF; opacity: 0; }}
     .split-badges {{ margin-top: 10px; }}
@@ -630,7 +719,7 @@ def build_variant(src_dir, proj_dir, plan, aspect):
 <body>
 <div id="root" data-composition-id="root" data-start="0" data-duration="{dur:.3f}" data-width="{W}" data-height="{H}">
   <div id="video-stage">
-    <video id="main-video" class="clip" src="{esc(video_src)}" data-start="0" data-duration="{dur:.3f}" data-track-index="0" data-has-audio="true" data-volume="1" playsinline></video>
+    <video id="main-video" class="clip" src="{esc(video_src)}" data-start="0" data-duration="{dur:.3f}" data-track-index="0" muted playsinline></video>
   </div>
 {chr(10).join(audio_tags)}
 {chr(10).join(scene_dom)}
@@ -641,32 +730,32 @@ def build_variant(src_dir, proj_dir, plan, aspect):
   const tl = gsap.timeline({{ paused: true }});
   {chr(10).join(scene_js)}
   const subWrap = document.getElementById("sub-wrap");
-  window.SUBS.forEach(([s, e, text, words], idx) => {{
+  window.SUBS.forEach(([s, e, text, words, kara], idx) => {{
     const el = document.createElement("div");
-    el.className = words ? "sub-line kara" : "sub-line";
+    el.className = kara ? "sub-line kara" : "sub-line";
     el.id = `sub-${{idx}}`;
     if (words) {{
-      words.forEach(([w]) => {{
+      words.forEach(([w, , , color]) => {{
         const sp = document.createElement("span");
         sp.className = "w";
         sp.textContent = w;
+        if (color) sp.style.color = color;
         el.appendChild(sp);
       }});
     }} else {{
       el.textContent = text;
     }}
     subWrap.appendChild(el);
-    tl.set(el, {{ display: "inline-block" }}, s);
-    tl.fromTo(el, {{ opacity: 0, y: 10 }}, {{ opacity: 1, y: 0, duration: 0.14, ease: "power2.out" }}, s);
-    if (words) {{
+    // Đổi cứng (herk: hard-swap, không nảy); chỉ dùng opacity, không động vào display.
+    tl.set(el, {{ opacity: 1 }}, s);
+    tl.set(el, {{ opacity: 0 }}, e);
+    if (kara) {{
       el.querySelectorAll(".w").forEach((sp, j) => {{
-        const [, ws, we] = words[j];
+        const [, ws, we, color] = words[j];
         tl.to(sp, {{ color: "#CBF73E", scale: 1.18, duration: 0.08, ease: "power2.out" }}, ws);
-        tl.to(sp, {{ color: "#FFFFFF", scale: 1, duration: 0.12, ease: "power1.out" }}, Math.max(ws + 0.1, we));
+        tl.to(sp, {{ color: color || "#FFFFFF", scale: 1, duration: 0.12, ease: "power1.out" }}, Math.max(ws + 0.1, we));
       }});
     }}
-    tl.to(el, {{ opacity: 0, duration: 0.10, ease: "power1.in" }}, Math.max(s + 0.16, e - 0.08));
-    tl.set(el, {{ display: "none" }}, e);
   }});
   window.__timelines = window.__timelines || {{}};
   window.__timelines["root"] = tl;
@@ -676,7 +765,7 @@ def build_variant(src_dir, proj_dir, plan, aspect):
 '''
     with open(os.path.join(proj_dir, "index.html"), "w", encoding="utf-8") as f:
         f.write(html_out)
-    n_kara = sum(1 for c in subs if c[3])
+    n_kara = sum(1 for c in subs if c[4])
     print(f"Compiled {proj_dir} ({aspect} {W}x{H}, {dur:.2f}s, {len(scenes)} scenes, "
           f"{len(subs)} subs{' karaoke' if n_kara else ''}, {sfx_idx} SFX)")
     for w in warns:
@@ -728,8 +817,8 @@ def _horizontal_css():
     .sw-fixed { font-weight: 800; font-size: 72px; color: rgba(240,238,233,0.88); white-space: nowrap; }
     .sw-word { display: inline-flex; align-items: center; justify-content: center; width: 310px; padding: 14px 0; border-radius: 22px; font-weight: 800; font-size: 72px; position: relative; white-space: nowrap; }
     .swap-caption { font-size: 30px; color: rgba(240,238,233,0.78); margin-top: 32px; z-index: 2; padding: 12px 28px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); }
-    .sub-wrap { position: absolute; left: 150px; right: 150px; bottom: 38px; display: flex; justify-content: center; text-align: center; z-index: 50; pointer-events: none; }
-    .sub-line { display: none; padding: 14px 32px; border-radius: 16px; background: rgba(8,12,18,0.86); border: 1px solid rgba(255,255,255,0.16); font-weight: 700; font-size: 34px; line-height: 1.35; color: #FFF; max-width: 1480px; }
+    .sub-wrap { position: absolute; left: 150px; right: 150px; bottom: 38px; height: 0; z-index: 50; pointer-events: none; }
+    .sub-line { position: absolute; left: 0; right: 0; bottom: 0; width: fit-content; max-width: 1480px; margin: 0 auto; text-align: center; opacity: 0; padding: 14px 32px; border-radius: 16px; background: rgba(8,12,18,0.86); border: 1px solid rgba(255,255,255,0.22); font-weight: 700; font-size: 34px; line-height: 1.35; color: #FFF; }
     .sub-line.kara { font-weight: 800; font-size: 44px; text-shadow: 0 4px 16px rgba(0,0,0,0.9); }
     .sub-line .w { display: inline-block; margin: 0 0.2em; transform-origin: 50% 70%; }
 """
@@ -764,8 +853,8 @@ def _vertical_css():
     .broll-callout .ck { font-family: "PlexMono", monospace; font-size: 19px; letter-spacing: 0.18em; }
     .broll-callout .ch { font-weight: 800; font-size: 48px; line-height: 1.15; margin-top: 8px; color: #FFF; }
     .broll-callout .cd { font-size: 24px; color: rgba(240,238,233,0.84); margin-top: 10px; line-height: 1.4; }
-    .scene-float { position: absolute; top: 155px; left: 70px; right: 70px; border-radius: 28px; overflow: hidden; background: rgba(16,22,34,0.92); border: 1.5px solid rgba(255,255,255,0.2); box-shadow: 0 28px 75px rgba(0,0,0,0.78); z-index: 24; opacity: 0; }
-    .float-img-wrap { width: 100%; height: 340px; overflow: hidden; position: relative; }
+    .scene-float { position: absolute; bottom: 430px; left: 90px; right: 130px; border-radius: 28px; overflow: hidden; background: rgba(16,22,34,0.92); border: 1.5px solid rgba(255,255,255,0.2); box-shadow: 0 28px 75px rgba(0,0,0,0.78); z-index: 24; opacity: 0; }
+    .float-img-wrap { width: 100%; height: 300px; overflow: hidden; position: relative; }
     .float-img-wrap img { width: 100%; height: 100%; object-fit: cover; }
     .float-badge { position: absolute; top: 18px; left: 18px; padding: 8px 18px; border-radius: 999px; background: rgba(10,14,20,0.88); border: 1.5px solid #37BDF8; font-family: "PlexMono", monospace; font-size: 18px; letter-spacing: 0.14em; }
     .float-body { padding: 24px 30px; }
@@ -779,9 +868,9 @@ def _vertical_css():
     .sw-fixed { font-weight: 800; font-size: 76px; color: rgba(240,238,233,0.9); width: 340px; text-align: right; white-space: nowrap; }
     .sw-word { display: inline-flex; align-items: center; justify-content: center; width: 360px; padding: 16px 0; border-radius: 24px; font-weight: 800; font-size: 76px; position: relative; white-space: nowrap; }
     .swap-caption { font-size: 28px; color: rgba(240,238,233,0.82); margin-top: 52px; z-index: 2; padding: 16px 32px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1.5px solid rgba(255,255,255,0.16); text-align: center; }
-    .sub-wrap { position: absolute; left: 56px; right: 112px; bottom: 290px; display: flex; justify-content: center; text-align: center; z-index: 50; pointer-events: none; }
-    .sub-line { display: none; padding: 16px 28px; border-radius: 20px; background: rgba(8,12,18,0.88); border: 1.5px solid rgba(203,247,62,0.45); font-weight: 800; font-size: 40px; line-height: 1.32; color: #FFF; }
-    .sub-line.kara { padding: 14px 26px; background: rgba(8,12,18,0.78); border: none; font-size: 52px; line-height: 1.3; text-shadow: 0 4px 16px rgba(0,0,0,0.9); }
+    .sub-wrap { position: absolute; left: 56px; right: 112px; bottom: 290px; height: 0; z-index: 50; pointer-events: none; }
+    .sub-line { position: absolute; left: 0; right: 0; bottom: 0; width: fit-content; max-width: 100%; margin: 0 auto; text-align: center; opacity: 0; padding: 16px 28px; border-radius: 20px; background: rgba(8,12,18,0.88); border: 1.5px solid rgba(203,247,62,0.45); font-weight: 800; font-size: 40px; line-height: 1.32; color: #FFF; }
+    .sub-line.kara { padding: 14px 28px; background: rgba(8,12,18,0.82); border: 1.5px solid rgba(255,255,255,0.24); font-size: 58px; line-height: 1.25; text-shadow: 0 4px 16px rgba(0,0,0,0.9); }
     .sub-line .w { display: inline-block; margin: 0 0.2em; transform-origin: 50% 70%; }
 """
 
