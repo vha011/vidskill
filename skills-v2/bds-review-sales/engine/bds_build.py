@@ -1,0 +1,711 @@
+"""Dựng index.html (HyperFrames + GSAP) cho preset bds-review-sales từ storyboard.json + geo.json + timing.json."""
+import html
+import json
+import math
+import os
+import wave
+
+import bds_geo as G
+from icons import TYPE_ICON, poi_svg, benefit_svg
+from bds_input import speakable
+
+W, H, SX, SY = G.W, G.H, G.SX, G.SY
+PANELS = ("lot-card", "photos", "benefits")
+TYPE_DEF = {
+    "hook": {"zoom": 17.0},
+    "site": {"zoom": 19.6, "plan": True},
+    "area": {"zoom": 13.5, "fit": True, "maxz": 15.0},
+    "region": {"zoom": 10.5, "fit": True, "maxz": 12.0},
+    "road": {"zoom": 18.0, "plan": True},
+    "connect": {"zoom": 14.0, "fit": True, "maxz": 16.5},
+    "nearby": {"zoom": 17.0, "fit": True, "maxz": 17.6},
+    "quote": {"zoom": 14.3, "dim": 0.35},
+    "travel": {"zoom": 13.0, "fit": True, "maxz": 15.0},
+    "overview": {"zoom": 13.0, "fit": True, "maxz": 15.0},
+    "cta": {"zoom": 19.4, "plan": True},
+    "map": {"zoom": 16.0},
+}
+COLORS = {"green": "#16d38a", "purple": "#8b3dff", "red": "#ff2448", "blue": "#3d4bff", "yellow": "#ffd21a",
+          "orange": "#ff9f1a", "cyan": "#2fd7ff"}
+LINE_STYLE = {
+    "yellow": {"core": "#ffc928", "w": 9, "glow": "#ffb000", "gw": 26, "dash": None},
+    "magenta": {"core": "#ff3df2", "w": 7, "glow": "#ff3df2", "gw": 22, "dash": "16 12"},
+    "cyan": {"core": "#3ee6ff", "w": 7, "glow": "#25c8ff", "gw": 22, "dash": "16 12"},
+    "orange": {"core": "#ffc21a", "w": 8, "glow": "#ff9f1a", "gw": 20, "dash": "18 12", "under": "#1b1b1b"},
+    "road": {"core": "#2b2c30", "w": 26, "glow": "#000000", "gw": 34, "dash": None, "center": True},
+    "river": {"core": "url(#riverGrad)", "w": 16, "glow": "#36f2d0", "gw": 50, "dash": None},
+}
+esc = lambda s: html.escape(str(s or ""), quote=True)
+r1 = lambda v: round(float(v), 1)
+
+
+# ---------------------------------------------------------------- lời đọc & thời gian
+
+def flatten(sb):
+    out = []
+    for si, sc in enumerate(sb.get("scenes", [])):
+        says = sc.get("say") or []
+        if isinstance(says, str):
+            says = [says]
+        for j, s in enumerate(says):
+            out.append({"scene": si, "text": s, "last": j == len(says) - 1})
+    return out
+
+
+def export_script(sb, voice=""):
+    items = []
+    for f in flatten(sb):
+        t = speakable(f["text"])
+        kind = "question" if t.endswith("?") else ("scene" if f["last"] else "sentence")
+        items.append({"text": t, "pause": kind})
+    return {"voice": sb.get("voice") or voice or None, "pauses": {"sentence": 0.62, "scene": 0.95, "question": 1.2},
+            "lead": 0.4, "tail": 1.4, "sentences": items}
+
+
+def load_timing(proj, sb):
+    flat = flatten(sb)
+    p = os.path.join(proj, "assets", "timing.json")
+    if os.path.isfile(p):
+        tj = json.load(open(p, encoding="utf-8"))
+        ss = tj.get("sentences", [])
+        if len(ss) == len(flat):
+            return [(s["start"], s["end"]) for s in ss], float(tj["total"]), True
+        print(f"  [CẢNH BÁO] timing.json có {len(ss)} câu, storyboard có {len(flat)} câu → ước lượng lại. Chạy lại giọng đọc!")
+    t, out = 0.4, []
+    for f in flat:
+        d = max(1.2, len(speakable(f["text"]).split()) / 3.6)
+        out.append((round(t, 3), round(t + d, 3)))
+        t += d + (0.95 if f["last"] else 0.62)
+    return out, round(t + 0.8, 3), False
+
+
+def scene_windows(sb, times, total):
+    flat = flatten(sb)
+    n = len(sb["scenes"])
+    sents = [[] for _ in range(n)]
+    for f, tt in zip(flat, times):
+        sents[f["scene"]].append(tt)
+    starts = []
+    for k in range(n):
+        if k == 0:
+            starts.append(0.0)
+        else:
+            prev = [s for j in range(k) for s in sents[j]]
+            starts.append(round(prev[-1][1] + 0.12, 3) if prev else 0.0)
+    ends = starts[1:] + [total]
+    return [{"start": starts[k], "end": ends[k], "sents": sents[k]} for k in range(n)]
+
+
+# ---------------------------------------------------------------- góc nhìn camera
+
+def _scene_points(sc, sb, geo, with_polys):
+    pts = [geo["site"]]
+    refs = list(sc.get("pois") or []) + list(sc.get("callouts") or [])
+    for ln in sc.get("lines") or []:
+        refs += [ln.get("to"), ln.get("from")]
+        shp = geo["shapes"].get(G.shape_id(ln))
+        if shp and ln.get("mode") == "drive":
+            pts += [p for line in shp["lines"] for p in line[:: max(1, len(line) // 30)]]
+    for a in sc.get("areas") or []:
+        shp = geo["shapes"].get(G.shape_id(a))
+        if shp:
+            # bỏ phần ranh giới ở xa (vd. Côn Đảo của TP.HCM) để khung không bị kéo ra biển
+            ring = [p for poly in shp["polys"] for p in poly]
+            ds = sorted(G.dist_m(p, geo["site"]) for p in ring)
+            lim = ds[int(len(ds) * 0.95)] * 1.1 if len(ds) > 20 else float("inf")
+            ring = [p for p in ring if G.dist_m(p, geo["site"]) <= lim] or ring
+            if with_polys:
+                pts += ring
+            else:
+                pts.append([sum(p[0] for p in ring) / len(ring), sum(p[1] for p in ring) / len(ring)])
+        if a.get("place"):
+            refs.append(a["place"])
+    for r in refs:
+        if r and r != "site":
+            ll = G.resolve_point(r, sb, geo)
+            if ll:
+                pts.append(ll)
+    return pts
+
+
+def scene_views(sb, geo):
+    views = []
+    for sc in sb.get("scenes", []):
+        if sc.get("type") in PANELS:
+            views.append(None)
+            continue
+        d = TYPE_DEF.get(sc.get("type"), TYPE_DEF["map"])
+        c = G.resolve_point(sc.get("center"), sb, geo) if sc.get("center") else None
+        z = sc.get("zoom")
+        fit = sc.get("fit")
+        if fit:
+            pts = [G.resolve_point(r, sb, geo) for r in fit]
+            pts = [p for p in pts if p]
+        elif d.get("fit"):
+            pts = _scene_points(sc, sb, geo, sc.get("type") in ("area", "region"))
+        else:
+            pts = []
+        if z is None and len(pts) > 1:
+            fc, fz = G.fit_view(pts)
+            z = min(fz, d.get("maxz", 19.6))
+            c = c or fc
+        views.append({"c": c or geo["site"], "z": float(z if z is not None else d["zoom"])})
+    return views
+
+
+def all_views(sb, geo):
+    vs = [v for v in scene_views(sb, geo) if v]
+    if sb.get("scenes") and sb["scenes"][0].get("type") == "hook" and vs:
+        vs.append({"c": vs[0]["c"], "z": vs[0]["z"] - 3.2})
+    return vs
+
+
+# ---------------------------------------------------------------- camera keyframes
+
+def _smooth_inv(f):
+    lo, hi = 0.0, 1.0
+    for _ in range(40):
+        m = (lo + hi) / 2
+        if 3 * m * m - 2 * m ** 3 < f:
+            lo = m
+        else:
+            hi = m
+    return (lo + hi) / 2
+
+
+def layer_state(l, view):
+    s = 2 ** (view["z"] - l["L"])
+    cx, cy = G.to_norm(*view["c"])
+    n = 2 ** l["L"]
+    k = 256 * 2 ** view["z"]
+    x = SX + (l["x0"] / n - cx) * k
+    y = SY + (l["y0"] / n - cy) * k
+    return x, y, s
+
+
+def needed(layers, view):
+    rects = []
+    for l in layers:
+        x, y, s = layer_state(l, view)
+        w, h = l["cols"] * 256 * s, l["rows"] * 256 * s
+        rects.append((l, x, y, w, h))
+    best = None
+    for l, x, y, w, h in rects:
+        ix, iy = w * 0.05, h * 0.05
+        if x + ix <= 0 and y + iy <= 0 and x + w - ix >= W and y + h - iy >= H:
+            best = l["L"] if best is None else max(best, l["L"])
+    out = set()
+    for l, x, y, w, h in rects:
+        if l["L"] > view["z"] + 4 or (best is not None and l["L"] < best):
+            continue
+        if x > W or y > H or x + w < 0 or y + h < 0:
+            continue
+        out.add(l["id"])
+    return out
+
+
+def move_duration(a, b):
+    dz = abs(a["z"] - b["z"])
+    zmin = min(a["z"], b["z"])
+    pa, pb = G.to_norm(*a["c"]), G.to_norm(*b["c"])
+    pan = math.hypot(pa[0] - pb[0], pa[1] - pb[1]) * 256 * 2 ** zmin
+    if dz < 0.05 and pan < 3:
+        return 0.0
+    return round(max(0.8, min(2.4, 0.8 + 0.2 * dz + min(pan / 1500, 0.6))), 2)
+
+
+def camera(layers, sb, views, wins):
+    """Trả (cam_events, vis_events, arrivals). cam_event = [t, dur, ease, [[id,x,y,s],...]]"""
+    cam, vis, arrivals = [], [], {}
+    path = []  # (t, view) keyframes; dur 0 => set
+    scenes = sb["scenes"]
+    map_idx = [i for i, v in enumerate(views) if v]
+    if not map_idx:
+        return cam, vis, arrivals
+    first = views[map_idx[0]]
+    cur = dict(first)
+    if scenes[0].get("type") == "hook":
+        cur = {"c": first["c"], "z": first["z"] - 3.2}
+    path.append((0.0, 0.0, cur, cur))
+    after_panel = None
+    for k, sc in enumerate(scenes):
+        v = views[k]
+        if v is None:
+            if after_panel is None:
+                after_panel = wins[k]["start"] + 0.6
+            continue
+        st = wins[k]["start"]
+        if k == 0 and sc.get("type") == "hook":
+            path.append((0.15, 1.8, cur, v))
+            arrivals[k] = 1.95
+        elif after_panel is not None:
+            path.append((after_panel, 0.0, cur, v))
+            arrivals[k] = st + 0.35
+        else:
+            d = move_duration(cur, v)
+            if d:
+                # cảnh ngắn: camera không được chiếm hết thời gian của cảnh
+                d = round(min(d, max(0.6, (wins[k]["end"] - st) * 0.45)), 2)
+                path.append((st, d, cur, v))
+            arrivals[k] = st + (d or 0.3)
+        after_panel = None
+        cur = v
+
+    state_cache = lambda view: [[l["id"], r1(x), r1(y), round(s, 7)] for l in layers for x, y, s in [layer_state(l, view)]]
+    prev_vis = None
+    for t0, dur, a, b in path:
+        if dur <= 0:
+            cam.append([round(t0, 3), 0, "none", state_cache(b)])
+            nv = needed(layers, b)
+            vis.append([round(t0, 3), sorted(nv)])
+            prev_vis = nv
+            continue
+        n = max(1, math.ceil(abs(b["z"] - a["z"]) / 0.75))
+        ca, cb = G.to_norm(*a["c"]), G.to_norm(*b["c"])
+        kf = []
+        for i in range(n + 1):
+            f = i / n
+            cn = (ca[0] + (cb[0] - ca[0]) * f, ca[1] + (cb[1] - ca[1]) * f)
+            lon = cn[0] * 360 - 180
+            lat = math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * cn[1]))))
+            kf.append((t0 + dur * (_smooth_inv(f) if n > 1 else f), {"c": [lat, lon], "z": a["z"] + (b["z"] - a["z"]) * f}))
+        for i in range(n):
+            (ta, va), (tb, vb) = kf[i], kf[i + 1]
+            nv = needed(layers, va) | needed(layers, vb)
+            vis.append([round(ta, 3), sorted(nv)])
+            cam.append([round(ta, 3), round(tb - ta, 3), "sine.inOut" if n == 1 else "none", state_cache(vb)])
+        nv = needed(layers, b)
+        vis.append([round(t0 + dur, 3), sorted(nv)])
+        prev_vis = nv
+    return cam, vis, arrivals
+
+
+# ---------------------------------------------------------------- vẽ sơ đồ phân lô
+
+def plan_svg(plan, uid):
+    n = int(plan.get("lots", 20))
+    rows = max(1, int(plan.get("rows", 2)))
+    per = math.ceil(n / rows)
+    f = float(plan.get("frontage_m", 5))
+    dep = float(plan.get("depth_m", 20))
+    road = float(plan.get("road_m", 8))
+    inner = float(plan.get("inner_road_m", 6))
+    side = plan.get("road_side", "left")
+    lw = per * f
+    hh = rows * dep + (rows - 1) * inner
+    tw = lw + (road if side in ("left", "right") else 0)
+    x0, y0 = -tw / 2, -hh / 2
+    lx = x0 + (road if side == "left" else 0)
+    p = []
+    if side in ("left", "right"):
+        rx = x0 if side == "left" else x0 + lw
+        ext = hh * 0.35
+        p.append(f'<rect x="{rx:.2f}" y="{y0-ext:.2f}" width="{road:.2f}" height="{hh+2*ext:.2f}" fill="#26272b"/>')
+        p.append(f'<line x1="{rx+road/2:.2f}" y1="{y0-ext:.2f}" x2="{rx+road/2:.2f}" y2="{y0+hh+ext:.2f}" stroke="#fff" '
+                 f'stroke-width="1.6" stroke-dasharray="6 5" vector-effect="non-scaling-stroke"/>')
+        for ex in (rx, rx + road):
+            p.append(f'<line x1="{ex:.2f}" y1="{y0-ext:.2f}" x2="{ex:.2f}" y2="{y0+hh+ext:.2f}" stroke="#d9d9d9" stroke-width="1.4" vector-effect="non-scaling-stroke"/>')
+    for r in range(rows - 1):
+        iy = y0 + (r + 1) * dep + r * inner
+        p.append(f'<rect x="{lx:.2f}" y="{iy:.2f}" width="{lw:.2f}" height="{inner:.2f}" fill="#e9e4dc"/>')
+        p.append(f'<line x1="{lx:.2f}" y1="{iy+inner/2:.2f}" x2="{lx+lw:.2f}" y2="{iy+inner/2:.2f}" stroke="#f2c200" stroke-width="2" vector-effect="non-scaling-stroke"/>')
+    idx = 0
+    for r in range(rows):
+        yy = y0 + r * (dep + inner)
+        for c in range(per):
+            if idx >= n:
+                break
+            idx += 1
+            xx = lx + c * f
+            fs = min(f * 0.42, dep * 0.16)
+            p.append(f'<g class="lot"><rect x="{xx:.2f}" y="{yy:.2f}" width="{f:.2f}" height="{dep:.2f}" fill="#f7b4cb" '
+                     f'stroke="#ffffff" stroke-width="1.3" vector-effect="non-scaling-stroke"/>'
+                     f'<text x="{xx+f/2:.2f}" y="{yy+dep/2:.2f}" font-size="{fs:.2f}" fill="#8a2d4e" text-anchor="middle" '
+                     f'dominant-baseline="middle" font-family="Inter" font-weight="700">{idx}</text></g>')
+    pad = 1.6
+    bx, by, bw, bh = lx - pad, y0 - pad, lw + 2 * pad, hh + 2 * pad
+    if side == "left":
+        bx, bw = x0 - pad, tw + 2 * pad
+    elif side == "right":
+        bw = tw + 2 * pad
+    border = (f'<rect x="{bx:.2f}" y="{by:.2f}" width="{bw:.2f}" height="{bh:.2f}" fill="none" stroke="#2ea8ff" stroke-width="10" '
+              f'opacity=".45" filter="url(#glow6)" vector-effect="non-scaling-stroke"/>'
+              f'<rect x="{bx:.2f}" y="{by:.2f}" width="{bw:.2f}" height="{bh:.2f}" fill="none" stroke="#bfe8ff" stroke-width="3.2" '
+              f'stroke-dasharray="9 6" vector-effect="non-scaling-stroke"/>')
+    return f'<g class="pb">{border}</g>' + "".join(p), tw, hh
+
+
+# ---------------------------------------------------------------- tiện ích vẽ lớp phủ
+
+def _project_lines(view, lines):
+    out = []
+    for line in lines:
+        pts = []
+        for ll in line:
+            x, y = G.to_screen(view, ll)
+            if pts and math.hypot(x - pts[-1][0], y - pts[-1][1]) < 1.5:
+                continue
+            pts.append((x, y))
+        if len(pts) > 1 and any(-400 < x < W + 400 and -400 < y < H + 400 for x, y in pts):
+            out.append(pts)
+    return out
+
+
+def _d(pts, close=False):
+    s = "M" + " L".join(f"{r1(x)},{r1(y)}" for x, y in pts)
+    return s + (" Z" if close else "")
+
+
+def _plen(pts):
+    return sum(math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]) for i in range(len(pts) - 1))
+
+
+def _midpoint(pts, frac=0.5):
+    L = _plen(pts) * frac
+    acc = 0
+    for i in range(len(pts) - 1):
+        seg = math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1])
+        if acc + seg >= L and seg > 0:
+            u = (L - acc) / seg
+            x = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * u
+            y = pts[i][1] + (pts[i + 1][1] - pts[i][1]) * u
+            ang = math.degrees(math.atan2(pts[i + 1][1] - pts[i][1], pts[i + 1][0] - pts[i][0]))
+            if ang > 90:
+                ang -= 180
+            if ang < -90:
+                ang += 180
+            return x, y, ang
+        acc += seg
+    return pts[-1][0], pts[-1][1], 0
+
+
+def _clamp(x, y, mx=90, top=230, bottom=1660):
+    return max(mx, min(W - mx, x)), max(top, min(bottom, y))
+
+
+def _on_screen(x, y, m=40):
+    return m < x < W - m and 150 < y < H - 200
+
+
+class Ov:
+    """Gom phần tử của một cảnh bản đồ."""
+
+    def __init__(self, sid):
+        self.sid = sid
+        self.svg, self.html, self.n = [], [], 0
+
+    def uid(self):
+        self.n += 1
+        return f"{self.sid}e{self.n}"
+
+
+def _times(n_items, arrival, end, sents, ats):
+    span_end = max(arrival + 0.6, end - 1.1)
+    out = []
+    for i in range(n_items):
+        a = ats[i]
+        if a is not None and sents:
+            j = max(0, min(len(sents) - 1, int(a) - 1))
+            out.append(max(arrival, sents[j][0]))
+        else:
+            out.append(arrival + (span_end - arrival) * (i / max(1, n_items)))
+    return [round(t, 3) for t in out]
+
+
+def map_overlay(k, sc, sb, geo, view, win, arrival, proj):
+    o = Ov(f"s{k}")
+    typ = sc.get("type", "map")
+    d = TYPE_DEF.get(typ, TYPE_DEF["map"])
+    items = []  # (kind, spec)
+    if sc.get("price"):
+        items.append(("price", sc["price"]))
+    if sc.get("big_text"):
+        items.append(("big", sc["big_text"]))
+    for a in sc.get("areas") or []:
+        items.append(("area", a))
+    for ln in sc.get("lines") or []:
+        items.append(("line", ln))
+    if sc.get("pois"):
+        items.append(("pois", sc["pois"]))
+    for c in sc.get("callouts") or []:
+        items.append(("callout", c))
+    if sc.get("photo"):
+        items.append(("photo", sc["photo"]))
+    for q in sc.get("quotes") or []:
+        items.append(("quote", q if isinstance(q, dict) else {"text": q}))
+    if sc.get("cta"):
+        items.append(("cta", sc["cta"]))
+    ats = [(s.get("at") if isinstance(s, dict) else None) for _, s in items]
+    times = _times(len(items), arrival + 0.15, win["end"], win["sents"], ats)
+    # chữ lớn bay vào trong lúc camera còn đang lùi ra
+    times = [max(win["start"] + 0.2, arrival - 0.6) if kind == "big" else t for (kind, _), t in zip(items, times)]
+    sfx = []
+
+    # sơ đồ phân lô + ghim lô đất
+    show_plan = sc.get("plan", d.get("plan", False)) and view["z"] >= 17.4
+    sx, sy = G.to_screen(view, geo["site"])
+    plan = sb.get("plan") or {}
+    tag_y = sy - 118
+    if show_plan and _on_screen(sx, sy, -200):
+        ppm = 1 / G.m_per_px(geo["site"][0], view["z"])
+        inner, tw, hh = plan_svg(plan, o.sid)
+        img = plan.get("image")
+        if img and os.path.isfile(os.path.join(proj, img)):
+            iw = float(plan.get("width_m", tw))
+            ihh = float(plan.get("height_m", hh))
+            inner = (f'<image href="{esc(img)}" x="{-iw/2:.1f}" y="{-ihh/2:.1f}" width="{iw:.1f}" height="{ihh:.1f}" '
+                     f'preserveAspectRatio="none"/><g class="pb"><rect x="{-iw/2:.1f}" y="{-ihh/2:.1f}" width="{iw:.1f}" '
+                     f'height="{ihh:.1f}" fill="none" stroke="#bfe8ff" stroke-width="3" stroke-dasharray="9 6" vector-effect="non-scaling-stroke"/></g>')
+            tw, hh = iw, ihh
+        o.svg.append(f'<g data-fx="plan" data-t="{round(arrival + 0.05, 3)}" transform="translate({r1(sx)},{r1(sy)}) '
+                     f'rotate({float(plan.get("angle", 0)):.1f}) scale({ppm:.4f})">{inner}</g>')
+        tag_y = sy - max(tw, hh) * ppm * 0.55 - 40
+    if _on_screen(sx, sy, -100) and not sc.get("hide_site"):
+        pin = (f'<svg class="pinsvg" viewBox="0 0 60 80"><path d="M30 78C30 78 4 46 4 28a26 26 0 0 1 52 0c0 18-26 50-26 50z" '
+               f'fill="#e3262f" stroke="#7d0b12" stroke-width="2"/><circle cx="30" cy="28" r="10" fill="#5a0a10"/></svg>')
+        o.html.append(f'<div class="at" style="left:{r1(sx)}px;top:{r1(sy)}px"><div class="ring" data-fx="pulse" '
+                      f'data-t="{round(arrival, 3)}" data-until="{win["end"]}"></div><div class="pin" data-fx="drop" '
+                      f'data-t="{round(arrival, 3)}">{pin}</div></div>')
+        ty = max(200, tag_y if show_plan else sy - 118)
+        o.html.append(f'<div class="at" style="left:{r1(sx)}px;top:{r1(ty)}px"><div class="cw"><div class="tag" data-fx="pop" '
+                      f'data-t="{round(arrival + 0.1, 3)}">{esc(sb.get("site_label", "VỊ TRÍ QUỸ ĐẤT"))}</div></div></div>')
+
+    for (kind, spec), t in zip(items, times):
+        if kind == "price":
+            o.html.append(f'<div class="priceb"><div class="pre" data-fx="up" data-t="{t}">{esc(spec.get("pre"))}</div>'
+                          f'<div class="price" data-fx="zoomtext" data-t="{round(t+0.25,3)}">{esc(spec.get("value"))}</div>'
+                          f'<div class="sub" data-fx="type" data-t="{round(t+0.8,3)}">{_chars(spec.get("sub"))}</div></div>')
+            sfx.append((t + 0.25, "hit"))
+        elif kind == "big":
+            ys = 760
+            shp = [geo["shapes"].get(G.shape_id(a)) for a in sc.get("areas") or []]
+            shp = [s for s in shp if s]
+            if shp:
+                ring = [p for poly in shp[0]["polys"] for p in poly]
+                _, ys = G.to_screen(view, [sum(p[0] for p in ring) / len(ring), sum(p[1] for p in ring) / len(ring)])
+            ys = max(560, min(1240, ys))
+            lines_html = "".join(f'<div class="big{1 + i % 2}">{esc(x)}</div>' for i, x in enumerate(spec[:3]))
+            o.html.append(f'<div class="bigt" style="top:{r1(ys)}px"><div data-fx="zoomtext" data-t="{t}">{lines_html}</div></div>')
+            sfx.append((t, "whoosh"))
+        elif kind == "area":
+            shp = geo["shapes"].get(G.shape_id(spec))
+            if not shp:
+                continue
+            col = COLORS.get(spec.get("color", "green"), spec.get("color", "#16d38a"))
+            rings = [_project_lines(view, [poly + poly[:1]]) for poly in shp["polys"]]
+            rings = [r[0] for r in rings if r]
+            if not rings:
+                continue
+            dd = " ".join(_d(r, True) for r in rings)
+            L = int(sum(_plen(r) for r in rings)) + 10
+            o.svg.append(f'<path d="{dd}" fill="{col}" fill-opacity="0" fill-rule="evenodd" stroke="#ffffff" stroke-width="4" '
+                         f'stroke-linejoin="round" stroke-dasharray="{L}" stroke-dashoffset="{L}" data-fx="area" data-t="{t}" '
+                         f'data-len="{L}" data-op="{spec.get("opacity", 0.58)}"/>')
+            if spec.get("label"):
+                big = max(rings, key=_plen)
+                cx, cy = _clamp(sum(p[0] for p in big) / len(big), sum(p[1] for p in big) / len(big), 200, 300, 1500)
+                lab = spec["label"] if isinstance(spec["label"], list) else [spec["label"]]
+                inner = "".join(f'<div class="al{1 + i % 2}">{esc(x)}</div>' for i, x in enumerate(lab))
+                o.html.append(f'<div class="at" style="left:{r1(cx)}px;top:{r1(cy)}px"><div class="cm"><div class="alab" data-fx="pop" '
+                              f'data-t="{round(t+0.6,3)}">{inner}</div></div></div>')
+        elif kind == "line":
+            shp = geo["shapes"].get(G.shape_id(spec))
+            segs = _project_lines(view, shp["lines"]) if shp else []
+            if not segs:
+                # không có hình đường (OSM thiếu tên): vẫn hiện nhãn đường cạnh lô đất
+                if spec.get("label") or spec.get("tag"):
+                    lx, ly = _clamp(sx, sy + 150, 200)
+                    o.html.append(f'<div class="at" style="left:{r1(lx)}px;top:{r1(ly)}px"><div class="cm">'
+                                  f'<div class="llab" data-fx="pop" data-t="{t}">{esc(spec.get("label") or spec.get("tag"))}</div></div></div>')
+                continue
+            st = LINE_STYLE.get(spec.get("style", "yellow"), LINE_STYLE["yellow"])
+            uid = o.uid()
+            dur = 1.6 if spec.get("style") in ("river", "road") else 1.2
+            mk = "".join(f'<path class="mk" d="{_d(s)}" stroke="#fff" stroke-width="{st["gw"] + 24}" fill="none" '
+                         f'stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="{int(_plen(s)) + 30}" '
+                         f'stroke-dashoffset="{int(_plen(s)) + 30}" data-len="{int(_plen(s)) + 30}"/>' for s in segs)
+            dd = " ".join(_d(s) for s in segs)
+            body = [f'<path d="{dd}" fill="none" stroke="{st["glow"]}" stroke-width="{st["gw"]}" opacity=".5" '
+                    f'stroke-linecap="round" stroke-linejoin="round" filter="url(#glow10)"/>']
+            if st.get("under"):
+                body.append(f'<path d="{dd}" fill="none" stroke="{st["under"]}" stroke-width="{st["w"] + 5}" stroke-linecap="round" stroke-linejoin="round"/>')
+            dash = f' stroke-dasharray="{st["dash"]}"' if st.get("dash") else ""
+            body.append(f'<path d="{dd}" fill="none" stroke="{st["core"]}" stroke-width="{st["w"]}"{dash} '
+                        f'stroke-linecap="round" stroke-linejoin="round"/>')
+            if st.get("center"):
+                body.append(f'<path d="{dd}" fill="none" stroke="#f5f5f5" stroke-width="3" stroke-dasharray="14 14"/>')
+            o.svg.append(f'<g data-fx="line" data-t="{t}" data-d="{dur}"><mask id="{uid}" maskUnits="userSpaceOnUse" '
+                         f'x="-500" y="-500" width="2080" height="2920">{mk}</mask><g mask="url(#{uid})">{"".join(body)}</g></g>')
+            sfx.append((t, "whoosh"))
+            label = spec.get("label") or spec.get("tag")
+            if label:
+                mx, my, ang = _midpoint(max(segs, key=_plen), spec.get("label_at", 0.5))
+                mx, my = _clamp(mx, my, 160)
+                cls = "ltag" if spec.get("tag") and not spec.get("label") else "llab"
+                o.html.append(f'<div class="at" style="left:{r1(mx)}px;top:{r1(my)}px;transform:rotate({ang:.1f}deg)">'
+                              f'<div class="cm"><div class="{cls}" data-fx="pop" data-t="{round(t + dur * 0.7, 3)}">{esc(label)}</div></div></div>')
+        elif kind == "pois":
+            placed = []
+            for j, key in enumerate(spec):
+                ll = G.resolve_point(key, sb, geo)
+                if not ll:
+                    continue
+                x, y = G.to_screen(view, ll)
+                if not _on_screen(x, y):
+                    continue
+                while any(abs(x - px) < 240 and abs(y - py) < 58 for px, py in placed):
+                    y += 62  # hai tiện ích sát nhau: xếp nhãn xuống dưới
+                placed.append((x, y))
+                p = sb.get("places", {}).get(key, {})
+                icon = p.get("icon") or TYPE_ICON.get(p.get("type", ""), "pin")
+                side = "l" if x > 760 else "r"
+                o.html.append(f'<div class="at" style="left:{r1(x)}px;top:{r1(y)}px"><div class="poi {side}" data-fx="pop" '
+                              f'data-t="{round(t + j * 0.3, 3)}"><div class="pi">{poi_svg(icon)}</div>'
+                              f'<div class="pl">{esc(p.get("name", key))}</div></div></div>')
+            sfx.append((t, "ping"))
+        elif kind == "callout":
+            ll = G.resolve_point(spec, sb, geo)
+            if not ll:
+                continue
+            x, y = G.to_screen(view, ll)
+            if not _on_screen(x, y):
+                continue
+            p = sb.get("places", {}).get(spec, {})
+            src = p.get("photo") or geo.get("thumbs", {}).get(spec)
+            bw, bh = 250, 165
+            # đặt khung ảnh về phía xa lô đất để không che tuyến đường từ lô tới điểm
+            bx = x - bw - 70 if x <= sx else x + 70
+            by = y - bh - 150 if y <= sy else y + 90
+            bx, by = max(50, min(W - bw - 50, bx)), max(230, min(1450, by))
+            lx2, ly2 = bx + bw / 2, (by + bh + 46) if by < y else by
+            o.svg.append(f'<path d="M{r1(x)},{r1(y)} L{r1(lx2)},{r1(ly2)}" stroke="#fff" stroke-width="3" '
+                         f'data-fx="fade" data-t="{t}"/>')
+            o.svg.append(f'<circle cx="{r1(x)}" cy="{r1(y)}" r="9" fill="#fff" stroke="#111" stroke-width="3" data-fx="fade" data-t="{t}"/>')
+            img = f'<img src="{esc(src)}" alt="">' if src else ""
+            o.html.append(f'<div class="callout" style="left:{r1(bx)}px;top:{r1(by)}px;width:{bw}px" data-fx="pop" '
+                          f'data-t="{round(t + 0.15, 3)}">{img}<div class="cl">{esc(p.get("name", spec))}</div></div>')
+            sfx.append((t, "ping"))
+        elif kind == "photo":
+            if os.path.isfile(os.path.join(proj, spec)):
+                o.html.append(f'<div class="inset" data-fx="slide" data-from="-700,0,-8" data-t="{t}"><img src="{esc(spec)}" alt=""></div>')
+        elif kind == "quote":
+            pos = spec.get("pos", "bottom")
+            col = {"yellow": "#ffe14a", "red": "#ff2b3a"}.get(spec.get("color"), "#ffffff")
+            top = 300 if pos == "top" else 1360
+            o.html.append(f'<div class="quote" style="top:{top}px;color:{col}" data-fx="words" data-t="{t}">{_words(spec["text"])}</div>')
+        elif kind == "cta":
+            o.html.append(f'<div class="cta"><div class="c1" data-fx="pop" data-t="{t}">{esc(spec.get("line1"))}</div>'
+                          + (f'<div class="c2" data-fx="pop" data-t="{round(t+0.45,3)}">{esc(spec.get("line2"))}</div>' if spec.get("line2") else "")
+                          + (f'<div class="c3" data-fx="pop" data-t="{round(t+0.9,3)}">☎ {esc(spec.get("phone"))}</div>' if spec.get("phone") else "")
+                          + "</div>")
+            sfx.append((t, "hit"))
+    svg = f'<svg class="ovsvg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">{"".join(o.svg)}</svg>'
+    return svg + "".join(o.html), sfx
+
+
+def _chars(s):
+    # khoảng trắng để ngoài span để dòng dài còn xuống dòng được
+    return "".join(f'<span class="ch">{esc(c)}</span>' if c != " " else " " for c in str(s or ""))
+
+
+def _words(s):
+    return " ".join(f'<span class="w">{esc(w)}</span>' for w in str(s or "").split())
+
+
+# ---------------------------------------------------------------- màn hình nền lưới tối
+
+def panel_html(k, sc, sb, win, proj):
+    typ = sc["type"]
+    st, en = win["start"], win["end"]
+    sents = win["sents"] or [(st + 0.3, en - 0.5)]
+    sfx = [(st + 0.05, "whoosh")]
+    ok = lambda p: p and os.path.isfile(os.path.join(proj, p))
+    out = []
+    if typ == "lot-card":
+        inner, tw, hh = plan_svg(sb.get("plan") or {}, f"p{k}")
+        pad = 4
+        out.append(f'<svg class="pplan" viewBox="{-tw/2-pad:.1f} {-hh/2-pad - hh*0.18:.1f} {tw+2*pad:.1f} {hh*1.36+2*pad:.1f}" '
+                   f'data-fx="plan" data-t="{round(st + 0.25, 3)}"><g data-fx="none">{inner}</g></svg>')
+        t0 = st + 0.9
+        rows = sc.get("rows") or []
+        notes = sc.get("notes") or []
+        n = 1 + len(rows) + len(notes)
+        anchors = [s[0] for s in sents]
+        tt = lambda i: round(max(t0, anchors[min(len(anchors) - 1, i * len(anchors) // max(1, n))] if i else t0), 3)
+        body = [f'<div class="lt" data-fx="type" data-t="{tt(0)}">{_chars(sc.get("title"))}</div>']
+        for i, (a, b) in enumerate(rows):
+            ti = max(tt(i + 1), t0 + 0.8 * (i + 1))
+            body.append(f'<div class="ll" data-fx="type" data-t="{round(ti,3)}">{_chars(a)}</div>'
+                        f'<div class="lv" data-fx="type" data-t="{round(ti + 0.5,3)}">{_chars(b)}</div>')
+        for j, note in enumerate(notes):
+            ti = max(tt(len(rows) + 1 + j), t0 + 0.8 * (len(rows) + 1 + j))
+            body.append(f'<div class="ln" data-fx="type" data-t="{round(ti,3)}">{_chars(note)}</div>')
+        out.append(f'<div class="lcard" data-fx="up" data-t="{round(t0 - 0.3, 3)}">{"".join(body)}</div>')
+        sfx.append((t0, "click"))
+    elif typ == "photos":
+        slots = [(70, 230, 940, 620, "0,-900,-3"), (300, 930, 700, 470, "900,0,4"), (60, 1290, 560, 380, "-800,0,-5")]
+        ph = [p for p in sc.get("photos") or [] if ok(p.get("src") if isinstance(p, dict) else p)]
+        for i, p in enumerate(ph[:3]):
+            p = p if isinstance(p, dict) else {"src": p}
+            x, y, w, h, fr = slots[i]
+            t = round(st + 0.3 + i * max(0.9, (en - st - 1.5) / max(1, len(ph))), 3)
+            cap = f'<div class="pcap">{esc(p.get("caption"))}</div>' if p.get("caption") else ""
+            out.append(f'<div class="pframe" style="left:{x}px;top:{y}px;width:{w}px;height:{h}px" data-fx="slide" '
+                       f'data-from="{fr}" data-t="{t}"><img src="{esc(p["src"])}" alt="">{cap}</div>')
+            sfx.append((t, "whoosh"))
+    elif typ == "benefits":
+        items = sc.get("items") or []
+        n = max(1, len(items))
+        starts = [s[0] for s in sents]
+        bounds = [st + 0.25] + ([max(st + 0.25, starts[i] - 0.2) for i in range(1, n)] if len(starts) == n
+                                else [st + (en - st) * i / n for i in range(1, n)]) + [en]
+        for i, it in enumerate(items):
+            a, b = round(bounds[i], 3), round(bounds[i + 1], 3)
+            ph = [p for p in it.get("photos") or [] if ok(p.get("src"))][:2]
+            imgs = ""
+            if len(ph) == 1:
+                imgs = (f'<div class="bph one" data-fx="slide" data-from="0,700,6" data-t="{round(a+0.7,3)}">'
+                        f'<img src="{esc(ph[0]["src"])}" alt="">{_bcap(ph[0])}</div>')
+            elif len(ph) == 2:
+                imgs = "".join(f'<div class="bph two t{j}" data-fx="slide" data-from="{"-800" if j == 0 else "800"},0,{-4 if j == 0 else 4}" '
+                               f'data-t="{round(a+0.7+j*0.6,3)}"><img src="{esc(p["src"])}" alt="">{_bcap(p)}</div>' for j, p in enumerate(ph))
+            cls = "bitem" + ("" if ph else " solo")
+            out.append(f'<div class="{cls}" data-fx="fade" data-t="{a}" data-exit="{round(b - 0.25, 3) if i < n - 1 else ""}">'
+                       f'<div class="bicon" data-fx="pop" data-t="{a}">{benefit_svg(it.get("icon", "house"), f"g{k}_{i}")}</div>'
+                       f'<div class="btit" data-fx="words" data-t="{round(a+0.25,3)}">{_words(it.get("title"))}</div>{imgs}</div>')
+            sfx.append((a, "ping"))
+    return f'<div class="grid" data-fx="griddrift" data-t="{st}" data-until="{en}"></div>' + "".join(out), sfx
+
+
+def _bcap(p):
+    return f'<div class="bcap">{esc(p.get("caption"))}</div>' if p.get("caption") else ""
+
+
+# ---------------------------------------------------------------- âm thanh
+
+def wav_dur(path):
+    try:
+        with wave.open(path, "rb") as w:
+            return w.getnframes() / float(w.getframerate())
+    except Exception:
+        return 1.0
+
+
+def sfx_tags(proj, events, total):
+    names = {"whoosh": "sfx_whoosh.wav", "hit": "sfx_hit.wav", "ping": "sfx_ping.wav", "click": "sfx_click.wav"}
+    vol = {"whoosh": 0.45, "hit": 0.55, "ping": 0.4, "click": 0.4}
+    pri = {"hit": 0, "whoosh": 1, "ping": 2, "click": 3}
+    chosen = []
+    for t, kind in sorted(events, key=lambda e: (pri[e[1]], e[0])):
+        if t < 0.05 or t > total - 0.5 or any(abs(t - c[0]) < 1.6 for c in chosen):
+            continue
+        chosen.append((t, kind))
+    out = []
+    for i, (t, kind) in enumerate(sorted(chosen)):
+        f = os.path.join(proj, "assets", names[kind])
+        if not os.path.isfile(f):
+            continue
+        d = round(min(wav_dur(f), total - t), 3)
+        out.append(f'<audio id="sfx{i+1}" src="assets/{names[kind]}" data-start="{round(t,3)}" data-duration="{d}" '
+                   f'data-track-index="{20 + i}" data-volume="{vol[kind]}"></audio>')
+    return "\n".join(out)
