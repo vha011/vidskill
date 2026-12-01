@@ -671,6 +671,7 @@ def build_variant(src_dir, proj_dir, plan, aspect):
                     f'tl.to(b, {{ y: 0, duration: 0.34, ease: "bounce.out" }}, {flip_at+0.38:.2f}); }})();'
                 )
             scene_js.append(f'tl.to("#{sid}-cap", {{ borderColor: "#F5D82A", color: "#F5D82A", duration: 0.4 }}, {flip_at+0.25:.2f});')
+            scene_js.append(f'tl.to("#{sid}", {{ opacity: 0, duration: 0.5, ease: "power2.in" }}, {e-0.5:.2f});')
 
     css_layout = _vertical_css() if is_vertical else _horizontal_css()
     html_out = f'''<!doctype html>

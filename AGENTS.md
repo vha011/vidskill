@@ -29,7 +29,7 @@ Khi người dùng yêu cầu làm video (hoặc mở repo và nói "bắt đầ
 > - **B — Đồ họa + cảnh phim AI:** như A, thêm khoảng cứ 25–30 giây một clip 5–8 giây do Muse tạo qua pool `muse2api` (có SFX, không nhạc, không giọng). Em tự viết file prompt, tự gọi `muse.py batch` đẩy qua pool `muse2api` (tự bật server cục bộ nếu chưa chạy, tự điều phối giữa các tài khoản), nhận clip về lưu dạng `01_<noi_dung>.mp4` rồi tự `broll.py ingest` và render bản cuối. Chỉ dùng cho preset ngang 16:9.
 > - **C — Dựng video người nói anh tự quay:** anh đưa file video; em chép lời tiếng Việt trên máy, bỏ khoảng lặng, cắt câu vấp, thêm phụ đề, card chữ/số, cảnh chèn Muse, nhạc, SFX theo skill của herk-edit-kit (`skills-v2/talking-head-edit`). Dọc 9:16, ngang 16:9 hoặc cả hai (ghi "cả hai" để ra 2 file từ một lần dựng), quay ngang hay quay dọc đều được. Muốn đúng phong cách reel của herk thì ghi "kiểu herk" (skill `short-form-edit`; video dài 16:9: `long-form-edit`).
 >
-> **2. Preset** (xem danh sách ở mục 2; gợi ý theo chủ đề: giải thích chung / lịch sử / sự kiện, muốn đẹp nhất → `explained-vox-cards` (card thiết kế sẵn của herk-edit-kit); lịch sử dài → `explained-history-chronicle`, hồ sơ tư liệu → `explained-history-dossier`, kinh tế vĩ mô → `explained-fdi-timeline`, tài chính doanh nghiệp → `explained-data-finance`, bản đồ/địa chính trị → `explained-geo-map`, điều tra → `explained-investigative`, kinh doanh → `explained-gym-business`)
+> **2. Preset** (xem danh sách ở mục 2; gợi ý theo chủ đề: giải thích chung / lịch sử / sự kiện, muốn đẹp nhất → `explained-vox-cards` (card thiết kế sẵn của herk-edit-kit); lịch sử dài → `explained-history-chronicle`, hồ sơ tư liệu → `explained-history-dossier`, kinh tế vĩ mô → `explained-fdi-timeline`, tài chính doanh nghiệp → `explained-data-finance`, bản đồ/địa chính trị → `explained-geo-map`, điều tra → `explained-investigative`, kinh doanh → `explained-gym-business`, bán đất / review bất động sản → `bds-review-sales` (chỉ cần điền bảng `INPUT.md`), quảng bá thành phố / điểm đến / thương hiệu kiểu "MORE …" → `promo-city-montage`)
 >
 > **3. Màu** (chỉ preset có `themes/`; hiện là `explained-history-chronicle` mặc định `paper`, và `explained-history-dossier` với 6 bảng màu `olive-archive`, `slate-intel`, `charcoal-bureau`, `sepia-ledger`, `navy-maritime`, `obsidian-red` — mặc định xoay vòng tự động qua `build_dossier.py plan`): `paper` giấy xám như video mẫu · `sepia-archive` ố vàng hoài cổ · `ocean-chart` xanh lạnh hải đồ · `slate-grid` nền tối lưới kỹ thuật + cam tín hiệu · `sage-graph` xanh rêu kẻ ô ly + đỏ đất nung. Preset khác dùng màu cố định của preset.
 >
@@ -46,9 +46,10 @@ Sau khi có câu trả lời: nhắc lại một dòng tóm tắt lựa chọn, 
 > Ví dụ cực gọn:
 > - `A, cartoon-hyd, 2 phút, Elon Musk chọn Florida hay Texas?` *(tự dùng giọng trong `voice_choice.txt` + cameo đa giọng + tự chọn màu/bối cảnh trong 80 BG + hành động đi/chạy + chạy 1 lệnh `run_hyd.py` xuất vào `output/<slug>/`)*
 > - `A, explained-cartoon-story-hyd, Hải Đăng, 2 phút, Tại sao Nvidia thắng áp đảo AI?`
-> - Alias viết tắt được hỗ trợ: `cartoon-hyd` = `explained-cartoon-story-hyd`, `vox` = `explained-vox-cards`, `dossier` = `explained-history-dossier`, `chronicle` = `explained-history-chronicle`.
+> - Alias viết tắt được hỗ trợ: `cartoon-hyd` = `explained-cartoon-story-hyd`, `vox` = `explained-vox-cards`, `dossier` = `explained-history-dossier`, `chronicle` = `explained-history-chronicle`, `bds` = `bds-review-sales`, `promo` = `promo-city-montage`.
+> - `A, promo, 1 phút, Quảng bá Đà Nẵng` *(sửa `storyboard.json` mẫu theo khung 5 phần trong `skills-v2/promo-city-montage/SKILL.md`, rồi chạy đúng 1 lệnh `run_promo.py <slug>`)*
 
-**Luật mặc định AI tự động áp dụng (người dùng KHÔNG cần nhắc lại):** (a) tra bảng mục 2 chọn preset và tỉ lệ khung; (b) đọc `skills-v2/<preset>/SKILL.md`; (c) với `explained-cartoon-story-hyd`: **tự động** dùng `studio-scene` (chọn bối cảnh đúng chủ đề trong kho 80 BG + mix `props` + `atmosphere`), gắn `"action"` di chuyển (`pace`, `run-back`, `walk-in-left`...) để nhân vật không đứng im, bật cameo đa giọng, và chạy **đúng 1 lệnh `run_hyd.py <slug>`**; (d) với mọi preset khác: chạy đủ 4 bước ở mục 3, lint 0 errors, render vào **`<ROOT>/output/<slug>/<slug>.mp4`** và chạy `package_output.py` để gom trọn bộ file liên quan vào thư mục riêng `<ROOT>/output/<slug>/`. Nếu người dùng muốn thêm clip AI (cách B): làm theo `skills-v2/_shared/BROLL-VIDEO.md`. Chỉ hỏi lại những mục còn thiếu không có mặc định (chủ đề).
+**Luật mặc định AI tự động áp dụng (người dùng KHÔNG cần nhắc lại):** (a) tra bảng mục 2 chọn preset và tỉ lệ khung; (b) đọc `skills-v2/<preset>/SKILL.md`; (c) với `explained-cartoon-story-hyd`: **tự động** dùng `studio-scene` (chọn bối cảnh đúng chủ đề trong kho 80 BG + mix `props` + `atmosphere`), gắn `"action"` di chuyển (`pace`, `run-back`, `walk-in-left`...) để nhân vật không đứng im, bật cameo đa giọng, và chạy **đúng 1 lệnh `run_hyd.py <slug>`**; (c2) với `bds-review-sales`: chỉ điền bảng `INPUT.md` của dự án từ thông tin người dùng (không viết HTML/kịch bản), chạy **đúng 1 lệnh `run_bds.py <slug>`**, rồi đọc `GEO.md` và sửa bảng nếu có cảnh báo; (d) với mọi preset khác: chạy đủ 4 bước ở mục 3, lint 0 errors, render vào **`<ROOT>/output/<slug>/<slug>.mp4`** và chạy `package_output.py` để gom trọn bộ file liên quan vào thư mục riêng `<ROOT>/output/<slug>/`. Nếu người dùng muốn thêm clip AI (cách B): làm theo `skills-v2/_shared/BROLL-VIDEO.md`. Chỉ hỏi lại những mục còn thiếu không có mặc định (chủ đề).
 
 ---
 
@@ -69,10 +70,12 @@ Thư mục làm việc chính của người dùng là `vidskill`. Hai hệ sinh
 │   │   ├── short-form-edit\            (Dọc 9:16 + ngang · Reel người nói kiểu herk, chép từ short-form-edit của herk)
 │   │   ├── long-form-edit\             (Ngang 16:9 · Video người nói dài kiểu herk, chép từ edit-video của herk)
 │   │   ├── animated-story-ai\         (Ngang 16:9 · Hoạt hình 3D nhân vật AI, truyện dài: sổ nhân vật, kịch bản, shot list)
+│   │   ├── promo-city-montage\        (Ngang 16:9 · Montage quảng bá thành phố/điểm đến kiểu "MORE …", 1 lệnh run_promo.py)
 │   │   ├── explained-data-finance\     (Dọc 9:16 · Báo cáo tài chính / cổ phiếu PNJ)
 │   │   ├── explained-geo-map\          (Dọc 9:16 · Địa chính trị / bản đồ Singapore)
 │   │   ├── explained-gym-business\     (Dọc 9:16 · Mô hình kinh doanh / hòa vốn Gym)
 │   │   ├── explained-investigative\    (Dọc 9:16 · Phóng sự điều tra nợ / tòa án Vietjet)
+│   │   ├── bds-review-sales\           (Dọc 9:16 · Review bán đất trên ảnh vệ tinh: điền INPUT.md → run_bds.py)
 │   │   ├── motion-graphics\            (Chuyển động đồ họa ngắn)
 │   │   ├── cinematic-movie\            (Phim ngắn kể chuyện)
 │   │   └── _shared\                    (Fonts Việt hóa, Audio SFX, gsap.min.js)
@@ -114,7 +117,9 @@ Agent tra cứu bảng ánh xạ sau để chọn đúng template gốc trong `s
 | **Geo Map** / Singapore / Bản đồ | `explained-geo-map` | **9:16** (1080×1920) | `video-reference/singapore.mp4` | Bản đồ phẳng màu + ảnh vệ tinh, Vàng nhấn `#FFD708` (vòng tròn, năm, nhãn, đường tàu), Nhãn pop-up, Phụ đề từ khóa vàng |
 | **Gym Business** / Điểm hòa vốn | `explained-gym-business` | **9:16** (1080×1920) | `video-reference/gym center.mp4` | Nền ảnh vệ tinh tối (`#0E1114`), Lime `#CBF73E`, Đỏ `#C5202B`, Bảng giá viền trắng, Thẻ báo highlight lime, Biểu đồ cột, Chú giải bản đồ |
 | **Investigative** / Vietjet Điều tra | `explained-investigative` | **9:16** (1080×1920) | `video-reference/vietjet airline.mp4` | Nền xám than `#252525` có lưới, Lime `#CCF53C`, Đỏ `#E3202E`, Nhãn giấy kraft + lime xé mép, Băng giấy rách, Dây lime nét đứt, Dấu mộc |
+| **BĐS Review Sales** / Review bán đất, quỹ đất | `bds-review-sales` | **9:16** (1080×1920) | `video-reference/bat-dong-san-review-sales.mp4` (từ giây 4) | **Bảng nhập liệu**: AI chỉ điền `INPUT.md` (giá, vị trí, quỹ đất, địa điểm liền kề, lợi ích, lời đọc, từ khóa) → `run_bds.py` tự viết kịch bản, tìm bản đồ OSM, zoom ảnh vệ tinh kiểu Google Earth, sơ đồ phân lô hồng, ranh giới tím/xanh, tuyến phát sáng, thẻ nền lưới tối viền vàng, CTA vàng-đỏ |
 | **Animated Story AI** / Hoạt hình nhân vật AI dài | `animated-story-ai` | **16:9** (1920×1080) | `video-reference/mario-animation-ai.mp4` (68 s mở đầu) | Hình do AI tạo (ảnh khóa → clip 2 s), KHÔNG dùng template HTML để vẽ hình; HyperFrames chỉ ghép clip + giọng + nhạc; đọc `SKILL.md` của skill trước khi làm |
+| **Promo City** / Quảng bá thành phố, điểm đến, thương hiệu | `promo-city-montage` | **16:9** (1920×1080) | `video-reference/vibrant-hcmc.mp4` (60 s) | Montage cảnh thật cắt nhanh 0,8–2,5 s; chữ lớn Be Vietnam Pro ExtraBold trắng/vàng chanh `#F5FF0F` (5 kiểu `stack/build/echo/split/outline`); nhãn địa danh song ngữ 2 góc dưới; logo góc trái; màn kết logo nhiều màu. **Data-driven**: AI chỉ viết `storyboard.json`, chạy `run_promo.py <slug>`; hình lấy từ clip người dùng → Muse → ảnh Wikimedia |
 
 ---
 

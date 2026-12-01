@@ -181,8 +181,29 @@ def cmd_add(args) -> int:
             except OSError:
                 pass
 
+    _sync_html()
     out({"ok": True, "id": name, "path": str(uv.user_voices_path(tts))})
     return 0
+
+
+def _sync_html() -> None:
+    """Tự động chạy sync_voices_html.py để đồng bộ voice_samples/custom_voices.js cho trang nghe_thu_giong.html."""
+    sync_script = os.path.join(HERE, "sync_voices_html.py")
+    if not os.path.isfile(sync_script):
+        return
+    try:
+        import subprocess
+        flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
+        res = subprocess.run(
+            [sys.executable, sync_script],
+            capture_output=True, text=True, check=False, creationflags=flags,
+        )
+        if res.stdout.strip():
+            log(res.stdout.strip())
+        if res.returncode != 0 and res.stderr.strip():
+            log(f"(bỏ qua) sync_voices_html.py lỗi: {res.stderr.strip()}")
+    except Exception as e:  # noqa: BLE001
+        log(f"(bỏ qua) không đồng bộ được HTML giọng: {e}")
 
 
 def cmd_remove(args) -> int:
@@ -194,6 +215,7 @@ def cmd_remove(args) -> int:
     # Nạp lại kèm giọng clone để `delete_user_voice` (cần cờ `_user`) hoạt động.
     tts = _tts()
     uv.delete_user_voice(tts, args.name)
+    _sync_html()
     out({"ok": True, "id": args.name})
     return 0
 
@@ -211,6 +233,7 @@ def cmd_say(args) -> int:
     if out_dir:
         os.makedirs(out_dir, exist_ok=True)
     tts.save(wav, args.out)
+    _sync_html()
     out({"ok": True, "out": args.out, "secs": round(len(wav) / tts.sample_rate, 2)})
     return 0
 

@@ -67,31 +67,30 @@
     .reel {
       position: relative; border-radius: 18px; overflow: hidden;
       border: 1px solid var(--border); background: #090c10;
-      display: grid; grid-template-columns: 1.55fr 1fr; min-height: 410px;
+      display: grid; grid-template-columns: 1.55fr 1fr; height: 440px;
       margin-bottom: 24px;
       box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
     }
-    @media (max-width: 960px) { .reel { grid-template-columns: 1fr; } }
     .reel-media {
       position: relative; background: #07090d; overflow: hidden;
-      aspect-ratio: 16 / 9; cursor: zoom-in;
+      width: 100%; height: 100%; cursor: zoom-in;
       display: flex; align-items: center; justify-content: center;
     }
     .reel-media img {
-      width: 100%; height: 100%; object-fit: cover; display: block;
+      width: 100%; height: 100%; object-fit: contain; display: block;
       transition: opacity 0.25s ease, transform 0.5s ease;
     }
     .reel-media:hover img { transform: scale(1.015); }
     .reel-badge {
-      position: absolute; left: 16px; top: 16px;
+      position: absolute; left: 16px; top: 16px; z-index: 3;
       background: rgba(12, 15, 20, 0.86); border: 1px solid rgba(203, 247, 62, 0.4);
       color: var(--accent); font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em;
       padding: 5px 12px; border-radius: 999px; text-transform: uppercase;
       backdrop-filter: blur(6px);
     }
     .reel-frame-dots {
-      position: absolute; left: 16px; bottom: 16px;
-      display: flex; gap: 6px; z-index: 3;
+      position: absolute; left: 16px; bottom: 16px; right: 16px;
+      display: flex; flex-wrap: wrap; gap: 6px; z-index: 3;
     }
     .frame-dot {
       border: 1px solid rgba(255,255,255,0.28); background: rgba(12, 15, 20, 0.76);
@@ -103,9 +102,16 @@
     .frame-dot.active { background: var(--accent); color: #0c0f14; border-color: var(--accent); }
 
     .reel-info {
-      padding: 26px 26px 22px; display: flex; flex-direction: column; justify-content: space-between;
+      padding: 24px 24px 20px; display: flex; flex-direction: column; justify-content: space-between;
       background: linear-gradient(180deg, #161c26, #10141c);
       border-left: 1px solid var(--border);
+      min-width: 0; height: 100%; overflow: hidden;
+    }
+    .reel-info > div:first-child { min-height: 0; overflow-y: auto; padding-right: 4px; }
+    @media (max-width: 960px) {
+      .reel { grid-template-columns: 1fr; height: auto; }
+      .reel-media { aspect-ratio: 16 / 9; height: auto; }
+      .reel-info { height: auto; border-left: 0; border-top: 1px solid var(--border); }
     }
     .reel-kicker {
       font-size: 11.5px; font-weight: 700; letter-spacing: 0.12em;
@@ -341,11 +347,11 @@
         <span class="brand-logo">VIDSKILL</span>
         <div>
           <h1>Showreel Preset Video &amp; Bảng Màu</h1>
-          <span class="brand-sub">11 preset thực chiến · Ảnh trích trực tiếp từ video render chuẩn · 0 hình lặp</span>
+          <span class="brand-sub">14 preset thực chiến · Ảnh trích trực tiếp từ video render mới nhất · 0 hình lặp</span>
         </div>
       </div>
       <div class="nav-actions">
-        <a class="voice-link" href="nghe_thu_giong.html">🎙️ Nghe thử 25 giọng VieNeu-TTS →</a>
+        <a class="voice-link" href="nghe_thu_giong.html">🎙️ Nghe thử hơn 25 giọng đọc AI nhiều thứ tiếng →</a>
       </div>
     </div>
   </header>
@@ -376,7 +382,7 @@
               <button class="ctrl-btn" id="btn-play">⏸ Tạm dừng</button>
               <button class="ctrl-btn" id="btn-next">Tiếp →</button>
             </div>
-            <span class="count-note" id="reel-counter">1 / 11</span>
+            <span class="count-note" id="reel-counter">1 / 14</span>
           </div>
         </div>
       </div>
@@ -412,13 +418,13 @@
     <!-- Filter bar -->
     <div class="filters">
       <div class="filter-pills">
-        <button class="fbtn active" data-filter="all">Tất cả (11)</button>
-        <button class="fbtn" data-filter="16:9">Ngang 16:9 (6)</button>
-        <button class="fbtn" data-filter="9:16">Dọc 9:16 (6)</button>
-        <button class="fbtn" data-filter="themed">Có chọn bảng màu (4)</button>
-        <button class="fbtn" data-filter="special">Hoạt hình / Quay thật (3)</button>
+        <button class="fbtn active" data-filter="all">Tất cả (14)</button>
+        <button class="fbtn" data-filter="16:9">Ngang 16:9 (9)</button>
+        <button class="fbtn" data-filter="9:16">Dọc 9:16 (8)</button>
+        <button class="fbtn" data-filter="themed">Có chọn bảng màu (10)</button>
+        <button class="fbtn" data-filter="special">Hoạt hình / AI Geek / Quay thật (6)</button>
       </div>
-      <span class="count-note">Chọn bảng màu · Đổi cảnh 1/2/3 trên thẻ 16:9 · Click ảnh để phóng to</span>
+      <span class="count-note">Chọn bảng màu · Đổi cảnh 1/2/3 trên thẻ · Click ảnh để phóng to</span>
     </div>
 
     <!-- Preset Cards Grid -->
@@ -446,9 +452,9 @@
         category: ["16:9", "themed"],
         badge: "KHUYÊN DÙNG · 114 CARD",
         frames: [
-          { src: "showreel_thumbs/explained-vox-cards-1.jpg", label: "Biểu đồ cổ phiếu" },
-          { src: "showreel_thumbs/explained-vox-cards-2.jpg", label: "Đối đầu chéo VS" },
-          { src: "showreel_thumbs/explained-vox-cards-3.jpg", label: "Ảnh báo chí & Clapper" }
+          { src: "showreel_thumbs/explained-vox-cards-1.jpg", label: "Timeline 3 ảnh (Elon Musk)" },
+          { src: "showreel_thumbs/explained-vox-cards-2.jpg", label: "Hồ sơ mật Đại bản doanh TX" },
+          { src: "showreel_thumbs/explained-vox-cards-3.jpg", label: "Phân vai Texas vs Florida" }
         ],
         desc: "Phong cách cắt dán báo chí kiểu Vox: giấy báo, ảnh đen trắng, chữ Fraunces + Archivo, đa ảnh Polaroid theo nhịp câu, bản đồ tuyến thật, biểu đồ chứng khoán, đối đầu chéo VS và bộ chống lặp giữa 100 video.",
         bestFor: "Giải thích chung · Sự kiện · Điều tra · Kinh tế · Công nghệ",
@@ -470,9 +476,9 @@
         category: ["16:9", "themed"],
         badge: "22 LAYOUT · HỖ TRỢ B-ROLL",
         frames: [
-          { src: "showreel_thumbs/explained-history-chronicle-1.jpg", label: "Chuỗi 3 ảnh Polaroid" },
-          { src: "showreel_thumbs/explained-history-chronicle-2.jpg", label: "Mở bài ảnh nền tối" },
-          { src: "showreel_thumbs/explained-history-chronicle-3.jpg", label: "Polaroid băng keo + Số liệu" }
+          { src: "showreel_thumbs/explained-history-chronicle-1.jpg", label: "Đa ảnh Polaroid (Sage Graph)" },
+          { src: "showreel_thumbs/explained-history-chronicle-2.jpg", label: "Polaroid Starbase & Số liệu 0%" },
+          { src: "showreel_thumbs/explained-history-chronicle-3.jpg", label: "Ảnh tư liệu toàn khung" }
         ],
         desc: "Biên niên sử trên giấy (kiểu Chiến tranh Triều Tiên): 22 layout đa dạng (Filmstrip, Đa ảnh Polaroid nối mũi tên, Video B-roll, Bản đồ Natural Earth, Biểu đồ đường/cột, Đối đầu chéo), chữ Barlow Condensed + IBM Plex Mono.",
         bestFor: "Lịch sử dài · Chiến tranh · Địa chính trị · Kinh tế vĩ mô",
@@ -495,9 +501,9 @@
         category: ["16:9", "themed"],
         badge: "V3 · 5.760 TỔ HỢP VỎ",
         frames: [
-          { src: "showreel_thumbs/explained-history-dossier-1.jpg", label: "Bản đồ + Số liệu + Ảnh" },
-          { src: "showreel_thumbs/explained-history-dossier-2.jpg", label: "Bìa hồ sơ toàn khung" },
-          { src: "showreel_thumbs/explained-history-dossier-3.jpg", label: "Trích dẫn & Ảnh tư liệu" }
+          { src: "showreel_thumbs/explained-history-dossier-1.jpg", label: "Số liệu & Lưới đơn vị (Slate Intel)" },
+          { src: "showreel_thumbs/explained-history-dossier-2.jpg", label: "Chuỗi dịch chuyển chiến lược" },
+          { src: "showreel_thumbs/explained-history-dossier-3.jpg", label: "So sánh 2 cột Texas vs Florida" }
         ],
         desc: "Hồ sơ tư liệu mật v3 chống lặp 100+ video: 28 layout beat theo intent, 12 bảng màu (7 nền tối quân sự/tình báo + 5 nền giấy sáng tạp chí/kỹ thuật), 6 chrome, 5 texture, hỗ trợ plan & remix tự động.",
         bestFor: "Hồ sơ mật · Chiến dịch quân sự · Chính sách · Phân tích chuyên sâu",
@@ -525,9 +531,9 @@
         category: ["16:9", "themed", "special"],
         badge: "80 BỐI CẢNH · ĐA GIỌNG",
         frames: [
-          { src: "showreel_thumbs/explained-cartoon-story-hyd-1.jpg", label: "Đối đầu VS 2D" },
-          { src: "showreel_thumbs/explained-cartoon-story-hyd-2.jpg", label: "Hội thoại Phòng Bầu Dục" },
-          { src: "showreel_thumbs/explained-cartoon-story-hyd-3.jpg", label: "Biểu đồ & Nhân vật" }
+          { src: "showreel_thumbs/explained-cartoon-story-hyd-1.jpg", label: "Bối cảnh Showroom + Tên lửa SpaceX" },
+          { src: "showreel_thumbs/explained-cartoon-story-hyd-2.jpg", label: "Gigafactory & Thoại 0% thuế" },
+          { src: "showreel_thumbs/explained-cartoon-story-hyd-3.jpg", label: "Hội thoại đa giọng Mũi Canaveral" }
         ],
         desc: "Hoạt hình kể chuyện 2D Caricature chống lặp 100% (80 bối cảnh + 30 props mix tự do + 6 thời tiết + 8 hành động đi/chạy/quay đầu + kho nhân vật nổi tiếng + cameo đa giọng). Chạy 1 lệnh run_hyd.py xuất vào thư mục riêng.",
         bestFor: "Kinh tế · Chính trị · Công nghệ · Case study đối thoại kịch tính",
@@ -540,22 +546,65 @@
         ]
       },
       {
+        id: "aigeek-documentary",
+        name: "AI Geek Documentary (Bảng Chứng Cứ)",
+        ratio: "16:9",
+        supportsB: false,
+        category: ["16:9", "special"],
+        badge: "MỚI · BẢNG CHỨNG CỨ",
+        frames: [
+          { src: "showreel_thumbs/aigeek-documentary-1.jpg", label: "Mở bài Sarajevo 1914 (Evidence Board)" },
+          { src: "showreel_thumbs/aigeek-documentary-2.jpg", label: "Bản đồ dây đỏ & Thời Báo Viên" },
+          { src: "showreel_thumbs/aigeek-documentary-3.jpg", label: "Ảnh tư liệu ghim & Dấu mộc đỏ" }
+        ],
+        desc: "Phim tài liệu bảng chứng cứ xanh teal kiểu AI Geek: camera lia liên tục trên bản đồ lịch sử, ảnh tư liệu ghim đinh nối dây đỏ, trang báo cổ, dấu mộc đỏ và cảnh phim câm 2D sepia xen kẽ.",
+        bestFor: "Phim tài liệu lịch sử · Điều tra hồ sơ · Sự kiện UFO / Bí ẩn",
+        fixedColors: [
+          { hex: "#122428", label: "Bảng xanh teal" },
+          { hex: "#D0312D", label: "Dây & Mộc đỏ" },
+          { hex: "#EAE3D2", label: "Giấy báo cổ" }
+        ]
+      },
+      {
+        id: "aigeek-blueprint",
+        name: "AI Geek Blueprint (Bản Vẽ Kỹ Thuật)",
+        ratio: "16:9 · 9:16",
+        supportsB: false,
+        category: ["16:9", "9:16", "themed", "special"],
+        badge: "MỚI · RADAR CRT + BLUEPRINT",
+        frames: [
+          { src: "showreel_thumbs/aigeek-blueprint-1.jpg", label: "Tổng quan Hồ sơ Nimitz Blueprint" },
+          { src: "showreel_thumbs/aigeek-blueprint-2.jpg", label: "Màn Radar CRT Phosphor xanh" },
+          { src: "showreel_thumbs/aigeek-blueprint-3.jpg", label: "Khung khóa mục tiêu Tic Tac" }
+        ],
+        desc: "Biến thể bản vẽ kỹ thuật data-driven của AI Geek: tờ drafting lưới mm có tọa độ, icon nét vẽ plotter, chú thích đánh số, khung khóa mục tiêu và màn hình Radar CRT phosphor xanh ngay trên timeline.",
+        bestFor: "Quân sự · Hàng không · Công nghệ · UFO / Radar phân tích kỹ thuật",
+        themes: [
+          { id: "cyanotype", name: "Cyanotype (Xanh Prussian)", bg: "#0D2442", ink: "#E6F1FF", accent: "#F59E0B", accentInk: "#0D2442", red: "#EF4444", note: "Bản vẽ xanh Prussian + cam an toàn" },
+          { id: "graphite", name: "Graphite (Than Chì)", bg: "#16181D", ink: "#F1F5F9", accent: "#F97316", accentInk: "#16181D", red: "#EF4444", note: "Nền than chì kỹ thuật + cam tín hiệu" },
+          { id: "diazo", name: "Diazo (Giấy Can Sáng)", bg: "#ECEAE2", ink: "#12263A", accent: "#1D4ED8", accentInk: "#FFFFFF", red: "#DC2626", note: "Giấy can sáng + mực xanh kỹ thuật + đỏ" }
+        ]
+      },
+      {
         id: "explained-fdi-timeline",
         name: "FDI Timeline (Kinh tế vĩ mô)",
         ratio: "9:16",
         supportsB: false,
-        category: ["9:16"],
-        badge: "DỌC 9:16 · KARAOKE",
+        category: ["9:16", "themed"],
+        badge: "DỌC 9:16 · 6 THEME",
         frames: [
-          { src: "showreel_thumbs/explained-fdi-timeline-1.jpg", label: "3 cảnh thực tế (Thùng hàng · Biểu đồ · Timeline)" }
+          { src: "showreel_thumbs/explained-fdi-timeline-1.jpg", label: "TMĐT VN 2026 (Amber Industrial)" },
+          { src: "showreel_thumbs/explained-fdi-timeline-2.jpg", label: "FDI Mỹ 2027 (Emerald Grid)" }
         ],
-        desc: "Thước TimelineRunner chạy trên đỉnh, thùng hàng xếp tầng, biểu đồ phát sáng, con dấu đỏ và phụ đề Karaoke nhảy từng từ màu Lime cực bắt mắt cho Shorts/TikTok/Reels.",
-        bestFor: "Kinh tế vĩ mô · Chính sách theo năm · Chuỗi cung ứng",
-        fixedColors: [
-          { hex: "#0D0B0C", label: "Nền than" },
-          { hex: "#CBF73E", label: "Lime nhấn" },
-          { hex: "#E3202E", label: "Mộc đỏ" },
-          { hex: "#FFFFFF", label: "Chữ trắng" }
+        desc: "Thước TimelineRunner chạy trên đỉnh, biểu đồ tròn/cột, sơ đồ chính sách phát sáng, ảnh tư liệu đóng mộc đỏ và phụ đề Karaoke nhảy từng từ cực bắt mắt cho Shorts/TikTok/Reels.",
+        bestFor: "Kinh tế vĩ mô · Thương mại điện tử · Chính sách theo năm",
+        themes: [
+          { id: "amber-industrial", name: "Amber Industrial", bg: "#120F0B", ink: "#FFFFFF", accent: "#F59E0B", accentInk: "#120F0B", red: "#DC2626", note: "Nền tối công nghiệp + vàng hổ phách (TMĐT 2026)" },
+          { id: "emerald-grid", name: "Emerald Grid", bg: "#07120E", ink: "#FFFFFF", accent: "#10B981", accentInk: "#07120E", red: "#F43F5E", note: "Lưới xanh ngọc lục bảo (FDI Mỹ 2027)" },
+          { id: "obsidian-lime", name: "Obsidian Lime (Gốc)", bg: "#0D0B0C", ink: "#FFFFFF", accent: "#CBF73E", accentInk: "#0D0B0C", red: "#E5202E", note: "Nền than + Lime nhấn + mộc đỏ chuẩn gốc" },
+          { id: "midnight-cyan", name: "Midnight Cyan", bg: "#081018", ink: "#FFFFFF", accent: "#38BDF8", accentInk: "#081018", red: "#EF4444", note: "Xanh đêm công nghệ + cyan sáng" },
+          { id: "slate-violet", name: "Slate Violet", bg: "#0D0F18", ink: "#FFFFFF", accent: "#A78BFA", accentInk: "#0D0F18", red: "#FB7185", note: "Xanh tím hiện đại cho kinh tế số" },
+          { id: "crimson-press", name: "Crimson Press", bg: "#140D0E", ink: "#FFFFFF", accent: "#FACC15", accentInk: "#140D0E", red: "#E11D48", note: "Nền đỏ trầm + vàng báo chí" }
         ]
       },
       {
@@ -563,18 +612,18 @@
         name: "Data Finance (Tài chính & Cổ phiếu)",
         ratio: "9:16",
         supportsB: false,
-        category: ["9:16"],
-        badge: "DỌC 9:16 · BIỂU ĐỒ",
+        category: ["9:16", "themed"],
+        badge: "DỌC 9:16 · TERMINAL",
         frames: [
-          { src: "showreel_thumbs/explained-data-finance-1.jpg", label: "3 cảnh thực tế (Cột lợi nhuận · Giá cổ phiếu · Tin báo)" }
+          { src: "showreel_thumbs/explained-data-finance-1.jpg", label: "PNJ Khủng hoảng & LNST 2025 (Midnight Bloomberg)" }
         ],
-        desc: "Chuyên báo cáo tài chính, doanh thu & cổ phiếu (kiểu PNJ): biểu đồ cột âm/dương, đồ thị đường phát sáng trên nền vệ tinh, thẻ báo chí và phụ đề Karaoke.",
+        desc: "Chuyên báo cáo tài chính, doanh thu & cổ phiếu (kiểu PNJ): thanh ticker VN30/HOSE, thẻ đối chiếu 3D, biểu đồ cột lợi nhuận gradient, bento 3 trụ cột và phụ đề Karaoke.",
         bestFor: "Báo cáo tài chính · Cổ phiếu · Doanh nghiệp niêm yết",
-        fixedColors: [
-          { hex: "#080F0D", label: "Nền xanh đen" },
-          { hex: "#ADF400", label: "Lime dữ liệu" },
-          { hex: "#FEC73C", label: "Vàng nhấn" },
-          { hex: "#E70A23", label: "Đỏ cảnh báo" }
+        themes: [
+          { id: "midnight-bloomberg", name: "Midnight Bloomberg", bg: "#070D19", ink: "#FFFFFF", accent: "#10B981", accentInk: "#070D19", red: "#F97316", note: "Xanh đêm Bloomberg + ngọc + xanh điện" },
+          { id: "emerald-terminal", name: "Emerald Terminal (Gốc)", bg: "#080F0D", ink: "#FFFFFF", accent: "#ADF400", accentInk: "#080F0D", red: "#E70A23", note: "Xanh đen + Lime dữ liệu + vàng nhấn" },
+          { id: "obsidian-gold", name: "Obsidian Gold", bg: "#0A0A0F", ink: "#FFFFFF", accent: "#FACC15", accentInk: "#0A0A0F", red: "#EF4444", note: "Đen Obsidian + vàng kim + xanh băng" },
+          { id: "carbon-crimson", name: "Carbon Crimson", bg: "#121216", ink: "#FFFFFF", accent: "#FEF08A", accentInk: "#121216", red: "#F43F5E", note: "Than chì + vàng kem + đỏ cảnh báo" }
         ]
       },
       {
@@ -582,17 +631,20 @@
         name: "Geo Map (Bản đồ & Địa chính trị)",
         ratio: "9:16",
         supportsB: false,
-        category: ["9:16"],
+        category: ["9:16", "themed"],
         badge: "DỌC 9:16 · BẢN ĐỒ",
         frames: [
-          { src: "showreel_thumbs/explained-geo-map-1.jpg", label: "3 cảnh thực tế (Bản đồ phẳng · Tuyến tàu · Cảng vệ tinh)" }
+          { src: "showreel_thumbs/explained-geo-map-1.jpg", label: "Cảng biển Việt Nam (Tactical Radar)" }
         ],
-        desc: "Bản đồ phẳng màu kết hợp ảnh vệ tinh (kiểu Singapore): vòng tròn tiêu điểm, năm, đường tuyến tàu/bay màu vàng rực, thẻ pop-up và phụ đề từ khóa vàng.",
-        bestFor: "Địa chính trị · Hạ tầng đô thị · Tuyến hàng hải",
-        fixedColors: [
-          { hex: "#141A22", label: "Nền bản đồ" },
-          { hex: "#FFD708", label: "Vàng tuyến" },
-          { hex: "#FFFFFF", label: "Nhãn sáng" }
+        desc: "Bản đồ vector Natural Earth kết hợp ảnh thực tế: tô vùng chiến lược, thẻ spotlight địa điểm, mũi tên tuyến hàng hải/giao thông phát sáng và phụ đề từ khóa nhấn màu.",
+        bestFor: "Địa chính trị · Cảng biển · Hạ tầng đô thị · Tuyến hàng hải",
+        themes: [
+          { id: "tactical-radar", name: "Tactical Radar", bg: "#0A1914", ink: "#ECFDF5", accent: "#A3E635", accentInk: "#0A1914", red: "#FB923C", note: "Radar chiến thuật xanh đậm + lime + đỏ" },
+          { id: "atlas-coastal", name: "Atlas Coastal (Gốc)", bg: "#6B9AA0", ink: "#1F2937", accent: "#FFD708", accentInk: "#1F2937", red: "#C61F2E", note: "Bản đồ phẳng ven biển + vàng tuyến" },
+          { id: "night-satellite", name: "Night Satellite", bg: "#0B1320", ink: "#F8FAFC", accent: "#FACC15", accentInk: "#0B1320", red: "#EF4444", note: "Vệ tinh ban đêm + vàng sáng" },
+          { id: "vintage-cartography", name: "Vintage Cartography", bg: "#D9CEB2", ink: "#292524", accent: "#B91C1C", accentInk: "#FFFFFF", red: "#991B1B", note: "Bản đồ cổ giấy kem + đỏ son" },
+          { id: "crimson-geopolitics", name: "Crimson Geopolitics", bg: "#141418", ink: "#FFFFFF", accent: "#FBBF24", accentInk: "#141418", red: "#DC2626", note: "Địa chính trị nền tối + đỏ/vàng" },
+          { id: "cobalt-ocean", name: "Cobalt Ocean", bg: "#0F2942", ink: "#FFFFFF", accent: "#F97316", accentInk: "#FFFFFF", red: "#DC2626", note: "Đại dương xanh cobalt + cam nhấn" }
         ]
       },
       {
@@ -600,18 +652,20 @@
         name: "Investigative (Phóng sự điều tra)",
         ratio: "9:16",
         supportsB: false,
-        category: ["9:16"],
+        category: ["9:16", "themed"],
         badge: "DỌC 9:16 · ĐIỀU TRA",
         frames: [
-          { src: "showreel_thumbs/explained-investigative-1.jpg", label: "3 cảnh thực tế (Thu/Chi · Sơ đồ dây nối · Lợi nhuận)" }
+          { src: "showreel_thumbs/explained-investigative-1.jpg", label: "Hồ sơ GDP Việt Nam 2026 (Kraft Archive)" }
         ],
-        desc: "Nền xám than có lưới, nhãn giấy kraft + lime xé mép, băng giấy rách, sơ đồ dây nối nét đứt và dấu mộc tòa án/nợ (kiểu Vietjet).",
-        bestFor: "Phóng sự điều tra · Kiện tụng · Nợ doanh nghiệp",
-        fixedColors: [
-          { hex: "#252525", label: "Nền lưới than" },
-          { hex: "#CCF53C", label: "Lime xé mép" },
-          { hex: "#E3202E", label: "Đỏ hồ sơ" },
-          { hex: "#D6C4A3", label: "Giấy kraft" }
+        desc: "Nền lưới than hồ sơ mật, ảnh Polaroid nghiêng, nhãn giấy kraft, biểu đồ so sánh cột đỏ/vàng, khung kết luận và dấu mộc đóng dấu đỏ cực sắc nét.",
+        bestFor: "Phóng sự điều tra · Hồ sơ kinh tế · Kiện tụng · Nợ doanh nghiệp",
+        themes: [
+          { id: "kraft-archive", name: "Kraft Archive", bg: "#1E1B18", ink: "#FAFAF9", accent: "#F59E0B", accentInk: "#1C1917", red: "#B91C1C", note: "Hồ sơ lưu trữ nâu tối + vàng hổ phách + giấy kraft" },
+          { id: "asphalt-lime", name: "Asphalt Lime (Gốc)", bg: "#252525", ink: "#FFFFFF", accent: "#CCF53C", accentInk: "#111111", red: "#E3202E", note: "Xám than lưới + lime xé mép + đỏ hồ sơ" },
+          { id: "noir-crimson", name: "Noir Crimson", bg: "#141417", ink: "#FFFFFF", accent: "#FACC15", accentInk: "#111111", red: "#DC2626", note: "Nền đen điều tra + vàng + đỏ thẫm" },
+          { id: "cobalt-intel", name: "Cobalt Intel", bg: "#0F172A", ink: "#F8FAFC", accent: "#38BDF8", accentInk: "#0F172A", red: "#EF4444", note: "Tình báo xanh đêm + xanh băng" },
+          { id: "obsidian-amber", name: "Obsidian Amber", bg: "#111214", ink: "#FFFFFF", accent: "#FB923C", accentInk: "#111111", red: "#E11D48", note: "Đen obsidian + cam cảnh báo" },
+          { id: "forest-dossier", name: "Forest Dossier", bg: "#131C18", ink: "#FFFFFF", accent: "#A3E635", accentInk: "#111111", red: "#EF4444", note: "Xanh rêu hồ sơ + lime" }
         ]
       },
       {
@@ -619,17 +673,38 @@
         name: "Gym Business (Mô hình kinh doanh)",
         ratio: "9:16",
         supportsB: false,
-        category: ["9:16"],
+        category: ["9:16", "themed"],
         badge: "DỌC 9:16 · KINH DOANH",
         frames: [
-          { src: "showreel_thumbs/explained-gym-business-1.jpg", label: "3 cảnh thực tế (Vùng vệ tinh · Thẻ báo · Chú giải bản đồ)" }
+          { src: "showreel_thumbs/explained-gym-business-1.jpg", label: "California Fitness vỡ trận (Asphalt Lime)" }
         ],
-        desc: "Nền ảnh vệ tinh tối khoanh vùng phát sáng, thẻ báo highlight lime, biểu đồ cột điểm hòa vốn và chú giải bản đồ địa điểm cạnh tranh.",
-        bestFor: "Mô hình kinh doanh · Điểm hòa vốn · Chiến lược giá",
+        desc: "Case study mô hình kinh doanh & điểm hòa vốn: bảng giá 3 tầng, biểu đồ cột chi phí/doanh thu có mốc nguy hiểm, thẻ trích dẫn báo chí và bản đồ vùng đóng cửa.",
+        bestFor: "Mô hình kinh doanh · Điểm hòa vốn · Case study sụp đổ / tăng trưởng",
+        themes: [
+          { id: "asphalt-lime", name: "Asphalt Lime (Gốc)", bg: "#0E1114", ink: "#FFFFFF", accent: "#CBF73E", accentInk: "#0E1114", red: "#C5202B", note: "Nền tối + Lime nhấn + đỏ chi phí" },
+          { id: "midnight-amber", name: "Midnight Amber", bg: "#0B101B", ink: "#FFFFFF", accent: "#FBBF24", accentInk: "#0B101B", red: "#EF4444", note: "Xanh đêm + vàng hổ phách" },
+          { id: "emerald-biz", name: "Emerald Biz", bg: "#081410", ink: "#FFFFFF", accent: "#34D399", accentInk: "#081410", red: "#F43F5E", note: "Xanh ngọc kinh doanh tăng trưởng" },
+          { id: "cobalt-steel", name: "Cobalt Steel", bg: "#0A1220", ink: "#FFFFFF", accent: "#38BDF8", accentInk: "#0A1220", red: "#F97316", note: "Xanh thép doanh nghiệp công nghệ" },
+          { id: "crimson-dark", name: "Crimson Dark", bg: "#150D10", ink: "#FFFFFF", accent: "#FDE047", accentInk: "#150D10", red: "#E11D48", note: "Đỏ tối cho case study khủng hoảng" },
+          { id: "obsidian-gold", name: "Obsidian Gold", bg: "#0C0C0E", ink: "#FFFFFF", accent: "#F59E0B", accentInk: "#0C0C0E", red: "#E11D48", note: "Đen tuyền + vàng kim cao cấp" }
+        ]
+      },
+      {
+        id: "explained-oversimplified-chibi",
+        name: "OverSimplified Chibi (Hoạt hình hài hước)",
+        ratio: "9:16 · 16:9",
+        supportsB: false,
+        category: ["9:16", "16:9", "special"],
+        badge: "MỚI · 18 NGÀNH NGHỀ CHIBI",
+        frames: [
+          { src: "showreel_thumbs/explained-oversimplified-chibi-1.jpg", label: "Ẩm thực Mỹ · 3 cảnh Chibi (Bản đồ · Trang trại · BBQ)" }
+        ],
+        desc: "Hoạt hình giải thích hài hước kiểu OverSimplified: nhân vật chibi đầu tròn thân chuông, 18 ngành nghề hiện đại, 6 biểu cảm (có shock_jaw há hốc mồm), cameo đa giọng + bong bóng thoại.",
+        bestFor: "Giải thích kiến thức vui · Văn hóa · Lịch sử hài hước · Shorts/TikTok",
         fixedColors: [
-          { hex: "#0E1114", label: "Vệ tinh tối" },
-          { hex: "#CBF73E", label: "Lime nhấn" },
-          { hex: "#C5202B", label: "Đỏ chi phí" }
+          { hex: "#2563EB", label: "Bản đồ xanh" },
+          { hex: "#F59E0B", label: "Nhấn ấm" },
+          { hex: "#1D1916", label: "Nét mực chibi" }
         ]
       },
       {
@@ -662,14 +737,16 @@
         badge: "CHẾ ĐỘ C · QUAY THẬT",
         promptKind: "talking-head",
         frames: [
-          { src: "showreel_thumbs/talking-head-edit-1.jpg", label: "3 cảnh thực tế (Cắt lặng · Retake Cut · Card chèn)" }
+          { src: "showreel_thumbs/talking-head-edit-1.jpg", label: "Bản dọc 9:16 TikTok/Reels (Taylor Swift)" },
+          { src: "showreel_thumbs/talking-head-edit-2.jpg", label: "Bản ngang 16:9 · Split-screen & Thẻ nguồn" },
+          { src: "showreel_thumbs/talking-head-edit-3.jpg", label: "Bản ngang 16:9 · Card số liệu 17–22" }
         ],
-        desc: "Chép lời tiếng Việt offline trên máy (transcribe_vi.py), tự động bỏ khoảng lặng, cắt câu vấp (retake), thêm phụ đề động, card chữ/số, cảnh chèn B-roll và SFX.",
+        desc: "Chép lời tiếng Việt offline trên máy (transcribe_vi.py), tự động bỏ khoảng lặng, cắt câu vấp (retake), thêm phụ đề động, split-screen, card số liệu aurora, cảnh chèn B-roll và SFX.",
         bestFor: "YouTuber · Chuyên gia nói trước ống kính · Podcast cắt ngắn",
         fixedColors: [
-          { hex: "#111318", label: "Video gốc" },
-          { hex: "#CBF73E", label: "Phụ đề nổi" },
-          { hex: "#FFFFFF", label: "Card chữ/số" }
+          { hex: "#0A0E14", label: "Nền Aurora tối" },
+          { hex: "#38BDF8", label: "Card số liệu" },
+          { hex: "#FFFFFF", label: "Phụ đề nổi" }
         ]
       }
     ];
