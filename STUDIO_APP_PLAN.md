@@ -1,270 +1,182 @@
-# KẾ HOẠCH KIẾN TRÚC & TRIỂN KHAI: VIDSKILL STUDIO (WINDOWS DESKTOP APP — RUST / TAURI)
+# KẾ HOẠCH KIẾN TRÚC & TRIỂN KHAI v2: VIDSKILL STUDIO (DESKTOP + THIN SERVER BẢO VỆ SKILL)
 
-> **Mục đích tài liệu:** Bản thiết kế kỹ thuật (Blueprint) để giao cho AI coding (DeepSeek / Agent) triển khai từng giai đoạn một cách chuẩn xác, bám sát mã nguồn hiện có của hệ thống `vidskill`.
-
----
-
-## 1. QUYẾT ĐỊNH NỀN TẢNG: DESKTOP APP (TAURI v2 + RUST)
-
-**Kết luận:** Xây dựng **Windows Desktop App bằng Tauri v2 (Rust backend + Web UI frontend)** — **KHÔNG dùng Electron**, **KHÔNG chỉ làm Web App thuần**.
-
-### Lý do chọn Tauri v2 + Rust
-1. **Chống crack tốt nhất trong nhóm app có giao diện hiện đại:**
-   - Toàn bộ logic bảo mật (đọc phần cứng tạo **Mã máy duy nhất / Hardware ID**, xác thực **Mã kích hoạt** bằng chữ ký số bất đối xứng **Ed25519**, kiểm tra bản quyền trước khi mở khóa chức năng) nằm hoàn toàn trong **Rust native binary (`.exe`)**, không lộ mã nguồn JS/Python như Electron hay Web App.
-   - Có thể áp dụng `strip`, `LTO`, `panic = "abort"` và các lớp anti-tamper/anti-debug trong Rust.
-2. **Gọn nhẹ & hiệu năng cao:**
-   - Dùng sẵn Microsoft Edge WebView2 trên Windows → file `.exe` chỉ ~8–15 MB (nhẹ hơn Electron ~10 lần), tốn ít RAM khi máy đang chạy song song `VieNeu-TTS` và `HyperFrames` render video.
-3. **Tái sử dụng 100% tài nguyên UI có sẵn:**
-   - Frontend dùng HTML/CSS/TypeScript (Vite + React hoặc Vanilla TS) → kế thừa trực tiếp thiết kế dark-mode, dữ liệu preset từ `showreel_presets.html` và dữ liệu 25 giọng từ `nghe_thu_giong.html`.
-4. **Dễ phát triển theo giai đoạn:**
-   - Giai đoạn 1–4 tập trung làm tính năng & test mượt hoàn toàn (có thể bật cờ `LICENSE_ENABLED = false` khi test).
-   - **Giai đoạn 5 (Cuối cùng):** Bật màn hình xác thực mã kích hoạt + build bản phát hành có bảo vệ.
+> **Mục đích tài liệu:** Bản thiết kế kỹ thuật (Blueprint) chính thức để giao cho **Muse / AI Coding Agent** triển khai tiếp từ trạng thái hiện tại của `studio-app/` (xem `CURRENT.md` & `BACKLOG.md`).
+> **Thay thế hoàn toàn** kế hoạch v1 cũ: giữ nguyên **100% thành quả Phase 1 & Phase 2** (`pipeline.rs`, `story.rs`, `media.rs`, `protocol.rs`, 48 Rust tests PASS), chỉ thay đổi kiến trúc **Phase 3 & Phase 5** sang mô hình **Desktop App + Thin Server** nhằm bảo vệ `SKILL.md`, kho Template HTML/GSAP và chống crack — trong khi vẫn dùng **Antigravity Python SDK** và máy khách để render video (tiết kiệm 100% tiền token AI & GPU server).
 
 ---
 
-## 2. BẢN ĐỒ HỆ THỐNG HIỆN CÓ & CẤU TRÚC APP MỚI
+## 1. TRẠNG THÁI HIỆN TẠI & SO SÁNH VỚI KẾ HOẠCH CŨ
 
-### Thư mục hiện có trên máy (`<ROOT>` = thư mục cha của `vidskill`)
-```text
-<ROOT>/
-├── vidskill/
-│   ├── AGENTS.md                        # Luật điều phối & cú pháp lệnh chuẩn
-│   ├── showreel_presets.html            # Nguồn dữ liệu preset, mô tả, ảnh preview, bảng màu
-│   ├── nghe_thu_giong.html              # Nguồn dữ liệu 25 giọng (id, file, gender, region, style, star)
-│   ├── voice_samples/                   # 25 file .wav nghe thử
-│   ├── skills-v2/                       # Các preset & script dùng chung
-│   │   └── _shared/scripts/build_voiceover.py
-│   └── studio-app/                      # <-- [DỰ ÁN MỚI SẼ TẠO TẠI ĐÂY]
-├── herk-edit-kit/                       # Engine render video HyperFrames
-├── VieNeu-TTS/                          # Engine giọng đọc & Instant Voice Cloning (v3 Turbo)
-│   └── .venv/Scripts/python.exe
-└── output/                              # Nơi xuất video MP4 kết quả (<slug>/<slug>.mp4)
-```
+### Những gì ĐÃ XONG & GIỮ NGUYÊN (KHÔNG đập đi làm lại)
+- **Phase 1 (✅ Xong — 10/10 UI E2E PASS):** Tauri v2 + React 18 + Vite 5, giao diện 3 tầng (`PresetCarousel`, `VideoPlayerPanel`, `ChatPanel`, `VoiceStudio`), splitter + đảo panel `⇄`, media URL `http://vidskill.localhost/`, `serve_range` 206, dò `<ROOT>` 3 tầng.
+- **Phase 2 Backend (🟡 Gần xong — 48 Rust tests PASS):**
+  - `src-tauri/src/pipeline.rs` đã chạy trực tiếp dây chuyền 8 bước (`voiceover → mix → assets → cards → lint → render → package → qa`) qua `run_step` + event streaming + `cancel_step` + `check_env`.
+  - `src-tauri/src/story.rs` sinh `script.json` + `storyboard.json` tất định (sẽ giữ làm fallback offline/test và bộ schema chuẩn).
+  - `clone_voice` backend + `api.cloneVoice()` frontend đã có.
 
-### Cấu trúc thư mục đề xuất cho `vidskill/studio-app/`
+### Những gì THAY ĐỔI so với kế hoạch v1 (bắt buộc để bảo vệ Skill)
+| Hạng mục | Kế hoạch v1 (Cũ — **ĐÃ BỎ**) | Kế hoạch v2 (Mới — **ÁP DỤNG**) |
+|---|---|---|
+| **Danh sách Presets & Showreels** | Chép tay tĩnh từ `showreel_presets.html` vào `catalog.ts` | Tải động từ **Thin Server (`GET /api/v1/showreels`)**, có cache local; Admin cập nhật mẫu mới lúc nào khách thấy ngay |
+| **Phase 3: Antigravity SDK** | Trỏ workspace thẳng vào `<ROOT>/vidskill` chứa `AGENTS.md` + `skills-v2/` trần; in raw chat/thoughts; có nút mở Google Antigravity App đồng bộ prompt | **Không có `AGENTS.md`/`skills-v2/` trên máy khách.** Tách **Create Agent** (Form + skill giải mã trong RAM) và **Edit Agent** (Chat sửa JSON không nạp `SKILL.md`); khóa raw output |
+| **Bước `cards` (Biên dịch HTML/GSAP)** | Chạy `cards.py` / `build_*.py` + kho template trên máy khách | **Chuyển lên Thin Server (`POST /api/v1/compile`)**: gửi `storyboard.json` + độ dài audio → nhận bundle HTML/JS đã minify cho **đúng 1 video** → render xong xóa sạch thư mục tạm |
+| **Phase 5: License & Chống crack** | Ed25519 + HWID offline thuần | Nâng cấp **Ed25519 + HWID + Server Session Key** + Certificate Pinning + đóng gói Python bằng **Nuitka** + Watermarking theo license |
+
+> **Bẫy kỹ thuật cần tiếp tục giữ từ `BACKLOG.md`:**
+> - Media URL **phải** là `http://vidskill.localhost/...` (không dùng `vidskill://media/...`).
+> - Build release **phải** dùng `npm run tauri build` / `npx tauri build` (không dùng `cargo build --release` riêng lẻ).
+
+---
+
+## 2. KIẾN TRÚC TỔNG THỂ (DESKTOP APP + THIN SERVER)
+
 ```text
-studio-app/
-├── src-tauri/                           # [RUST CORE]
-│   ├── Cargo.toml                       # tauri v2, notify, tokio, ed25519-dalek, sha2, sysinfo/wmi
-│   ├── tauri.conf.json
-│   └── src/
-│       ├── main.rs                      # Entry point
-│       ├── lib.rs                       # Đăng ký Tauri commands & state
-│       ├── config.rs                    # Tự động tìm <ROOT>, vidskill, VieNeu-TTS, output
-│       ├── watcher.rs                   # Theo dõi thư mục <ROOT>/output/ (notify crate)
-│       ├── media.rs                     # Liệt kê video output, ảnh QA, serve/stream file an toàn
-│       ├── bridge.rs                    # Quản lý tiến trình Python Bridge (Antigravity + VieNeu-TTS)
-│       └── license/                     # [PHASE 5 - LÀM CUỐI CÙNG]
-│           ├── mod.rs                   # Trạng thái kích hoạt, đọc/ghi file license
-│           ├── hwid.rs                  # Sinh Mã máy duy nhất (Hardware ID)
-│           └── verify.rs                # Xác thực Activation Key bằng Ed25519 Public Key
-├── bridge/                              # [PYTHON BRIDGE] Chạy bằng VieNeu-TTS/.venv/Scripts/python.exe
-│   ├── server.py                        # Local RPC/HTTP/WebSocket (chỉ lắng nghe 127.0.0.1)
-│   ├── antigravity_client.py            # Cầu nối gửi/nhận chat với Google Antigravity
-│   └── voice_clone.py                   # Xử lý upload audio 3–8s → clone giọng qua VieNeu-TTS v3 Turbo
-├── tools/                               # [ADMIN TOOL - KHÔNG ĐÓNG GÓI VÀO APP CLIENT]
-│   └── keygen/                          # Tool Rust CLI cho Admin tạo Activation Key từ Mã máy
-└── src/                                 # [FRONTEND UI — Vite + React + TypeScript]
-    ├── App.tsx
-    ├── components/
-    │   ├── TopHeader.tsx                # Trạng thái kết nối Antigravity, nút mở app Antigravity, nút Đảo Panel
-    │   ├── PresetCarousel.tsx           # Tầng 1: Card preset + Prev/Next + nút đưa lệnh vào Chat
-    │   ├── VideoPlayerPanel.tsx         # Tầng 2A: Play/Pause, Stop, -5s, +5s, seekbar, chọn lịch sử video
-    │   ├── ChatPanel.tsx                # Tầng 2B: Khung chat yêu cầu tạo/sửa video + progress log
-    │   ├── VoiceStudio.tsx              # Tầng 3: Danh sách 25+ giọng, lọc, nghe thử, upload clone
-    │   └── LicenseModal.tsx             # [PHASE 5] Màn hình nhập mã kích hoạt + Mã máy + nút Copy
-    └── data/
-        ├── presets.ts                   # Tách sạch từ showreel_presets.html
-        └── voices.ts                    # Tách sạch từ nghe_thu_giong.html + merge custom_voices
+┌──────────────────────────────────────────────────────────────────────────┐
+│                 THIN SERVER (VPS 1-2 vCPU, 1-2GB RAM, ~$5-10/tháng)      │
+│                          FastAPI + SQLite + Caddy (HTTPS)                │
+│                                                                          │
+│  [Tài sản bí mật - KHÔNG BAO GIỜ phân phối xuống máy khách]              │
+│  ├── skills_store/     (SKILL.md tối giản cho từng preset)               │
+│  ├── templates_store/  (Kho HTML/CSS/GSAP cards + themes)                │
+│  ├── compiler/         (cards.py, build_*.py — biên dịch JSON → HTML)    │
+│  └── showreels/        (Danh sách showreels + ảnh/video preview cập nhật)│
+└───────────────────────────────▲──────────────────────────────────────────┘
+                                │ HTTPS + Certificate Pinning
+                                │ + AES-256-GCM Payload (Session Key)
+┌───────────────────────────────▼──────────────────────────────────────────┐
+│                MÁY KHÁCH WINDOWS (studio-app — Tauri v2 + Rust)          │
+│                                                                          │
+│  [Frontend React]                                                        │
+│  ├── Tầng 1: PresetCarousel (tải Showreels từ Server + cache local)      │
+│  ├── Tầng 2A: VideoPlayerPanel (xem output/, tự reload khi video-ready)  │
+│  ├── Tầng 2B: Create Form (tạo mới) + Safe Edit Chat (sửa storyboard)    │
+│  └── Tầng 3: VoiceStudio (25 giọng + Upload Clone giọng VieNeu-TTS)      │
+│                                                                          │
+│  [Rust Core (src-tauri)]                                                 │
+│  ├── pipeline.rs (8 bước; đổi bước `cards` gọi Server /api/v1/compile)   │
+│  ├── server_client.rs (reqwest + Cert Pinning gọi Thin Server)           │
+│  ├── crypto.rs (AES-256-GCM giải mã skill trong RAM + zeroize)           │
+│  ├── watcher.rs (notify crate theo dõi output/ phát event video-ready)   │
+│  └── license/ (HWID + Ed25519 + Windows Credential Manager)              │
+│                                                                          │
+│  [Python Worker — đóng gói Nuitka khi release]                           │
+│  ├── antigravity_runner.py (Create Agent: RAM skill | Edit Agent: Schema)│
+│  ├── validator.py (JSON Schema + giới hạn độ dài field + sinh diff text) │
+│  └── Local Render: VieNeu-TTS → HyperFrames → FFmpeg → .mp4 (xóa temp)   │
+└──────────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## 3. ĐẶC TẢ CHI TIẾT CÁC TÍNH NĂNG
+## 3. CƠ CHẾ BẢO VỆ TÀI SẢN 5 LỚP (BẮT BUỘC TUÂN THỦ)
 
-### 3.1. Tầng 1 — Thanh Preset Carousel (Trên cùng)
-- Hiển thị danh sách các preset từ `showreel_presets.html` / `AGENTS.md`:
-  - `explained-vox-cards` (16:9), `explained-history-dossier` (16:9), `explained-history-chronicle` (16:9), `explained-cartoon-story-hyd` (16:9), `explained-fdi-timeline` (9:16), `explained-data-finance` (9:16), `explained-geo-map` (9:16), `explained-gym-business` (9:16), `explained-investigative` (9:16), `talking-head-edit`, `animated-story-ai`.
-- **Nút điều hướng:** Có nút **Quay lại (Prev ◀)** và **Tiếp theo (Next ▶)** để trượt qua các card preset (hỗ trợ cả cuộn ngang mượt).
-- **Nội dung mỗi Card:** Ảnh preview, tên preset, badge tỉ lệ (`16:9` / `9:16`), chọn nhanh bảng màu (nếu preset có `themes/` như `history-chronicle`, `history-dossier`).
-- **Nút "Đưa vào khung Chat":**
-  - Tự động lắp ghép chuỗi lệnh chuẩn theo `AGENTS.md` vào ô nhập chat (kèm giọng đang chọn ở Tầng 3), ví dụ:
-    ```text
-    A, explained-vox-cards, Thùy Dung, 2 phút, [Nhập chủ đề video tại đây]
-    ```
-  - Focus con trỏ ngay vào đoạn `[Nhập chủ đề video tại đây]` để người dùng gõ chủ đề và nhấn Gửi.
+### Lớp 1: Khóa đầu ra Chat & Tách 2 Agent *(Chặn moi prompt qua chat)*
+1. **Create Agent (Tạo video lần đầu):**
+   - Nhận đầu vào qua **Form có cấu trúc** (Preset, Theme, Giọng đọc, Thời lượng, Chủ đề/Nội dung bài viết).
+   - Nhận bản `skill` giải mã từ RAM vào `LocalAgentConfig(system_instructions=...)`, ép đầu ra là JSON `script.json` + `storyboard.json` hợp lệ.
+2. **Edit Agent (Chat sửa video — Multi-turn):**
+   - Khi dự án đã có `storyboard.json`, mọi tin nhắn chỉnh sửa của user (*"Đổi cảnh 3 sang biểu đồ cột"*, *"Rút ngắn lời thoại đoạn 2"*...) đi qua **Edit Agent**.
+   - Edit Agent **KHÔNG nạp `SKILL.md` bí mật** — chỉ nạp `storyboard.json` hiện tại + JSON Schema công khai của các loại card và thuộc tính cho phép.
+3. **Khóa hiển thị đầu ra (`ChatPanel`):**
+   - **Tuyệt đối không in raw text hay `thoughts` của AI ra giao diện.**
+   - Validate chặt JSON bằng `validator.py` + giới hạn độ dài từng field (ví dụ: `title <= 80` ký tự, `narration <= 500` ký tự/cảnh) để chặn hành vi lừa AI nhét `SKILL.md` vào nội dung cảnh.
+   - Nếu AI trả về sai schema → từ chối hiển thị và báo lỗi chung chung (*"Không thể xử lý yêu cầu, vui lòng thử lại"*).
+   - Phản hồi trên `ChatPanel` do **code app tự sinh từ phép so sánh (diff)** giữa `storyboard` cũ và mới (ví dụ: *"✓ Đã cập nhật Cảnh 3 (`bar_chart`) và rút gọn lời thoại Cảnh 2"*).
 
-### 3.2. Tầng 2 — Khu vực làm việc 2 Panel + Nút Đảo vị trí (`⇄`)
-- Mặc định: **Trái = Khung xem Video**, **Phải = Khung Chat**.
-- **Nút Đảo 2 Panel (`⇄ Swap Panels`):**
-  - Đặt ở thanh công cụ giữa hoặc trên header.
-  - Khi bấm, hoán đổi vị trí Trái ↔ Phải mượt mà (dùng CSS Flex/Grid order) và lưu lại vào `localStorage` để giữ nguyên cho lần mở sau.
-  - Cho phép kéo thay đổi độ rộng 2 panel (resizable splitter).
+### Lớp 2: Rút gọn `SKILL.md` & Biên dịch HTML trên Server
+- `SKILL.md` cấp cho máy khách viết ở mức **tối giản** (chỉ mô tả tư duy chia cảnh & loại card trừu tượng).
+- Toàn bộ kho Template HTML/CSS/GSAP, quy tắc dàn trang chi tiết, timing và script biên dịch (`cards.py`, `build_*.py`) **nằm trên Server**.
+- Cấp skill theo chế độ **Lazy Load**: user chọn preset nào mới gọi `/api/v1/skill` lấy đúng preset đó (có rate-limit/ngày).
+- Bước `cards` trong `pipeline.rs` gọi `POST /api/v1/compile` nhận bundle HTML/JS đã minify cho **riêng 1 video đó**; sau bước `package` xuất `.mp4` thì **xóa sạch thư mục HTML tạm**.
 
-#### Panel Video Player (`VideoPlayerPanel`)
-- **Bộ nút điều khiển bắt buộc:**
-  - `Play / Pause` (phím tắt `Space`).
-  - `Stop` (dừng phát và đưa thời gian về `00:00`).
-  - `Pre -5s` (tua lùi 5 giây, phím tắt `←`).
-  - `Next +5s` (tua tiến 5 giây, phím tắt `→`).
-- **Tiện ích bổ sung:**
-  - Thanh timeline (seekbar) hiển thị `mm:ss / mm:ss`, chỉnh âm lượng, tốc độ phát (`0.75x`, `1x`, `1.25x`, `1.5x`), nút toàn màn hình.
-  - Dropdown/thanh chọn **Lịch sử video trong `<ROOT>/output/`** (tự động quét các file `<slug>/<slug>.mp4`, sắp xếp mới nhất lên đầu).
-  - Nút mở nhanh thư mục chứa video (`output/<slug>/`) và xem ảnh QA (`<slug>-qa.jpg`).
-  - **Tự động cập nhật:** Khi Antigravity render xong file `.mp4` mới (hoặc ghi đè file cũ sau khi sửa), Rust `watcher.rs` gửi event xuống Frontend → Video Player tự nạp video mới nhất (kèm cache-bust timestamp) và hiện thông báo *"Video mới đã sẵn sàng!"*.
+### Lớp 3: Bảo vệ đường truyền (Chặn Fiddler / Charles / mitmproxy)
+- **Certificate Pinning** trong Rust (`server_client.rs` dùng `reqwest` + `rustls`): chỉ tin đúng SPKI/certificate hash của domain server. Phát hiện MITM proxy → ngắt kết nối ngay.
+- **Mã hóa tầng ứng dụng (AES-256-GCM):** Nội dung skill từ `/api/v1/skill` được mã hóa bằng **session key ngắn hạn** (cấp khi xác thực `license_id + HWID`), không gửi chữ rõ kể cả bên trong HTTPS.
 
-#### Panel Chat (`ChatPanel`)
-- Khung hội thoại 2 chiều: tin nhắn User và phản hồi từ Google Antigravity.
-- Hiển thị **trạng thái tiến độ realtime** khi AI đang làm việc (ví dụ: *Đang soạn kịch bản → Đang tạo giọng VieNeu-TTS → Đang render HyperFrames → Hoàn tất*).
-- Hỗ trợ **chat nối tiếp nhiều lượt (Multi-turn)** để chỉnh sửa video hiện tại (ví dụ: *"Đổi giọng sang Hải Đăng"*, *"Cảnh 3 chữ hơi nhỏ, tăng kích thước lên 20%"*, *"Rút ngắn đoạn mở đầu còn 5 giây"*).
-- Có nút **"Phiên mới (New Video)"** để bắt đầu 1 dự án video khác sạch ngữ cảnh.
+### Lớp 4: In-Memory Only & Đóng gói nhị phân
+- **Không ghi `SKILL.md` xuống ổ đĩa:** Rust giải mã trong RAM (`crypto.rs`), truyền sang `antigravity_runner` qua stdin/IPC (không tạo file `.md` tạm), sau đó xóa sạch vùng nhớ bằng `zeroize`.
+- **Đóng gói script Python bằng Nuitka** thành binary (`.exe`/`.pyd`) khi release, không phân phối file `.py` trần.
+- **Tắt DevTools** trong bản Tauri release (`devtools: false`), Cargo profile: `strip = true`, `lto = true`, `panic = "abort"`.
+- **Không** làm nút đồng bộ/đẩy prompt sang ứng dụng Google Antigravity desktop bên ngoài.
 
-### 3.3. Tầng 3 — Kho Giọng Đọc & Upload Clone Giọng (`VoiceStudio`)
-- **Hiển thị 25 giọng sẵn có** (đọc từ `nghe_thu_giong.html` & phát trực tiếp file từ `vidskill/voice_samples/*.wav`) + các giọng người dùng tự clone.
-- **Bộ lọc đa điều kiện (kết hợp được với nhau):**
-  - Giới tính: `Tất cả` | `Nam` | `Nữ`
-  - Vùng miền: `Tất cả` | `Bắc` | `Trung` | `Nam`
-  - Nhãn: `⭐ Nổi bật` | `🎙️ Giọng đã Clone`
-  - Ô tìm kiếm nhanh theo tên giọng.
-- **Hành động trên mỗi Card giọng:**
-  - Nút **Nghe thử** (chỉ phát 1 giọng tại 1 thời điểm — bấm giọng mới tự dừng giọng đang phát).
-  - Nút **"Chọn giọng này"**: đặt làm giọng đang hoạt động (tự động cập nhật vào câu lệnh preset khi bấm đưa vào chat, đồng thời tùy chọn lưu vào `voice_choice.txt`).
-- **Tính năng Upload & Clone giọng mới:**
-  - Form gọn (hoặc Modal):
-    1. Chọn/kéo thả file âm thanh mẫu (`.wav` hoặc `.mp3`, khuyến nghị 3–8 giây, rõ tiếng).
-    2. Nhập tên giọng (ví dụ: `Giọng Anh Hùng`), chọn Giới tính & Vùng miền.
-    3. (Tùy chọn) Nhập câu mẫu nghe thử (mặc định có sẵn 1 câu tiếng Việt chuẩn).
-  - **Luồng xử lý Backend (`voice_clone.py`):**
-    1. Lưu file gốc vào `vidskill/custom_voices/<slug>/ref.wav` (tự chuẩn hóa format bằng FFmpeg nếu là `.mp3`).
-    2. Gọi **VieNeu-TTS v3 Turbo** (`instant voice cloning`, có sẵn auto-denoise) để tổng hợp 1 file `preview.wav` cho người dùng nghe thử ngay.
-    3. Ghi metadata vào `vidskill/custom_voices/voices.json`.
-    4. **Mở rộng `skills-v2/_shared/scripts/build_voiceover.py`:** Nếu tên giọng nằm trong `custom_voices/voices.json`, truyền `ref_audio` tương ứng vào `tts.infer(...)` để toàn bộ pipeline làm video dùng được giọng clone mượt mà như giọng mặc định.
+### Lớp 5: Watermarking theo License
+- Server tự động chèn dấu vân tay vô hình (zero-width characters hoặc biến thể cụm từ gắn với mã băm `license_id`) vào skill khi trả về để truy vết tài khoản nếu bị rò rỉ.
 
 ---
 
-## 4. CƠ CHẾ KẾT NỐI GOOGLE ANTIGRAVITY (BRIDGE ARCHITECTURE)
+## 4. ĐẶC TẢ THIN SERVER (`vidskill-server/` — Repo Private riêng)
 
-### Luồng hoạt động tổng thể
 ```text
-[Tauri Frontend UI]
-       │ (Tauri invoke / WebSocket local)
-       ▼
-[Rust Core (src-tauri)] ──(notify crate)──► Theo dõi <ROOT>/output/**/*.mp4
-       │ (Spawn & quản lý lifecycle)
-       ▼
-[Python Bridge (bridge/server.py)]
-       ├──► Google Antigravity Engine (SDK / App)
-       │      • Workspace: <ROOT>/vidskill (tự đọc AGENTS.md + skills-v2)
-       │      • Thực thi tool, chạy script, render video ra <ROOT>/output/
-       └──► VieNeu-TTS (.venv)
-              • Clone giọng & sinh file preview.wav
+vidskill-server/
+├── Dockerfile
+├── docker-compose.yml          # FastAPI + Caddy (tự động HTTPS)
+├── Caddyfile
+├── requirements.txt            # fastapi, uvicorn, pydantic, cryptography, pyjwt
+├── app/
+│   ├── main.py                 # Entry point + rate limiting
+│   ├── config.py               # Biến môi trường (Ed25519 keys, JWT secret, admin key)
+│   ├── db.py                   # SQLite (licenses, devices, usage_logs, showreels)
+│   ├── crypto.py               # Ed25519 verify, AES-256-GCM encrypt, watermarking
+│   ├── routes/
+│   │   ├── auth.py             # POST /api/v1/auth/activate, /refresh
+│   │   ├── showreels.py        # GET  /api/v1/showreels + Admin CRUD cập nhật showreel
+│   │   ├── skill.py            # POST /api/v1/skill (trả skill mã hóa + watermark)
+│   │   └── compile.py          # POST /api/v1/compile (storyboard.json → HTML bundle)
+│   └── compiler/               # Chuyển các script cards.py, build_*.py & templates lên đây
+└── data/
+    ├── skills/                 # Các file SKILL.md tối giản theo từng preset
+    ├── showreels/              # showreels.json + thumbnail/video demo
+    └── vidskill.db
 ```
 
-### Chi tiết kết nối Antigravity
-- **Cơ chế chính (Khuyên dùng — ổn định nhất cho chat nhiều lượt):**
-  - `bridge/antigravity_client.py` sử dụng **Antigravity Python SDK** (`pip install google-antigravity`, class `Agent` + `LocalAgentConfig` với `CapabilitiesConfig()` bật quyền chạy lệnh & sửa file trong workspace `<ROOT>/vidskill`).
-  - Mỗi phiên làm video giữ 1 instance `Agent` để user chat đi chat lại (tạo video → xem → chat sửa → render lại) ngay trên cùng 1 hội thoại, stream `token`, `thoughts`, và `tool_calls` realtime về khung Chat.
-- **Tích hợp bật Google Antigravity App đã cài trên máy:**
-  - Rust có lệnh `launch_antigravity_app` (tìm đường dẫn cài đặt Google Antigravity trên Windows và mở ứng dụng khi user bật chế độ đồng bộ hoặc bấm nút *"Mở Google Antigravity App"* trên header).
-  - Nếu hệ thống có cấu hình biến `ANTIGRAVITY_LS_ADDRESS` & `ANTIGRAVITY_CSRF_TOKEN`, có thể hỗ trợ tùy chọn đẩy prompt qua `ConversationService/CreateConversation` để phiên làm việc hiện trực tiếp trên ứng dụng desktop Antigravity.
-- **Auto-detect kết quả Video:**
-  - Rust dùng crate `notify` theo dõi `<ROOT>/output/`.
-  - Khi phát hiện file `.mp4` được tạo mới hoặc cập nhật (debounce ~1.5 giây sau khi ghi xong để tránh đọc file đang render dở), Rust emit event `video-ready` kèm đường dẫn file lên Frontend → Video Player tự động load và hiển thị.
+### Hợp đồng API
+| Endpoint | Method | Xác thực | Mô tả |
+|---|---|---|---|
+| `/api/v1/auth/activate` | `POST` | Public | Nhận `{ hwid, activation_key }`. Xác thực chữ ký Ed25519 + HWID + hạn dùng → trả `{ access_token, session_key_wrapped, expires_at }`. |
+| `/api/v1/showreels` | `GET` | Token | Trả danh sách preset & showreels (`version`, danh sách preset, themes, URL preview). App cache local và chỉ tải lại khi `version` đổi. |
+| `/api/v1/admin/showreels` | `POST/PUT` | Admin Key | Cho phép Admin cập nhật/thêm mới danh sách showreels & preset trực tiếp trên server. |
+| `/api/v1/skill` | `POST` | Token | Nhận `{ preset_id, theme }`. Kiểm tra quota ngày → gắn watermark theo `license_id` → mã hóa AES-256-GCM bằng session key → trả payload mã hóa. |
+| `/api/v1/compile` | `POST` | Token | Nhận `{ preset_id, theme, storyboard_json, audio_durations }`. Validate schema → biên dịch HTML/CSS/GSAP → minify → trả về bundle `.zip` của **duy nhất 1 video đó**. |
 
 ---
 
-## 5. CHẾ ĐỘ XÁC THỰC MÃ KÍCH HOẠT & CHỐNG CRACK (RUST — PHASE 5)
+## 5. LỘ TRÌNH TRIỂN KHAI CHO MUSE (TIẾP NỐI TRỰC TIẾP TỪ `CURRENT.md`)
 
-> **Lưu ý quan trọng:** Toàn bộ phần này đặt sau feature flag `require_license` (mặc định **TẮT** trong quá trình phát triển & test Phase 1–4; chỉ **BẬT** và hoàn thiện ở **Phase 5** sau khi anh xác nhận app đã chạy hoàn hảo).
+> **Chỉ dẫn cho Muse:**
+> - **Phase 1 đã xong** (giữ nguyên). Thực hiện lần lượt từng mục bên dưới; sau mỗi Phase phải chạy `cargo test` và `npm run build` xanh trước khi đi tiếp.
+> - Giữ cờ `DEV_BYPASS_LICENSE = true` trong Phase 2–4; chỉ bật `false` ở Phase 5 sau khi User xác nhận Phase 1–4 ĐẠT.
 
-### 5.1. Cơ chế sinh Mã máy duy nhất (Hardware ID — `src-tauri/src/license/hwid.rs`)
-- Rust truy vấn trực tiếp phần cứng Windows (WMI / WinAPI, không gọi lệnh shell dễ bị giả mạo):
-  1. `MachineGuid` (Windows Registry)
-  2. Motherboard Serial / BIOS UUID
-  3. CPU ProcessorId
-  4. Disk Drive Serial (ổ hệ điều hành)
-- Nối các giá trị + chuỗi salt bí mật biên dịch trong binary → băm **SHA-256** → định dạng gọn dễ đọc & gửi cho Admin:
-  - Ví dụ: `VSK-8F3A-92C1-4D7E-B109`
+### Phase 2 (Đóng nốt phần còn thiếu)
+1. **UI Upload giọng clone trong `VoiceStudio.tsx`:** Thêm nút chọn/kéo-thả `.wav/.mp3` → gọi `api.cloneVoice({ action: "create" })` → phát thử `preview.wav` ngay trên UI + bộ lọc `"Giọng đã Clone"`.
+2. **Sửa `clone_voice` blocking trong Rust:** Đổi `Command::output()` sang spawn + event (giống `run_step` trong `pipeline.rs`) để UI không bị đơ khi clone giọng.
+3. **Tích hợp `custom_voices/voices.json`:** Cập nhật `build_voiceover.py` tự nhận diện `ref_audio` cho giọng đã clone.
+- **Nghiệm thu Phase 2:** Upload 1 file giọng 5s → nghe thử mượt không đơ UI → chạy pipeline tạo voiceover thành công bằng giọng vừa clone; `cargo test` xanh.
 
-### 5.2. Cơ chế Mã kích hoạt không thể tạo Keygen (Ed25519 Asymmetric Signature)
-- **Không dùng thuật toán đối xứng hay chuỗi cứng** (vì dịch ngược sẽ viết được keygen).
-- Dùng chữ ký số bất đối xứng **Ed25519** (`ed25519-dalek` trong Rust):
-  - **Admin giữ `PRIVATE_KEY`** (trong tool nội bộ `tools/keygen/`, tuyệt đối không phân phối).
-  - **App Client chỉ nhúng `PUBLIC_KEY`** (32 bytes, an toàn dù bị soi binary).
-- **Cấu trúc Payload của License:**
-  ```json
-  {
-    "hwid": "VSK-8F3A-92C1-4D7E-B109",
-    "plan": "PRO",
-    "expires_at": 1893456000
-  }
-  ```
-  *(Nếu bán vĩnh viễn thì `expires_at: null`)*
-- **Activation Key gửi cho khách:** `Base32/Base64Url(payload_bytes + "." + ed25519_signature_64bytes)`.
-- **Quy trình kích hoạt trên máy khách:**
-  1. Mở app → nếu chưa có license hợp lệ → hiện **Màn hình Xác thực (License Gate)** che toàn bộ app (và ở tầng Rust, mọi Tauri command quan trọng như `send_chat`, `clone_voice`, `render` đều từ chối chạy nếu trạng thái `is_licensed == false`, tránh bị bypass bằng DevTools!).
-  2. Màn hình hiển thị:
-     - **Mã máy duy nhất** của khách (`VSK-xxxx-xxxx-xxxx-xxxx`) + nút **"📋 Copy mã máy để gửi Admin"**.
-     - Ô nhập **Mã kích hoạt (Activation Key)** + nút **"Kích hoạt"**.
-  3. Khi khách dán key → Rust giải mã payload → kiểm tra chữ ký bằng `PUBLIC_KEY` → kiểm tra `payload.hwid == current_machine_hwid` → kiểm tra hạn sử dụng (nếu có).
-  4. Hợp lệ → lưu license vào `%APPDATA%\VidskillStudio\license.dat` → mở khóa app.
+### Phase 3A: Dựng Thin Server (`vidskill-server/`)
+1. Khởi tạo dự án FastAPI + SQLite + Docker + Caddyfile theo mục 4.
+2. Triển khai 4 API cốt lõi (`/auth/activate`, `/showreels` + `/admin/showreels`, `/skill` mã hóa AES-256-GCM + watermark, `/compile` biên dịch `storyboard.json` → HTML bundle đã minify).
+3. Chuyển các script biên dịch (`cards.py`, `build_*.py`) và kho template từ repo local lên `vidskill-server/app/compiler/`.
+- **Nghiệm thu Phase 3A:** Viết `pytest` kiểm thử đủ 4 API: thêm showreel mới thấy ngay ở `/showreels`, `/skill` trả ciphertext + watermark, `/compile` sinh được bundle HTML hợp lệ cho HyperFrames.
 
-### 5.3. Gia cố chống crack khi Build Release (`Cargo.toml` & Tauri)
-- Tắt hoàn toàn DevTools trong bản Release (`devtools: false`).
-- `Cargo.toml` release profile:
-  ```toml
-  [profile.release]
-  opt-level = "z"
-  lto = true
-  codegen-units = 1
-  panic = "abort"
-  strip = true
-  ```
-- Kiểm tra bản quyền **tại tầng Rust backend** cho mỗi lệnh cốt lõi (không chỉ ẩn/hiện modal bằng JS).
-- Dùng `tools/keygen` (Rust CLI) cho Admin:
-  ```bash
-  keygen.exe --hwid VSK-8F3A-92C1-4D7E-B109 --plan PRO --days 365
-  ```
+### Phase 3B: Kết nối Server + Antigravity SDK An toàn + Watcher
+1. **`PresetCarousel.tsx`:** Tải danh sách Showreels từ `GET /api/v1/showreels` (fallback cache local khi offline).
+2. **Rust `server_client.rs` & `crypto.rs`:** Gọi `/skill`, giải mã **trong RAM**, truyền sang Python qua stdin/IPC rồi `zeroize` ngay lập tức (không ghi file `.md` ra ổ cứng).
+3. **Python `antigravity_runner.py` + `validator.py`:**
+   - **Tạo mới (Form):** Chạy `google-antigravity` SDK với `system_instructions` từ RAM → xuất `script.json` + `storyboard.json` → validate schema & giới hạn độ dài từng field.
+   - **Sửa video (Edit Chat):** Chỉ nạp `storyboard.json` hiện tại + JSON Schema công khai (**không nạp `SKILL.md`**) → validate → sinh câu tóm tắt diff hiển thị trên `ChatPanel` (tuyệt đối không in raw text/thoughts).
+4. **Cập nhật bước `cards` trong `pipeline.rs`:** Sau bước `voiceover`/`mix`/`assets`, gửi `storyboard.json` + độ dài audio lên Server `POST /api/v1/compile` → giải nén bundle HTML vào thư mục tạm → chạy `render` (HyperFrames) + `package` (FFmpeg) + `qa` → **xóa sạch thư mục HTML tạm**.
+5. **Rust `watcher.rs` (`notify` crate):** Theo dõi `<ROOT>/output/` (debounce ~1.5s) → emit event `video-ready` để `VideoPlayerPanel` tự nạp video mới nhất.
+- **Nghiệm thu Phase 3B:** Chọn preset từ server → điền form tạo video → AI viết kịch bản, server biên dịch HTML, máy khách render `.mp4` và tự hiện lên `VideoPlayerPanel` → gõ chat sửa cảnh/lời thoại → video cập nhật bản mới; kiểm tra ổ đĩa không sót `SKILL.md` hay HTML tạm; test prompt injection vào ô chủ đề & ô chat đều bị chặn.
 
----
+### Phase 4: UX Polish & Nghiệm thu tổng thể
+- Xử lý lỗi rõ ràng (mất mạng tới server, hết quota ngày, thiếu môi trường, hủy tác vụ giữa chừng).
+- Hoàn thiện responsive cho nhiều kích thước màn hình Windows.
+- **Checkpoint:** User trực tiếp test trọn vẹn luồng tạo & sửa video; xác nhận **ĐẠT** mới sang Phase 5.
 
-## 6. LỘ TRÌNH TRIỂN KHAI CHO DEEPSEEK (5 PHASE — LÀM TUẦN TỰ)
-
-> **Chỉ dẫn cho DeepSeek:** Thực hiện lần lượt từng Phase. Kết thúc mỗi Phase phải kiểm tra chạy được (compile xanh + test được tính năng của Phase đó) trước khi sang Phase tiếp theo. **KHÔNG làm Phase 5 trước khi người dùng xác nhận Phase 1–4 đã test đạt.**
-
-### Phase 1: Khởi tạo khung Tauri v2 (Rust) + Giao diện 3 tầng (Chưa cần AI)
-- Khởi tạo dự án Tauri v2 + React/Vite/TypeScript trong `vidskill/studio-app/`.
-- Xây dựng **Tầng 1 (PresetCarousel)** đọc dữ liệu preset tách từ `showreel_presets.html`, có nút Prev/Next, chọn bảng màu, và nút *"Đưa vào chat"*.
-- Xây dựng **Tầng 2 (Split Workspace)**:
-  - `VideoPlayerPanel`: Play/Pause, Stop, `-5s`, `+5s`, seekbar, quét và phát thử ngay các file `.mp4` đang có sẵn trong `<ROOT>/output/`.
-  - `ChatPanel`: UI khung chat + nút nhận lệnh từ Preset Carousel.
-  - Nút **Đảo 2 Panel (`⇄`)** hoạt động mượt, lưu trạng thái.
-- Xây dựng **Tầng 3 (VoiceStudio)**: đọc 25 giọng từ `nghe_thu_giong.html`, phát audio từ `vidskill/voice_samples/`, đủ bộ lọc (Nam/Nữ, Bắc/Trung/Nam, Nổi bật) và nút Chọn giọng.
-- **Tiêu chí nghiệm thu Phase 1:** Mở app Windows `.exe` (chế độ dev) xem được video có sẵn trong `output/`, tua ±5s/Stop mượt, đảo được 2 panel, lọc và nghe thử được 25 giọng, bấm chọn preset đẩy được câu lệnh vào ô chat.
-
-### Phase 2: Tích hợp Python Bridge & Voice Cloning (VieNeu-TTS)
-- Viết `bridge/server.py` (FastAPI/uvicorn trên `127.0.0.1`, port động hoặc cấu hình) chạy bằng `<ROOT>/VieNeu-TTS/.venv/Scripts/python.exe`, được Rust tự khởi động khi mở app và tự tắt khi đóng app.
-- Viết `bridge/voice_clone.py`: nhận file upload `.wav/.mp3` + metadata → gọi VieNeu-TTS v3 Turbo tạo `preview.wav` → lưu vào `vidskill/custom_voices/`.
-- Cập nhật `VoiceStudio` UI để upload giọng mới, hiện ngay giọng vừa clone vào danh sách và lọc được theo mục `Giọng đã Clone`.
-- Cập nhật `skills-v2/_shared/scripts/build_voiceover.py` hỗ trợ tự nhận diện giọng từ `custom_voices/voices.json`.
-- **Tiêu chí nghiệm thu Phase 2:** Upload 1 file giọng 5 giây → sinh được file nghe thử → nghe lại được ngay trên UI và gọi thử `build_voiceover.py` thành công với giọng mới.
-
-### Phase 3: Cầu nối Google Antigravity & Tự động nạp Video kết quả
-- Cài và kết nối `bridge/antigravity_client.py` với **Antigravity Python SDK** (`google-antigravity`), trỏ workspace về `<ROOT>/vidskill`.
-- Stream phản hồi chat & trạng thái thực thi (WebSocket) từ Python Bridge → UI `ChatPanel`.
-- Thêm nút mở **Google Antigravity App** từ Rust (`launch_antigravity_app`).
-- Viết `src-tauri/src/watcher.rs` (dùng crate `notify`) theo dõi `<ROOT>/output/` → tự động đẩy video mới render xong lên `VideoPlayerPanel`.
-- **Tiêu chí nghiệm thu Phase 3:** Chọn preset + giọng → bấm đưa vào chat → nhập chủ đề → gửi → thấy AI chạy và tự hiện video kết quả bên Video Player → chat tiếp yêu cầu chỉnh sửa → video cập nhật bản mới.
-
-### Phase 4: Tinh chỉnh UX & Người dùng nghiệm thu toàn bộ tính năng
-- Hoàn thiện xử lý lỗi (thiếu môi trường, mất kết nối bridge, hủy tác vụ đang chạy, cảnh báo khi render lỗi).
-- Tối ưu giao diện responsive cho nhiều kích thước màn hình Windows.
-- **Checkpoint:** Người dùng trực tiếp test trọn vẹn luồng tạo & sửa video. Chỉ sau khi người dùng xác nhận **ĐẠT** mới chuyển sang Phase 5.
-
-### Phase 5 (CUỐI CÙNG): Màn hình Xác thực Bản quyền & Đóng gói Chống Crack (Rust)
-- Triển khai `src-tauri/src/license/` (`hwid.rs`, `verify.rs`, `mod.rs`) dùng **Ed25519**.
-- Triển khai `src/components/LicenseModal.tsx` (hiển thị Mã máy duy nhất + nút Copy gửi Admin + ô nhập Activation Key).
-- Bật kiểm tra license ở tầng Rust cho tất cả command quan trọng + tắt DevTools bản release.
-- Xây dựng tool CLI nội bộ `tools/keygen/` cho Admin sinh mã kích hoạt từ Mã máy.
-- Build bản cài đặt Windows hoàn chỉnh (`npm run tauri build`) với cấu hình `strip + LTO + panic=abort`.
-- **Tiêu chí nghiệm thu Phase 5:** Mở app trên máy chưa kích hoạt bị chặn ở màn hình License → Copy mã máy → chạy `keygen` tạo mã → dán vào kích hoạt thành công → khởi động lại app vào thẳng không cần nhập lại; đổi mã sai hoặc mã của máy khác bị từ chối.
+### Phase 5 (CUỐI CÙNG): License Ed25519 + Hardening & Build Release
+1. Triển khai `src-tauri/src/license/` (`hwid.rs`, `verify.rs`, `mod.rs`) dùng **Ed25519** + lưu token vào **Windows Credential Manager**.
+2. Triển khai `LicenseModal.tsx` (hiển thị HWID + nút Copy gửi Admin + ô nhập Activation Key) và khóa mọi Tauri command cốt lõi ở tầng Rust khi chưa kích hoạt.
+3. Bật **Certificate Pinning** trong `server_client.rs` theo SPKI hash của domain server thật.
+4. Xây dựng CLI nội bộ `tools/keygen/` cho Admin sinh `Activation Key` từ HWID.
+5. Đóng gói Python worker bằng **Nuitka**; cấu hình Release (`devtools: false`, `strip = true`, `lto = true`, `panic = "abort"`) và build bộ cài bằng `npx tauri build`.
+- **Nghiệm thu Phase 5:** Máy chưa kích hoạt bị chặn ở cả UI, Rust và Server; bật Fiddler/mitmproxy bị app ngắt kết nối; kích hoạt đúng HWID chạy mượt; sai HWID hoặc đổi key bị từ chối.

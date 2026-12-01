@@ -655,20 +655,27 @@ def build_variant(src_dir, proj_dir, plan, aspect):
             if is_vertical:
                 scene_js.append(
                     f'(() => {{ const a=document.getElementById("{sid}-w1"), b=document.getElementById("{sid}-w2"); '
+                    f'const rows=a.closest(".swap-rows"), fs=rows.querySelectorAll(".sw-fixed"); '
+                    f'const mw=Math.max(a.offsetWidth, b.offsetWidth); a.style.width=mw+"px"; b.style.width=mw+"px"; '
+                    f'if (fs.length===2) {{ const fw=Math.max(fs[0].offsetWidth, fs[1].offsetWidth); fs[0].style.width=fw+"px"; fs[1].style.width=fw+"px"; }} '
+                    f'if (rows.scrollWidth > 960) {{ rows.style.transform="scale("+(960/rows.scrollWidth).toFixed(4)+")"; }} '
                     f'const dy=b.getBoundingClientRect().top - a.getBoundingClientRect().top; '
                     f'tl.to(a, {{ y: dy, x: 64, duration: 0.36, ease: "power2.inOut" }}, {flip_at:.2f}); '
-                    f'tl.to(a, {{ x: 0, duration: 0.32, ease: "back.out(1.6)" }}, {flip_at+0.36:.2f}); '
+                    f'tl.to(a, {{ x: 0, duration: 0.32, ease: "back.out(1.6)" }}, {flip_at+0.37:.2f}); '
                     f'tl.to(b, {{ y: -dy, x: -64, duration: 0.36, ease: "power2.inOut" }}, {flip_at:.2f}); '
-                    f'tl.to(b, {{ x: 0, duration: 0.32, ease: "back.out(1.6)" }}, {flip_at+0.36:.2f}); }})();'
+                    f'tl.to(b, {{ x: 0, duration: 0.32, ease: "back.out(1.6)" }}, {flip_at+0.37:.2f}); }})();'
                 )
             else:
                 scene_js.append(
                     f'(() => {{ const a=document.getElementById("{sid}-w1"), b=document.getElementById("{sid}-w2"); '
+                    f'const st=a.closest(".swap-stage"); '
+                    f'const mw=Math.max(a.offsetWidth, b.offsetWidth); a.style.width=mw+"px"; b.style.width=mw+"px"; '
+                    f'if (st.scrollWidth > 1760) {{ st.style.transform="scale("+(1760/st.scrollWidth).toFixed(4)+")"; }} '
                     f'const dx=b.offsetLeft - a.offsetLeft; '
                     f'tl.to(a, {{ x: dx, y: -48, duration: 0.38, ease: "power2.inOut" }}, {flip_at:.2f}); '
-                    f'tl.to(a, {{ y: 0, duration: 0.34, ease: "bounce.out" }}, {flip_at+0.38:.2f}); '
+                    f'tl.to(a, {{ y: 0, duration: 0.34, ease: "bounce.out" }}, {flip_at+0.39:.2f}); '
                     f'tl.to(b, {{ x: -dx, y: 48, duration: 0.38, ease: "power2.inOut" }}, {flip_at:.2f}); '
-                    f'tl.to(b, {{ y: 0, duration: 0.34, ease: "bounce.out" }}, {flip_at+0.38:.2f}); }})();'
+                    f'tl.to(b, {{ y: 0, duration: 0.34, ease: "bounce.out" }}, {flip_at+0.39:.2f}); }})();'
                 )
             scene_js.append(f'tl.to("#{sid}-cap", {{ borderColor: "#F5D82A", color: "#F5D82A", duration: 0.4 }}, {flip_at+0.25:.2f});')
             scene_js.append(f'tl.to("#{sid}", {{ opacity: 0, duration: 0.5, ease: "power2.in" }}, {e-0.5:.2f});')
@@ -813,9 +820,9 @@ def _horizontal_css():
     .scene-swap { position: absolute; inset: 0; background: #0A0E14; z-index: 35; opacity: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-bottom: 120px; overflow: hidden; }
     .swap-orb { position: absolute; width: 1300px; height: 650px; bottom: -220px; left: 310px; background: radial-gradient(ellipse at center, rgba(255,59,48,0.38) 0%, rgba(55,189,248,0.16) 45%, transparent 72%); }
     .swap-kicker { font-family: "PlexMono", monospace; font-size: 22px; letter-spacing: 0.24em; color: #F5D82A; margin-bottom: 28px; z-index: 2; }
-    .swap-stage { position: relative; width: 1760px; height: 220px; display: flex; align-items: center; justify-content: center; gap: 22px; z-index: 2; white-space: nowrap; }
+    .swap-stage { position: relative; width: max-content; height: 220px; display: flex; align-items: center; justify-content: center; gap: 22px; z-index: 2; white-space: nowrap; transform-origin: center center; }
     .sw-fixed { font-weight: 800; font-size: 72px; color: rgba(240,238,233,0.88); white-space: nowrap; }
-    .sw-word { display: inline-flex; align-items: center; justify-content: center; width: 310px; padding: 14px 0; border-radius: 22px; font-weight: 800; font-size: 72px; position: relative; white-space: nowrap; }
+    .sw-word { display: inline-flex; align-items: center; justify-content: center; width: auto; min-width: 240px; padding: 14px 32px; box-sizing: border-box; border-radius: 22px; font-weight: 800; font-size: 72px; position: relative; white-space: nowrap; }
     .swap-caption { font-size: 30px; color: rgba(240,238,233,0.78); margin-top: 32px; z-index: 2; padding: 12px 28px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); }
     .sub-wrap { position: absolute; left: 150px; right: 150px; bottom: 38px; height: 0; z-index: 50; pointer-events: none; }
     .sub-line { position: absolute; left: 0; right: 0; bottom: 0; width: fit-content; max-width: 1480px; margin: 0 auto; text-align: center; opacity: 0; padding: 14px 32px; border-radius: 16px; background: rgba(8,12,18,0.86); border: 1px solid rgba(255,255,255,0.22); font-weight: 700; font-size: 34px; line-height: 1.35; color: #FFF; }
@@ -863,10 +870,10 @@ def _vertical_css():
     .scene-swap { position: absolute; inset: 0; background: #0A0E14; z-index: 35; opacity: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 120px 60px 360px 60px; overflow: hidden; }
     .swap-orb { position: absolute; width: 1100px; height: 800px; bottom: -180px; left: -10px; background: radial-gradient(ellipse at center, rgba(255,59,48,0.38) 0%, rgba(55,189,248,0.16) 45%, transparent 72%); }
     .swap-kicker { font-family: "PlexMono", monospace; font-size: 22px; letter-spacing: 0.22em; color: #F5D82A; margin-bottom: 44px; z-index: 2; }
-    .swap-rows { display: flex; flex-direction: column; gap: 36px; align-items: center; z-index: 2; }
+    .swap-rows { display: flex; flex-direction: column; gap: 36px; align-items: center; z-index: 2; transform-origin: center center; }
     .swap-row { display: flex; align-items: center; gap: 24px; white-space: nowrap; }
-    .sw-fixed { font-weight: 800; font-size: 76px; color: rgba(240,238,233,0.9); width: 340px; text-align: right; white-space: nowrap; }
-    .sw-word { display: inline-flex; align-items: center; justify-content: center; width: 360px; padding: 16px 0; border-radius: 24px; font-weight: 800; font-size: 76px; position: relative; white-space: nowrap; }
+    .sw-fixed { font-weight: 800; font-size: 76px; color: rgba(240,238,233,0.9); width: auto; min-width: 180px; text-align: right; white-space: nowrap; }
+    .sw-word { display: inline-flex; align-items: center; justify-content: center; width: auto; min-width: 260px; padding: 16px 36px; box-sizing: border-box; border-radius: 24px; font-weight: 800; font-size: 76px; position: relative; white-space: nowrap; }
     .swap-caption { font-size: 28px; color: rgba(240,238,233,0.82); margin-top: 52px; z-index: 2; padding: 16px 32px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1.5px solid rgba(255,255,255,0.16); text-align: center; }
     .sub-wrap { position: absolute; left: 56px; right: 112px; bottom: 290px; height: 0; z-index: 50; pointer-events: none; }
     .sub-line { position: absolute; left: 0; right: 0; bottom: 0; width: fit-content; max-width: 100%; margin: 0 auto; text-align: center; opacity: 0; padding: 16px 28px; border-radius: 20px; background: rgba(8,12,18,0.88); border: 1.5px solid rgba(203,247,62,0.45); font-weight: 800; font-size: 40px; line-height: 1.32; color: #FFF; }

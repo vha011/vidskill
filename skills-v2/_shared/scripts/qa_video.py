@@ -212,6 +212,31 @@ def check_text_jitter_and_stamp_overlap(proj_files):
     return issues
 
 
+def check_word_swap_overflow(proj_files):
+    """Phát hiện lỗi tràn hộp / đè chữ khi hoán đổi từ khóa trong word_swap."""
+    issues = []
+    for name, txt in proj_files:
+        if "scene-swap" not in txt:
+            continue
+        styles = "\n".join(re.findall(r"<style[^>]*>(.*?)</style>", txt, re.S | re.I))
+        has_equalizer = "Math.max(a.offsetWidth" in txt
+        has_autoscale = "scrollWidth" in txt
+        sw_m = re.search(r"\.sw-word\s*\{([^}]+)\}", styles)
+        if sw_m:
+            w_m = re.search(r"(?<![a-z-])width\s*:\s*(\d+)px", sw_m.group(1))
+            if w_m and not has_equalizer:
+                fixed_w = int(w_m.group(1))
+                for wm in re.finditer(r'class="sw-word[^"]*"[^>]*>([^<]+)<', txt):
+                    word_txt = wm.group(1).strip()
+                    if len(word_txt) * 46 > fixed_w:
+                        issues.append(f"{name}: từ '{word_txt}' tràn khỏi hộp .sw-word ({fixed_w}px), dễ đè chữ bên cạnh khi swap")
+        if not has_equalizer:
+            issues.append(f"{name}: word_swap chưa cân bằng chiều rộng 2 hộp .sw-word trước khi swap (dễ đè .sw-fixed)")
+        if not has_autoscale:
+            issues.append(f"{name}: word_swap chưa có auto-scale theo scrollWidth cho cụm từ dài")
+    return issues
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("video", nargs="?", help="Đường dẫn video MP4 (bỏ qua nếu dùng --html-only)")
@@ -247,7 +272,13 @@ def main():
             src = "ước lượng từ âm thanh"
         good = sum(1 for g in gaps if g >= 0.6)
         ratio = good / len(gaps) if gaps else 0
-        if not gaps:
+        is_talking_head = bool(a.project and any(
+            os.path.exists(os.path.join(a.project, "assets", f))
+            for f in ("edited-clean.mp4", "edited-silenced.mp4", "edited-9x16.mp4", "edited-16x9.mp4")
+        ))
+        if is_talking_head:
+            rep.append("Nghỉ giữa câu: bỏ qua (talking-head quay thật đã qua cut-silences)")
+        elif not gaps:
             rep.append(f"Nghỉ giữa câu ({src}): không có giọng đọc nhiều câu — bỏ qua kiểm tra nhịp")
         else:
             rep.append(f"Nghỉ giữa câu ({src}): {len(gaps)} khoảng, {good} khoảng ≥ 0,6 s ({ratio:.0%})"
@@ -297,6 +328,11 @@ def main():
         rep.append(f"Kiểm tra giật chữ & đè popup/stamp: {len(jit)} lỗi" + (f" ({'; '.join(jit[:3])})" if jit else ""))
         if jit:
             fails.append(f"lỗi giật chữ hoặc popup che chữ: {'; '.join(jit[:3])}")
+
+        sw = check_word_swap_overflow(proj_files)
+        rep.append(f"Kiểm tra tràn/đè chữ word_swap: {len(sw)} lỗi" + (f" ({'; '.join(sw[:3])})" if sw else ""))
+        if sw:
+            fails.append(f"lỗi tràn/đè chữ word_swap: {'; '.join(sw[:3])}")
 
     print("\n".join(rep))
     print("\nKẾT QUẢ: " + ("ĐẠT" if not fails else "CHƯA ĐẠT"))
