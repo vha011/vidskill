@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""Biên dịch edit_plan.json -> dự án HyperFrames (16:9 hoặc 9:16 TikTok) chuẩn 0 lỗi lint.
+"""Biên dịch edit_plan.json -> dự án HyperFrames 16:9, 9:16 TikTok, hoặc CẢ HAI từ cùng một plan (0 lỗi lint).
 
 Cách dùng:
-  python build_talking_head.py <project_dir> <edit_plan.json> [--aspect 16:9|9:16]
+  python build_talking_head.py <project_dir> <edit_plan.json> [--aspect 16:9|9:16|both] [--out-dir <dir>]
+
+  --aspect both : dựng 2 dự án anh em <project_dir>-16x9/ và <project_dir>-9x16/ (asset được hard-link, không nhân đôi dung lượng).
+  --out-dir     : (1 tỉ lệ) ghi dự án ra thư mục khác thay vì <project_dir>.
 
 Hỗ trợ 7 loại cảnh minh họa (scenes trong edit_plan.json):
   1. hook          : Tiêu đề mở đầu + thanh sáng + camera push-in nhẹ
@@ -12,14 +15,28 @@ Hỗ trợ 7 loại cảnh minh họa (scenes trong edit_plan.json):
   5. floating_card : Thẻ ảnh nổi nghiêng nhẹ kiểu biên tập (Polaroid / Vinyl)
   6. flowchart     : Sơ đồ 3-4 bước vẽ trực tiếp theo mạch nói (nút cuối nổi bật màu vàng)
   7. word_swap     : Cao trào Kinetic Typography tự tính tọa độ hoán đổi 2 từ khóa (1 dòng ở 16:9, 2 tầng ở 9:16, không chồng chữ)
+
+Ghi đè theo tỉ lệ: mỗi scene (hoặc cấp gốc của plan) có thể chứa khối "16:9": {...} / "9:16": {...}
+để đổi chữ/ảnh/thời điểm riêng cho khung đó, và "only": "9:16" để chỉ dùng scene ở một khung.
+
+Phụ đề: "words" = transcript từng từ (đường dẫn JSON của transcribe_vi.py hoặc mảng) -> tự chia câu.
+  9:16 mặc định karaoke từng từ (Lime #CBF73E, scale 1.18); 16:9 mặc định phụ đề theo dòng.
+  Đổi bằng "captions": "auto" | "karaoke" | "line" | "none". "subs" [[start, end, text], ...] vẫn dùng được.
 """
 import argparse
 import html as html_lib
 import json
 import os
 import shutil
+import subprocess
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from reframe import probe_video  # noqa: E402
 
 SHARED_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "_shared"))
+ASPECTS = {"16:9": (1920, 1080), "9:16": (1080, 1920)}
+ASPECT_SUFFIX = {"16:9": "16x9", "9:16": "9x16"}
 
 SFX_DURATIONS = {
     "sfx_whoosh.wav": 0.80,
@@ -34,6 +51,14 @@ ACCENT_MAP = {
     "red": "#FF3B30",
     "lime": "#CBF73E",
 }
+
+# Karaoke dọc cần cụm ngắn để chữ to vẫn nằm 1-2 dòng trong vùng an toàn TikTok.
+CAPTION_RULES = {
+    "karaoke": {"max_chars": 24, "max_words": 4, "pause": 0.35, "soft_min": 8},
+    "line": {"max_chars": 58, "max_words": 14, "pause": 0.70, "soft_min": 28},
+}
+SENTENCE_END = ".?!…"
+SOFT_BREAK = ",;:"
 
 
 def copy_shared_assets(proj_dir):
@@ -60,6 +85,25 @@ def copy_shared_assets(proj_dir):
         shutil.copy2(os.path.join(SHARED_DIR, "gsap.min.js"), gsap_dst)
 
 
+def link_asset(src_dir, out_dir, rel):
+    """Đưa asset của dự án nguồn sang dự án xuất: hard-link (không tốn dung lượng), lỗi thì copy."""
+    if not rel or "://" in rel or os.path.isabs(rel):
+        return
+    src = os.path.join(src_dir, rel)
+    dst = os.path.join(out_dir, rel)
+    if not os.path.isfile(src):
+        return
+    if os.path.exists(dst):
+        if os.path.samefile(src, dst):
+            return
+        os.remove(dst)
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    try:
+        os.link(src, dst)
+    except OSError:
+        shutil.copy2(src, dst)
+
+
 def esc(s):
     return html_lib.escape(str(s or ""))
 
@@ -70,23 +114,190 @@ def accent_hex(name):
     return ACCENT_MAP.get(name, name if name.startswith("#") else "#37BDF8")
 
 
-def build_project(proj_dir, plan, aspect_override=None):
+def resolve_for_aspect(obj, aspect):
+    """Gộp khối ghi đè "16:9"/"9:16" vào object; trả None nếu "only" loại object khỏi khung này."""
+    only = obj.get("only")
+    if only and only != aspect:
+        return None
+    merged = {k: v for k, v in obj.items() if k not in ASPECTS and k != "only"}
+    merged.update(obj.get(aspect) or {})
+    return merged
+
+
+def default_video(src_dir, aspect):
+    cands = (["assets/edited-9x16.mp4", "assets/edited-clean.mp4"] if aspect == "9:16"
+             else ["assets/edited-16x9.mp4", "assets/edited-clean.mp4"])
+    for c in cands:
+        if os.path.isfile(os.path.join(src_dir, c)):
+            return c
+    return cands[0]
+
+
+def try_probe(path):
+    if not os.path.isfile(path) or not shutil.which("ffprobe"):
+        return None
+    try:
+        return probe_video(path)
+    except (subprocess.CalledProcessError, KeyError, ValueError, IndexError):
+        return None
+
+
+def load_words(src_dir, words):
+    if isinstance(words, str):
+        path = words if os.path.isabs(words) else os.path.join(src_dir, words)
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+        words = data.get("words", []) if isinstance(data, dict) else data
+    out = []
+    for w in words or []:
+        if isinstance(w, dict):
+            if w.get("type", "word") != "word":
+                continue
+            t, s, e = str(w.get("text", "")).strip(), w.get("start"), w.get("end")
+        else:
+            t, s, e = str(w[0]).strip(), w[1], w[2]
+        if t and s is not None and e is not None:
+            out.append((t, float(s), float(e)))
+    return out
+
+
+def chunk_words(words, mode):
+    """Chia transcript từng từ thành cụm phụ đề: ngắt ở dấu câu, khoảng ngừng, hoặc khi quá dài."""
+    rule = CAPTION_RULES[mode]
+    chunks, cur = [], []
+    for w in words:
+        if cur:
+            gap = w[1] - cur[-1][2]
+            length = len(" ".join(x[0] for x in cur + [w]))
+            if gap >= rule["pause"] or length > rule["max_chars"] or len(cur) >= rule["max_words"]:
+                chunks.append(cur)
+                cur = []
+        cur.append(w)
+        last = w[0][-1:]
+        cur_len = len(" ".join(x[0] for x in cur))
+        if last in SENTENCE_END or (last in SOFT_BREAK and cur_len >= rule["soft_min"]):
+            chunks.append(cur)
+            cur = []
+    if cur:
+        chunks.append(cur)
+    return chunks
+
+
+def split_line_words(start, end, text, mode):
+    """Không có transcript từng từ: chia thời gian của dòng theo số ký tự của mỗi từ."""
+    toks = text.split()
+    if not toks:
+        return []
+    total = sum(len(t) + 1 for t in toks)
+    words, t = [], start
+    for tok in toks:
+        d = (end - start) * (len(tok) + 1) / total
+        words.append((tok, t, t + d))
+        t += d
+    return chunk_words(words, mode)
+
+
+def build_captions(subs, words, mode):
+    """Trả danh sách [start, end, text, words|None] cho window.SUBS."""
+    if mode == "none":
+        return []
+    if words:
+        chunks = chunk_words(words, mode)
+    elif mode == "karaoke":
+        chunks = [c for s, e, txt in subs for c in split_line_words(float(s), float(e), str(txt), mode)]
+    else:
+        return [[round(float(s), 3), round(float(e), 3), str(txt), None] for s, e, txt in subs]
+
+    caps = []
+    for i, ch in enumerate(chunks):
+        s, last_end = ch[0][1], ch[-1][2]
+        e = max(last_end + 0.3, s + 0.4)
+        if i + 1 < len(chunks):
+            e = min(e, max(last_end, chunks[i + 1][0][1] - 0.02))
+        kw = [[x[0], round(x[1], 3), round(x[2], 3)] for x in ch] if mode == "karaoke" else None
+        caps.append([round(s, 3), round(e, 3), " ".join(x[0] for x in ch), kw])
+    return caps
+
+
+def check_plan(scenes, dur, out_dir, is_vertical):
+    """Cảnh báo sớm các lỗi hay gặp thay vì để lộ ra lúc render."""
+    warns = []
+    timed = sorted((float(sc["start"]), float(sc["end"]), sc["type"]) for sc in scenes)
+    for (s1, e1, t1), (s2, e2, t2) in zip(timed, timed[1:]):
+        if s2 < e1:
+            warns.append(f"cảnh {t1} [{s1}-{e1}] chồng thời gian với {t2} [{s2}-{e2}]")
+    for s, e, t in timed:
+        if e > dur + 0.05:
+            warns.append(f"cảnh {t} kết thúc {e}s sau khi video hết ({dur:.2f}s)")
+        if e - s < 2.0:
+            warns.append(f"cảnh {t} [{s}-{e}] ngắn hơn 2s, chữ chưa kịp đọc")
+    prev = 0.0
+    for s, e, t in timed + [(dur, dur, "end")]:
+        if s - prev > 25:
+            warns.append(f"{prev:.1f}s -> {s:.1f}s ({s - prev:.0f}s) không có cảnh minh họa nào")
+        prev = max(prev, e)
+    for sc in scenes:
+        img = sc.get("image")
+        if img and "://" not in img and not os.path.isfile(os.path.join(out_dir, img)):
+            warns.append(f"thiếu ảnh {img} (cảnh {sc['type']} @ {sc['start']}s)")
+        ttl = str(sc.get("title", ""))
+        if is_vertical and sc["type"] == "split" and len(ttl) > 34 and "\n" not in ttl:
+            warns.append(f"tiêu đề split dọc dài ({ttl!r}): thêm \\n hoặc rút gọn trong khối \"9:16\"")
+    return warns
+
+
+def build_project(proj_dir, plan, aspect_override=None, out_dir=None):
+    aspect = aspect_override or plan.get("aspect", "16:9")
+    if aspect == "both":
+        base = os.path.normpath(out_dir or proj_dir)
+        return [build_variant(proj_dir, f"{base}-{ASPECT_SUFFIX[a]}", plan, a) for a in ("16:9", "9:16")]
+    if aspect not in ASPECTS:
+        sys.exit(f"aspect không hợp lệ: {aspect!r} (dùng 16:9, 9:16 hoặc both)")
+    return [build_variant(proj_dir, out_dir or proj_dir, plan, aspect)]
+
+
+def build_variant(src_dir, proj_dir, plan, aspect):
+    plan = resolve_for_aspect(plan, aspect)
+    os.makedirs(proj_dir, exist_ok=True)
     copy_shared_assets(proj_dir)
 
-    aspect = aspect_override or plan.get("aspect", "16:9")
     is_vertical = aspect == "9:16"
-    W, H = (1080, 1920) if is_vertical else (1920, 1080)
-    dur = float(plan["duration"])
+    W, H = ASPECTS[aspect]
     title = plan.get("title", "Talking Head Video")
-    video_src = plan.get("video", "assets/edited-9x16.mp4" if is_vertical else "assets/edited-clean.mp4")
-    scenes = plan.get("scenes", [])
-    subs = plan.get("subs", [])
+    video_src = plan.get("video") or default_video(src_dir, aspect)
+    scenes = [r for r in (resolve_for_aspect(sc, aspect) for sc in plan.get("scenes", [])) if r]
+
+    if os.path.normpath(os.path.abspath(src_dir)) != os.path.normpath(os.path.abspath(proj_dir)):
+        for rel in [video_src] + [sc.get("image") for sc in scenes]:
+            link_asset(src_dir, proj_dir, rel)
+
+    probed = try_probe(os.path.join(proj_dir, video_src))
+    if plan.get("duration") is None and not probed:
+        sys.exit("edit_plan.json thiếu duration và không đọc được thời lượng video")
+    dur = float(plan["duration"]) if plan.get("duration") is not None else round(probed[2], 3)
+    warns = []
+    if probed:
+        vw, vh, _ = probed
+        if (vh > vw) != is_vertical:
+            warns.append(
+                f"{video_src} là video {'dọc' if vh > vw else 'ngang'} {vw}x{vh} nhưng khung {aspect} cần video "
+                f"{'dọc' if is_vertical else 'ngang'}: chạy engine/reframe.py --target {aspect} ra "
+                f"assets/edited-{ASPECT_SUFFIX[aspect]}.mp4 (tự được chọn) rồi biên dịch lại"
+            )
+
+    mode = plan.get("captions", "auto")
+    if mode == "auto":
+        mode = "karaoke" if is_vertical else "line"
+    words = load_words(src_dir, plan["words"]) if plan.get("words") else []
+    subs = build_captions(plan.get("subs", []), words, mode)
 
     with open(os.path.join(proj_dir, "hyperframes.json"), "w", encoding="utf-8") as f:
         json.dump({"width": W, "height": H, "fps": 30, "duration": round(dur, 3)}, f, indent=2)
 
     with open(os.path.join(proj_dir, "assets", "data.js"), "w", encoding="utf-8") as f:
         f.write(f"window.SUBS = {json.dumps(subs, ensure_ascii=False)};\n")
+
+    warns += check_plan(scenes, dur, proj_dir, is_vertical)
 
     # Collect SFX audio tags & scene DOM + GSAP JS
     audio_tags = []
@@ -105,9 +316,16 @@ def build_project(proj_dir, plan, aspect_override=None):
         )
         sfx_idx += 1
 
-    # Subtle opening camera push-in
-    scene_js.append('tl.to("#video-stage", { scale: 1.06, duration: 5.5, ease: "power1.inOut" }, 0.0);')
-    scene_js.append('tl.to("#video-stage", { scale: 1.0, duration: 1.0, ease: "power2.out" }, 6.2);')
+    # Subtle opening camera push-in; must settle before the first scene that moves #video-stage.
+    first_move = min((float(sc["start"]) for sc in scenes if sc["type"] in ("split", "flowchart")), default=99.0)
+    if first_move >= 7.25:
+        scene_js.append('tl.to("#video-stage", { scale: 1.06, duration: 5.5, ease: "power1.inOut" }, 0.0);')
+        scene_js.append('tl.to("#video-stage", { scale: 1.0, duration: 1.0, ease: "power2.out" }, 6.2);')
+    elif first_move >= 1.2:
+        settle = first_move - 0.05
+        push = settle * 0.7
+        scene_js.append(f'tl.to("#video-stage", {{ scale: 1.06, duration: {push:.2f}, ease: "power1.inOut" }}, 0.0);')
+        scene_js.append(f'tl.to("#video-stage", {{ scale: 1.0, duration: {settle - push - 0.05:.2f}, ease: "power2.out" }}, {push:.2f});')
 
     for i, sc in enumerate(scenes):
         stype = sc["type"]
@@ -117,13 +335,17 @@ def build_project(proj_dir, plan, aspect_override=None):
         acc = accent_hex(sc.get("accent", "cyan"))
         sid = f"sc-{i}"
 
+        # 16:9: "position" đổi góc mặc định (hook trái -> phải, floating_card phải -> trái) để thẻ không che người nói.
+        flipped = (not is_vertical) and sc.get("position") == ("left" if stype == "floating_card" else "right")
         if stype == "hook":
             add_sfx(s, sc.get("sfx", "sfx_hit.wav"), 0.22)
+            hook_style = ' style="left:auto;right:84px;text-align:right;"' if flipped else ""
+            bar_style = ' style="margin-left:auto;transform-origin:right center;"' if flipped else ""
             scene_dom.append(
-                f'  <div class="scene-hook" id="{sid}">\n'
+                f'  <div class="scene-hook" id="{sid}"{hook_style}>\n'
                 f'    <div class="hook-kicker" style="color:{acc};">{esc(sc.get("kicker"))}</div>\n'
                 f'    <div class="hook-title">{esc(sc.get("title")).replace(chr(10), "<br>")}</div>\n'
-                f'    <div class="hook-bar" id="{sid}-bar"></div>\n'
+                f'    <div class="hook-bar" id="{sid}-bar"{bar_style}></div>\n'
                 f'  </div>'
             )
             if is_vertical:
@@ -131,9 +353,10 @@ def build_project(proj_dir, plan, aspect_override=None):
                 scene_js.append(f'tl.fromTo("#{sid}-bar", {{ scaleX: 0 }}, {{ scaleX: 1, duration: 0.8, ease: "expo.out" }}, {s+0.25:.2f});')
                 scene_js.append(f'tl.to("#{sid}", {{ opacity: 0, y: -24, filter: "blur(8px)", duration: 0.5, ease: "power2.in" }}, {e-0.5:.2f});')
             else:
-                scene_js.append(f'tl.fromTo("#{sid}", {{ opacity: 0, x: -50, filter: "blur(12px)" }}, {{ opacity: 1, x: 0, filter: "blur(0px)", duration: 0.7, ease: "power4.out" }}, {s:.2f});')
+                dx = 1 if flipped else -1
+                scene_js.append(f'tl.fromTo("#{sid}", {{ opacity: 0, x: {50 * dx}, filter: "blur(12px)" }}, {{ opacity: 1, x: 0, filter: "blur(0px)", duration: 0.7, ease: "power4.out" }}, {s:.2f});')
                 scene_js.append(f'tl.fromTo("#{sid}-bar", {{ scaleX: 0 }}, {{ scaleX: 1, duration: 0.85, ease: "expo.out" }}, {s+0.25:.2f});')
-                scene_js.append(f'tl.to("#{sid}", {{ opacity: 0, x: -30, filter: "blur(8px)", duration: 0.5, ease: "power2.in" }}, {e-0.5:.2f});')
+                scene_js.append(f'tl.to("#{sid}", {{ opacity: 0, x: {30 * dx}, filter: "blur(8px)", duration: 0.5, ease: "power2.in" }}, {e-0.5:.2f});')
 
         elif stype == "split":
             add_sfx(s, sc.get("sfx", "sfx_whoosh.wav"), 0.20)
@@ -257,8 +480,9 @@ def build_project(proj_dir, plan, aspect_override=None):
 
         elif stype == "floating_card":
             add_sfx(s, sc.get("sfx", "sfx_whoosh.wav"), 0.20)
+            float_style = ' style="right:auto;left:76px;"' if flipped else ""
             scene_dom.append(
-                f'  <div class="scene-float" id="{sid}">\n'
+                f'  <div class="scene-float" id="{sid}"{float_style}>\n'
                 f'    <div class="float-img-wrap">\n'
                 f'      <img id="{sid}-img" src="{esc(sc["image"])}" alt="">\n'
                 f'      <div class="float-badge" style="color:{acc};border-color:{acc};">{esc(sc.get("kicker"))}</div>\n'
@@ -416,14 +640,30 @@ def build_project(proj_dir, plan, aspect_override=None):
   const tl = gsap.timeline({{ paused: true }});
   {chr(10).join(scene_js)}
   const subWrap = document.getElementById("sub-wrap");
-  window.SUBS.forEach(([s, e, text], idx) => {{
+  window.SUBS.forEach(([s, e, text, words], idx) => {{
     const el = document.createElement("div");
-    el.className = "sub-line";
+    el.className = words ? "sub-line kara" : "sub-line";
     el.id = `sub-${{idx}}`;
-    el.textContent = text;
+    if (words) {{
+      words.forEach(([w]) => {{
+        const sp = document.createElement("span");
+        sp.className = "w";
+        sp.textContent = w;
+        el.appendChild(sp);
+      }});
+    }} else {{
+      el.textContent = text;
+    }}
     subWrap.appendChild(el);
     tl.set(el, {{ display: "inline-block" }}, s);
     tl.fromTo(el, {{ opacity: 0, y: 10 }}, {{ opacity: 1, y: 0, duration: 0.14, ease: "power2.out" }}, s);
+    if (words) {{
+      el.querySelectorAll(".w").forEach((sp, j) => {{
+        const [, ws, we] = words[j];
+        tl.to(sp, {{ color: "#CBF73E", scale: 1.18, duration: 0.08, ease: "power2.out" }}, ws);
+        tl.to(sp, {{ color: "#FFFFFF", scale: 1, duration: 0.12, ease: "power1.out" }}, Math.max(ws + 0.1, we));
+      }});
+    }}
     tl.to(el, {{ opacity: 0, duration: 0.10, ease: "power1.in" }}, Math.max(s + 0.16, e - 0.08));
     tl.set(el, {{ display: "none" }}, e);
   }});
@@ -435,7 +675,12 @@ def build_project(proj_dir, plan, aspect_override=None):
 '''
     with open(os.path.join(proj_dir, "index.html"), "w", encoding="utf-8") as f:
         f.write(html_out)
-    print(f"Compiled {proj_dir} ({aspect} {W}x{H}, {dur:.2f}s, {len(scenes)} scenes, {len(subs)} subs, {sfx_idx} SFX)")
+    n_kara = sum(1 for c in subs if c[3])
+    print(f"Compiled {proj_dir} ({aspect} {W}x{H}, {dur:.2f}s, {len(scenes)} scenes, "
+          f"{len(subs)} subs{' karaoke' if n_kara else ''}, {sfx_idx} SFX)")
+    for w in warns:
+        print(f"  [CẢNH BÁO] {w}")
+    return proj_dir
 
 
 def _horizontal_css():
@@ -484,6 +729,8 @@ def _horizontal_css():
     .swap-caption { font-size: 30px; color: rgba(240,238,233,0.78); margin-top: 32px; z-index: 2; padding: 12px 28px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); }
     .sub-wrap { position: absolute; left: 150px; right: 150px; bottom: 38px; display: flex; justify-content: center; text-align: center; z-index: 50; pointer-events: none; }
     .sub-line { display: none; padding: 14px 32px; border-radius: 16px; background: rgba(8,12,18,0.86); border: 1px solid rgba(255,255,255,0.16); font-weight: 700; font-size: 34px; line-height: 1.35; color: #FFF; max-width: 1480px; }
+    .sub-line.kara { font-weight: 800; font-size: 44px; text-shadow: 0 4px 16px rgba(0,0,0,0.9); }
+    .sub-line .w { display: inline-block; margin: 0 0.2em; transform-origin: 50% 70%; }
 """
 
 
@@ -533,6 +780,8 @@ def _vertical_css():
     .swap-caption { font-size: 28px; color: rgba(240,238,233,0.82); margin-top: 52px; z-index: 2; padding: 16px 32px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1.5px solid rgba(255,255,255,0.16); text-align: center; }
     .sub-wrap { position: absolute; left: 56px; right: 112px; bottom: 290px; display: flex; justify-content: center; text-align: center; z-index: 50; pointer-events: none; }
     .sub-line { display: none; padding: 16px 28px; border-radius: 20px; background: rgba(8,12,18,0.88); border: 1.5px solid rgba(203,247,62,0.45); font-weight: 800; font-size: 40px; line-height: 1.32; color: #FFF; }
+    .sub-line.kara { padding: 14px 26px; background: rgba(8,12,18,0.78); border: none; font-size: 52px; line-height: 1.3; text-shadow: 0 4px 16px rgba(0,0,0,0.9); }
+    .sub-line .w { display: inline-block; margin: 0 0.2em; transform-origin: 50% 70%; }
 """
 
 
@@ -540,10 +789,19 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("project_dir")
     ap.add_argument("plan_json")
-    ap.add_argument("--aspect", choices=["16:9", "9:16"], default=None, help="Ghi đè tỉ lệ trong JSON")
+    ap.add_argument("--aspect", choices=["16:9", "9:16", "both"], default=None,
+                    help="Ghi đè tỉ lệ trong JSON; both = dựng cả 2 dự án <project_dir>-16x9 và -9x16")
+    ap.add_argument("--out-dir", default=None,
+                    help="Thư mục dự án xuất (mặc định = project_dir; với both là tiền tố cho -16x9/-9x16)")
     args = ap.parse_args()
-    plan = json.load(open(args.plan_json, encoding="utf-8"))
-    build_project(args.project_dir, plan, aspect_override=args.aspect)
+    with open(args.plan_json, encoding="utf-8") as f:
+        plan = json.load(f)
+    built = build_project(args.project_dir, plan, aspect_override=args.aspect, out_dir=args.out_dir)
+    if len(built) > 1:
+        print("\nRender từng bản (trong <ROOT>/herk-edit-kit):")
+        for d in built:
+            name = os.path.basename(os.path.normpath(d))
+            print(f"  npx hyperframes render video-projects/{name} --output ../output/{name}/{name}.mp4")
 
 
 if __name__ == "__main__":
