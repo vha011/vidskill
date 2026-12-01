@@ -15,7 +15,7 @@ Bản cũ (`SKILL.md`, `setup_all.bat`, `README.zip`) giữ nguyên ở thư m�
 | Hoạt hình 2D Caricature kể chuyện (tối ưu Hydrogen) | `explained-cartoon-story-hyd/` | `elon-cartoon-hyd.mp4` | Đầy đủ (80 bối cảnh, đa giọng) |
 | Hoạt hình hài hước OverSimplified Chibi | `explained-oversimplified-chibi/` | `usa-meat-demo.mp4` | Đầy đủ (18 ngành nghề) |
 | Phim tài liệu bảng chứng cứ AI Geek | `aigeek-documentary/` | `demo-aigeek-sarajevo.mp4` | Đầy đủ |
-| Bản vẽ kỹ thuật Blueprint & Radar CRT | `aigeek-blueprint/` | *(QA `examples/nimitz-2004/`)* | Đầy đủ (10 bảng màu, 12 trục phong cách chống trùng) |
+| Bản vẽ kỹ thuật Blueprint & Radar CRT | `aigeek-blueprint/` | *(ví dụ `examples/us-warships-korea/`)* | Đầy đủ (viết nội dung theo cảnh, 32 bố cục + cấu trúc/chuyển cảnh/giao diện luân phiên chống trùng) |
 | Dựng người nói quay thật (ngang 16:9 & dọc 9:16) | `talking-head-edit/` | `taylor-swift-stories-2m.mp4`, `taylor-swift-stories-tiktok.mp4` | Đầy đủ |
 | Review bán đất / quỹ đất trên ảnh vệ tinh (điền bảng `INPUT.md` → `run_bds.py`) | `bds-review-sales/` | `bat-dong-san-review-sales.mp4` | Đầy đủ 16 cảnh, tự tìm bản đồ |
 | Lịch sử / chiến dịch, ngang 16:9, nền TỐI, hồ sơ tư liệu | `explained-history-dossier/` | `elon-dossier.mp4` | Đầy đủ v3 (28 layout, 12 theme) |

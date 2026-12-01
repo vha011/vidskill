@@ -1,0 +1,37 @@
+{
+  "format": "16:9",
+  "preset": "aigeek-blueprint",
+  "duration": "b10.end+3.5",
+  "sheet": {"title": "HẠM ĐỘI 7 · BÁN ĐẢO TRIỀU TIÊN", "fields": ["BẢN VẼ: KR-07", "TỶ LỆ: 1:2000", "TỜ: 01/01"]},
+  "scenes": [
+    {"id": "s1", "at": 0, "intent": "title", "title": "TÀU CHIẾN MỸ TẠI HÀN QUỐC", "sub": "PHÂN LOẠI & CHỨC NĂNG · HẠM ĐỘI 7", "kicker": "HỒ SƠ KR-07"},
+    {"id": "s2", "at": "b2", "intent": "subject", "title": "TÀU SÂN BAY", "icon": "carrier", "label": "TÀU SÂN BAY HẠT NHÂN · LỚP NIMITZ",
+     "specs": [{"label": "DÀI", "value": "333 M", "at": "b2~ba trăm"}, {"label": "LƯỢNG GIÃN NƯỚC", "value": "~100.000 TẤN", "at": "b2~lượng"}],
+     "parts": [{"text": "2 LÒ PHẢN ỨNG A4W", "at": "b2~hai lò"}]},
+    {"id": "s3", "at": "b3", "intent": "group", "title": "KHÔNG ĐOÀN TRÊN BOONG",
+     "items": [{"icon": "jet", "label": "F/A-18E/F", "at": "b3~tiêm kích"}, {"icon": "jet", "label": "F-35C", "at": "b3~và F"},
+               {"icon": "jet", "label": "EA-18G", "at": "b3~điện tử"}, {"icon": "airliner", "label": "E-2D", "at": "b3~cảnh báo"},
+               {"icon": "helicopter", "label": "MH-60R", "at": "b3~trực thăng"}]},
+    {"id": "s4", "at": "b4", "intent": "subject", "title": "KHU TRỤC HẠM AEGIS", "icon": "destroyer", "label": "KHU TRỤC AEGIS · LỚP ARLEIGH BURKE",
+     "specs": [{"label": "DÀI", "value": "~155 M", "at": "b4~một trăm"}, {"label": "Ô PHÓNG", "value": "96 VLS", "at": "b4~chín mươi"}],
+     "parts": [{"text": "RADAR AN/SPY-1", "at": "b4~radar"}]},
+    {"id": "s5", "at": "b5", "intent": "compare", "title": "SO SÁNH CHIỀU DÀI",
+     "items": [{"icon": "carrier", "label": "NIMITZ", "value": "333 M", "num": 333, "at": "b5~tàu sân bay"},
+               {"icon": "submarine", "label": "OHIO", "value": "171 M", "num": 171, "at": "b5~tàu ngầm"},
+               {"icon": "destroyer", "label": "ARLEIGH BURKE", "value": "155 M", "num": 155, "at": "b5~khu trục"}]},
+    {"id": "s6", "at": "b6", "intent": "facts", "title": "TẦNG DƯỚI MẶT NƯỚC", "heading": "TẦNG NGẦM · KHÓ PHÁT HIỆN NHẤT", "icon": "submarine",
+     "lines": [{"text": "SSN: SĂN TÀU NGẦM ĐỐI PHƯƠNG", "at": "b6~tấn công"}, {"text": "SSGN OHIO: 154 TOMAHAWK", "at": "b6~cải hoán"},
+               {"text": "SSBN OHIO: TÊN LỬA ĐẠN ĐẠO", "at": "b6~chiến lược"}, {"text": "VAI TRÒ: RĂN ĐE", "at": "b6.end-0.6"}]},
+    {"id": "s7", "at": "b7", "intent": "route", "title": "ĐƯỜNG GHÉ CẢNG", "label": "HẠM ĐỘI 7",
+     "points": [{"label": "YOKOSUKA (NHẬT)", "at": "b7~Yokosuka"}, {"label": "BIỂN NHẬT BẢN", "at": "b7~thường"}, {"label": "BUSAN", "at": "b7~Busan"}]},
+    {"id": "s8", "at": "b8", "intent": "timeline", "title": "CÁC LẦN GHÉ BUSAN",
+     "events": [{"date": "07/2023", "text": "SSBN USS KENTUCKY", "at": "b8~Kentucky"},
+                {"date": "11/2023", "text": "CVN USS CARL VINSON", "at": "b8~Carl"},
+                {"date": "06/2024", "text": "CVN USS THEODORE ROOSEVELT", "at": "b8~Theodore"}]},
+    {"id": "s9", "at": "b9", "intent": "stat", "title": "THỦY THỦ ĐOÀN", "label": "NGƯỜI TRÊN MỘT TÀU SÂN BAY", "value": 5000, "max": 6000, "unit": "NGƯỜI", "show": "b9~năm nghìn"},
+    {"id": "s10", "at": "b10", "intent": "recap", "title": "MẠNG PHÒNG THỦ NHIỀU TẦNG"}
+  ],
+  "overlays": [
+    {"type": "end", "at": "b10.end+0.6", "dur": 2.9, "title": "HẠM ĐỘI 7", "sub": "TRÊN TRỜI · TRÊN BIỂN · DƯỚI NƯỚC"}
+  ]
+}

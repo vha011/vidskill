@@ -29,24 +29,49 @@ Từ khoá sau `~` không được kết thúc bằng `-<số>` (ví dụ `F-18`
 ```
 `maps` in ảnh bản đồ hoặc mặt bằng lên tờ (lấy cạnh Canny, nhuộm màu `ink`). `recall` là thời điểm mọi chú thích và ký hiệu hiện lại cùng lúc để tạo cảnh tổng kết.
 
+## scenes (khuyên dùng: chỉ viết nội dung, engine tự dàn trang)
+```json
+"scenes": [
+  {"id": "s2", "at": "b2", "intent": "subject", "title": "TÀU SÂN BAY", "icon": "carrier", "label": "LỚP NIMITZ",
+   "specs": [{"label": "DÀI", "value": "333 M", "at": "b2~ba trăm"}], "parts": [{"text": "2 LÒ PHẢN ỨNG", "at": "b2~hai lò"}]}
+]
+```
+Chung cho mọi cảnh: `id`, `at` (thời điểm cảnh bắt đầu; cảnh kéo dài đến cảnh kế), `intent`, `title` (tên cảnh cho thẻ chương / thanh giao diện), `layout` và `flip` (do `plan` ghi; tự ghi tay thì engine dùng đúng bố cục đó). Mọi phần tử con nhận `at`; bỏ trống thì rải đều trong cảnh.
+
+| `intent` | Trường | `layout` |
+|---|---|---|
+| `title` | `title`, `sub`, `kicker`, `show` | title-left · title-center · title-plate |
+| `subject` | `icon`, `label`, `specs` [{`label`, `value`, `at`}] (spec đầu là chiều dài, vẽ thành đường kích thước), `parts` [{`text`, `at`}], `show` | hero-dim · spec-sheet · exploded (≥ 2 specs+parts) · elevation · target |
+| `compare` | `items` [{`icon`, `label`, `value`, `num`, `at`}] | side-by-side · scale-bars, lineup (cần `num` > 0, vẽ đúng tỉ lệ) · versus (đúng 2) · cards (2–4) |
+| `group` | `items` [{`icon`, `label`, `at`}] (≤ 8) | row · grid · formation (máy bay bay đội hình) · arc · orbit |
+| `facts` | `heading`, `lines` [chuỗi hoặc {`text`, `at`}], `icon` (tuỳ chọn), `show` | panel · ticker · split (≥ 4 dòng) · annotated (cần `icon`) · boxed |
+| `route` | `points` [{`label`, `icon`?, `at`}], `label` (nhãn tuyến) | chain · zigzag · hub (≥ 4 điểm, điểm đầu là trung tâm) |
+| `timeline` | `events` [{`date`, `text`, `at`}] | ruler · ladder · steps |
+| `stat` | `label`, `value`, `max`, `from`, `unit`, `note`, `show` (lúc số bắt đầu chạy) | counter · gauge · bar |
+| `recap` | `title` | toàn cảnh các cảnh trước |
+
+Khi có `scenes`, engine tự tính kích thước tờ (`world`), toạ độ từng cảnh và một shot camera cho mỗi cảnh. Có thể thêm `items`/`marks`/`camera`/`overlays` đặt tay bên cạnh (radar, luận điểm, con dấu, màn kết…).
+
 ## style (chống trùng lặp giữa các video)
 | Trục | Giá trị |
 |---|---|
+| `arrange` (xếp cảnh trên tờ) | snake · columns · zigzag · brick · spiral · ring |
+| `transition` (chuyển cảnh) | glide · dip · zoom · whip |
+| `chrome` (khung giao diện, chỉ với `scenes`) | none · sidebar · lower · strip · minimap |
+| `chapter` (thẻ chương, chỉ với `scenes`) | none · card · corner |
+| `camera` (nhịp) | glide · push · pull · snap |
+| `title` (khối tiêu đề) | flap · type |
+| `reveal` (cách vẽ ra) | wipe-lr · wipe-tb · center-out · dissolve · scan |
+| `callout` | circle · square · bracket |
 | `palette` | cyanotype · graphite · diazo · sepia · ozalid · nightops · arctic · teal · carbon · navy-gold |
 | `grid` | mm · fine · dots · cross · iso |
 | `frame` (khung tờ) | coord · double · ticks · minimal · none |
 | `texture` | clean · aged · blotchy · grain |
 | `type` (bộ font) | plex-barlow · plex-vietnam · roboto-barlow · inter-vietnam |
-| `reveal` (cách vẽ ra) | wipe-lr · wipe-tb · center-out · dissolve · scan |
-| `callout` | circle · square · bracket |
-| `camera` (nhịp) | glide · push · pull · snap |
 | `route` (nét tuyến) | dash · dot · long |
-| `title` (khối tiêu đề) | flap · type |
 | `phosphor` (radar mặc định) | green · amber · cyan |
-| `layout` (gợi ý bố cục) | row · column · zigzag · diagonal · ring · grid |
 
-Trục nào thiếu thì engine tự chọn theo tên thư mục dự án + tiêu đề tờ. Dùng `python scripts/blueprint_style.py plan <storyboard.json> [--scenes N] [--keep palette]` để chọn tổ hợp ít dùng nhất so với lịch sử và các storyboard cùng thư mục, không trùng tổ hợp cũ, và in toạ độ vùng đặt từng cảnh.
-
+Trục nào thiếu thì engine tự chọn theo tên thư mục dự án + tiêu đề tờ. `python scripts/blueprint_style.py plan <storyboard.json> [--keep palette,layouts]` chọn giá trị ít dùng nhất trên mỗi trục và bố cục ít dùng nhất cho từng cảnh (không trùng cảnh liền trước, không trùng bố cục cùng loại ở video trước), không lặp tổ hợp cấu trúc + trình tự bố cục đã có, rồi ghi vào storyboard. Với storyboard đặt tay (không có `scenes`), `plan` in toạ độ gợi ý theo `arrange`.
 ## items
 Thuộc tính chung: `id`, `type`, `at`, `rot`, `show`, `hide`, `draw` (thời gian vẽ ra).
 
@@ -78,8 +103,13 @@ Không ghi `zoom` thì engine tự tính để `focus` + vật thể xuất hi�
 | `route` | `points` (≥ 2 neo), `bulge` (độ cong khi có 2 điểm), `dur`, `label`, `label_at` (vị trí nhãn dọc tuyến, 0–1, mặc định 0.5) |
 | `cloud` | `target`, `line` (tuỳ chọn, cho note), `bumps`, `dur` |
 | `underline` / `box` | `target` (note), `line` |
-| `counter` | `target`, `from`, `to`, `unit`, `label`, `dur`, `off` |
+| `counter` | `target` hoặc `pos`, `from`, `to`, `unit`, `label`, `dur`, `off`, `size` (px) |
 | `stamp` | `text`, `target` hoặc `pos`, `size`, `rot` (tự rung và tách kênh màu khi dập) |
+| `tag` | `text`, `target` hoặc `pos`, `align` (left · right · center), `accent`, `size` (px), `off` — thẻ chữ gõ ra |
+| `rule` | `from`, `to`, `dur`, `width`, `dim`, `dashed` — nét kẻ mọc dần |
+| `frame` | `target` hoặc `from`/`to` (góc trên trái / dưới phải) — dấu góc cắt kiểu bản vẽ |
+| `rings` | `target` hoặc `pos`, `radii` [đơn vị thế giới] — vòng tròn đồng tâm nét đứt |
+| `gauge` | `pos`, `r`, `value`, `max`, `from`, `unit`, `dur` — đồng hồ bán nguyệt |
 
 Mọi mark đều có `at`; có thể thêm `until` để ẩn. Mark neo vào vật thể ẩn/hiện cùng vật thể đó; `callout`, `counter`, `lock` chỉ sống trong shot của chúng (callout hiện lại lúc `recall`). Mọi thẻ chữ của mark được kẹp trong vùng an toàn 28 px của khung hình.
 
