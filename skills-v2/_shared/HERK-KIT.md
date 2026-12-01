@@ -7,7 +7,7 @@
 | `style-library/01-vox-explainer` (106 card) | Video giải thích cắt dán kiểu Vox | Preset `explained-vox-cards` + `cards.py` |
 | `style-library/02-kallaway` (300 card) | Card chữ/số cho video YouTuber, nói trước máy | `cards.py list --style kallaway` (chưa có preset) |
 | `.agents/skills/motion-showreel` | Showreel / brand reel 10–30 s cắt theo nhịp nhạc 120–130 BPM | Dùng skill của herk trực tiếp; ảnh/clip tạo bằng Muse thay Kie |
-| `.agents/skills/short-form-edit`, `edit-video`, `cut-silences`, `cut-mistakes` | Dựng video người nói quay thật: bỏ lặng, cắt câu vấp, phụ đề, card, cảnh chèn | Preset `talking-head-edit` (chép lời tiếng Việt trên máy bằng `transcribe_vi.py` thay ElevenLabs) |
+| `.agents/skills/short-form-edit`, `edit-video`, `cut-silences`, `cut-mistakes` | Dựng video người nói quay thật: bỏ lặng, cắt câu vấp, phụ đề, card, cảnh chèn | Bản chép đã thay dịch vụ: `skills-v2/short-form-edit` (reel), `skills-v2/long-form-edit` (video dài); hoặc preset `talking-head-edit` (thẻ đồ họa dựng sẵn). Chép lời bằng `transcribe_vi.py` thay ElevenLabs |
 | `.agents/skills/make-a-video`, `hyperframes` (house-style, patterns) | Quy trình phỏng vấn → storyboard → dựng; luật thiết kế chuyển động | Đọc `house-style.md` khi làm cảnh mới |
 | `style-templates/` | Template nền (dark graph paper, glass popout) | Mở `DESIGN.md` từng cái |
 
