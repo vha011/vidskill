@@ -1,6 +1,6 @@
 # CURRENT — Ảnh chụp trạng thái hiện tại
 
-> Cập nhật: **2026-12-01 23:50 (GMT+7)** · Nhánh: `studio-plan-v2` · Commit cuối: `3839594`
+> Cập nhật: **2026-12-02 01:05 (GMT+7)** · Nhánh: `studio-plan-v2` · Commit cuối: `b008fcc`
 > Chi tiết đầy đủ: xem `BACKLOG.md`
 
 ---
@@ -11,14 +11,18 @@
 đã nối đủ vòng: upload → clone nền (không đứng UI) → nghe thử → pipeline dùng giọng clone.
 Còn thiếu: **nghiệm thu GUI của người dùng** (Phase 2). **Phase 3A đã dựng khung xong**
 (2026-12-01): `vidskill-server/` (FastAPI + SQLite) ở `D:\Downloads\git\vidskill-server` —
-đủ 7 endpoint theo plan v2, pytest 8 passed, chạy thử uvicorn OK; còn chờ chốt VPS để deploy
-và Phase 3B (app kết nối server).
+đủ 7 endpoint theo plan v2, pytest 8 passed, chạy thử uvicorn OK. **Phase 3B đã code xong**
+(2026-12-02): app gọi được Thin Server (activate/showreels/skill/compile/manifest, giải mã
+trong RAM), bước cards compile trên server, cầu AI Create/Edit, watcher video-ready, modal
+Thin Server + Kết nối Muse. Đã deploy thử server lên Instabox (bản test, tự pause).
+Còn chờ: nghiệm thu GUI 3B, cài google-antigravity SDK để có AI thật, verify muse2api thật,
+chốt VPS deploy thường trực.
 
 | Phase | Trạng thái |
 |---|---|
 | 1 — Khung + UI 3 tầng | ✅ Xong, đã xác minh end-to-end |
 | 2 — Python bridge + voice clone | 🟢 Code xong · chờ nghiệm thu GUI |
-| 3 — Thin Server + Antigravity + watcher | 🟡 3A xong khung + test · 3B chưa làm |
+| 3 — Thin Server + Antigravity + watcher | 🟢 3A xong · 3B code xong · chờ nghiệm thu GUI + SDK thật |
 | 4 — UX polish | ⬜ Chờ |
 | 5 — License Ed25519 | ⬜ Chờ (chỉ sau khi P1–P4 ĐẠT) |
 
@@ -27,9 +31,11 @@ và Phase 3B (app kết nối server).
 ## Xác minh gần nhất
 
 ```
-cargo test   → 48 passed, 0 failed, 1 ignored (chạy lại 2026-12-01 sau sửa Phase 2)
-               media 6 · pipeline 23 · story 19
-npm run build → tsc sạch · vite OK (210 kB js / 15 kB css)
+cargo test   → pass toàn bộ, 0 failed (48 test cũ + 6 test mới: config 3 · crypto 3)
+               chạy lại 2026-12-02 sau Phase 3B
+npm run build → tsc sạch · vite OK (219 kB js / 16 kB css)
+smoke runner trên máy thật → antigravity_runner.py tạo script.json + storyboard.json
+               hợp lệ (9 câu / 9 beat cho 60s) sau khi ép stdio UTF-8
 ```
 
 Test `ignored`: `ghi_kich_ban_vao_du_an_that_roi_python_doc_duoc` cần dự án thật tại
@@ -41,18 +47,32 @@ Test `ignored`: `ghi_kich_ban_vao_du_an_that_roi_python_doc_duoc` cần dự án
 
 1. **Nghiệm thu Phase 2 (người dùng):** mở app → Voice Studio → clone thử 1 giọng
    (file mẫu 20–60 giây) → nghe thử → chạy pipeline 1 video ngắn với giọng clone đó.
-2. **Deploy Phase 3A:** chốt VPS → `git init` cho `vidskill-server/` (allowlist AkiMCP
+2. **Nghiệm thu Phase 3B (người dùng):** mở app → nút **Thin Server** → nhập địa chỉ
+   bản test Instabox + activation key test → **Kích hoạt** → tạo 1 video (bước cards sẽ
+   compile trên server, log pipeline ghi rõ) → thử sửa bằng chat (cần SDK, xem bước 3).
+3. **AI thật:** cài `google-antigravity` SDK + API key trên máy — hiện Create đang chạy
+   bộ sinh tất định (notes ghi DEV STUB), Edit báo `sdk_unavailable`.
+4. **Deploy thường trực:** chốt VPS → `git init` cho `vidskill-server/` (allowlist AkiMCP
    chưa có `git init`) → docker compose + Caddy theo README → đồng bộ bản slim của
    herk-edit-kit vào `app/compiler/kit/` để bật engine cards thật (kit gốc ~7,5 GB).
-3. Ổ C: còn **22 GB** trống (đo 2026-12-01) — không cần dọn gấp nữa.
+5. Ổ C: còn **22 GB** trống (đo 2026-12-01) — không cần dọn gấp nữa.
 
 ---
 
 ## Điểm mấu chốt cần nhớ
 
-- **Chat hiện KHÔNG gọi AI.** `send()` trong `App.tsx` chỉ: `parseCommand` → `makeSlug` →
-  `scaffoldProject` → chạy pipeline. Kịch bản do `story.rs` dựng **tất định** từ chủ đề.
-  → Phase 3 là phần thay thế cơ chế này bằng LLM thật.
+- **Chat đã có cầu AI (Phase 3B) nhưng mặc định vẫn tất định.** Khi đã cấu hình
+  activation key (modal Thin Server), `send()` soạn kịch bản qua `ai_draft_script`
+  (skill tối giản từ server → `antigravity_runner.py`); chưa cấu hình thì vẫn dùng
+  `story.rs` tất định. Tin nhắn thường trên dự án đã có (không bắt đầu bằng `A,`) được
+  coi là yêu cầu sửa → `ai_edit_project` (không nạp SKILL.md, chỉ hiện diff tóm tắt).
+  AI thật cần google-antigravity SDK + API key — chưa cài thì Create dùng bộ sinh
+  tất định của runner (notes ghi rõ DEV STUB), Edit báo `sdk_unavailable`.
+- **Bản test Instabox:** `https://8642-agrdfc6wz4g2xvikbaqh2u5htq.instabox.tech`
+  (máy `studioapp`, free sandbox — tự pause sau 30 phút, tối đa chạy 2 giờ; license
+  test đã tạo sẵn trên máy đó). Chỉ để kiểm chứng, không phải deploy thường trực.
+- **muse2api chưa có trên máy:** code modal Kết nối Muse + import cookie đã xong
+  nhưng **chưa verify** được định dạng `/admin/accounts/import` với bản thật.
 - **Media URL** phải là `http://vidskill.localhost/<path>`, không phải `vidskill://media/...`.
 - **Build release** phải bằng `npx tauri build`, không dùng `cargo build --release`.
 - `studio-app/` **đã nằm trong git** (kiểm chứng 2026-12-01); thay đổi Phase 2

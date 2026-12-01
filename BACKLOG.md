@@ -74,24 +74,43 @@ Frontend: `tsc -b` sạch, `vite build` OK (210 kB js / 15 kB css) — chạy l�
 - [x] `build_voiceover.py` tự nhận giọng clone qua kho VieNeu user voices (thay cho `custom_voices/voices.json`).
 - [ ] **Nghiệm thu GUI:** người dùng mở app, clone thử 1 giọng thật và chạy pipeline 1 video ngắn bằng giọng clone.
 
-### Phase 3 — Thin Server + Antigravity 🟡 3A XONG KHUNG 2026-12-01
+### Phase 3 — Thin Server + Antigravity 🟢 3A XONG · 3B CODE XONG 2026-12-02 (chờ nghiệm thu GUI + SDK/muse2api thật)
 
 **3A — `vidskill-server/` (repo riêng tại `D:\Downloads\git\vidskill-server`):** FastAPI + SQLite;
 activate bằng activation key ký Ed25519 + HWID → JWT + session key bọc AES-256-GCM;
 `/showreels` + admin CRUD (bump version); `/skill` watermark theo license + mã hoá session key +
 quota ngày; `/compile` storyboard → bundle zip (engine `cards.py` khi có kit, `fallback` khi chưa);
 `/runtime/manifest`; Docker + Caddy sẵn. **pytest 8 passed** + smoke uvicorn thật OK.
-Việc còn: `git init` repo server (allowlist chưa có `git init`), chốt VPS + deploy, đồng bộ
-bản slim herk-edit-kit (~7,5 GB bản gốc) vào `app/compiler/kit/`, viết skill tối giản thật cho
-từng preset (đang là file mẫu), sinh presigned URL R2 cho manifest. **3B chưa bắt đầu.**
-(Đặc tả cũ của Phase 3 bên dưới đã được plan v2 thay thế — giữ để đối chiếu.)
-Hiện `send()` trong `App.tsx` **không gọi LLM**; nó `parseCommand` → `makeSlug` → `scaffoldProject` → chạy pipeline bằng `story.rs` (khuôn tất định). Đây là phần lớn nhất còn lại.
+Việc còn của 3A: `git init` repo server (allowlist chưa có `git init`), chốt VPS + deploy
+thường trực, đồng bộ bản slim herk-edit-kit (~7,5 GB bản gốc) vào `app/compiler/kit/`, viết
+skill tối giản thật cho từng preset (đang là file mẫu), sinh presigned URL R2 cho manifest.
+Đã deploy THỬ lên Instabox (máy `studioapp`, free sandbox): public tại
+`https://8642-agrdfc6wz4g2xvikbaqh2u5htq.instabox.tech` — chỉ để test, máy tự pause sau
+30 phút và tối đa chạy 2 giờ.
 
-- [ ] `bridge/antigravity_client.py` + **Antigravity Python SDK** (`google-antigravity`), workspace trỏ `<ROOT>/vidskill`.
-- [ ] Stream phản hồi chat về `ChatPanel` (WebSocket) — thay khuôn tất định bằng kịch bản do LLM viết.
-- [ ] Nút **mở Google Antigravity App** từ Rust (`launch_antigravity_app`).
-- [ ] `src-tauri/src/watcher.rs` (crate `notify`) theo dõi `<ROOT>/output/` → tự đẩy video mới render vào `VideoPlayerPanel`.
-- [ ] **Nghiệm thu:** preset + giọng → gửi chủ đề → AI chạy → video tự hiện; chat tiếp để sửa → video cập nhật bản mới.
+**3B — app kết nối server (code xong 2026-12-02, commits `413fcf9` `de05088` `1474dcc`
+`eb30730` `b008fcc`):**
+- `config.rs` dò thêm bố cục runtime (`%LOCALAPPDATA%\VidskillStudio\runtime`) trước bố cục
+  dev; `crypto.rs` + `server_client.rs` gọi đủ activate/refresh/showreels/skill/compile/
+  manifest, giải mã AES-256-GCM trong RAM (khớp byte với server), token + session key chỉ ở RAM.
+- PresetCarousel lấy showreels từ server (gộp trên catalog local + cache localStorage).
+- Bước `cards` gọi `/compile` trước, lỗi thì tự rơi về `cards.py` local kèm lý do trong log.
+- Create/Edit qua `skills-v2/_shared/scripts/antigravity_runner.py` + `validator.py`
+  (schema công khai + giới hạn độ dài field); skill chỉ đi qua stdin, Edit không nhận skill,
+  ChatPanel chỉ hiện dòng diff do code tự sinh. Chưa cài `google-antigravity` SDK + API key
+  nên Create đang chạy bộ sinh tất định (có ghi DEV STUB trong notes), Edit báo
+  `sdk_unavailable` — cài SDK là việc tiếp theo để có AI thật.
+- `watcher.rs` (crate `notify`, debounce 1,5s) → event `video-ready` → app tự mở video mới.
+- muse2api: `muse_connect.rs` + modal Kết nối Muse (WebView2 đăng nhập muse.ai → import
+  cookie; dự phòng extension Chrome). **Chưa verify với muse2api thật** (chưa có trên máy):
+  phải chốt lại định dạng `/admin/accounts/import` khi có bản thật.
+- Modal "Thin Server" ở header: nhập base_url + activation key + Kích hoạt.
+
+- [x] Cầu AI phía Python (`antigravity_runner.py`) + validator theo schema công khai.
+- [x] `src-tauri/src/watcher.rs` (crate `notify`) theo dõi `<ROOT>/output/` → event `video-ready`.
+- [ ] Cài **Antigravity Python SDK** (`google-antigravity`) + API key để Create/Edit dùng LLM thật.
+- [ ] **Nghiệm thu 3B:** cấu hình key ở modal Thin Server → chọn preset → gửi chủ đề → cards
+  compile trên server → video tự hiện; chat sửa → video cập nhật bản mới.
 
 ### Phase 4 — Tinh chỉnh UX
 - [ ] Xử lý lỗi: thiếu môi trường, mất kết nối bridge, huỷ tác vụ, render lỗi.
