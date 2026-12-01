@@ -1,0 +1,49 @@
+{
+  "voice": "Adam bựa",
+  "sr": 48000,
+  "total_dur": 26.366,
+  "beats": [
+    {
+      "id": "b1",
+      "text": "Ngày hai mươi tám tháng sáu năm một chín mười bốn.",
+      "start": 0.4,
+      "end": 3.122,
+      "dur": 2.722
+    },
+    {
+      "id": "b2",
+      "text": "Thái tử Áo Hung đặt chân tới Sarajevo, điểm nóng của cả châu Âu.",
+      "start": 3.722,
+      "end": 7.676,
+      "dur": 3.953
+    },
+    {
+      "id": "b3",
+      "text": "Quả bom đầu tiên đã trượt mục tiêu. Nhưng lệnh đổi tuyến lại không tới tay tài xế.",
+      "start": 8.376,
+      "end": 12.914,
+      "dur": 4.538
+    },
+    {
+      "id": "b4",
+      "text": "Chiếc xe rẽ nhầm, chết máy ngay trước mặt kẻ ám sát. Hai phát súng vang lên.",
+      "start": 13.714,
+      "end": 18.01,
+      "dur": 4.297
+    },
+    {
+      "id": "b5",
+      "text": "Chỉ một cú rẽ sai lầm đã châm ngòi cho Thế chiến thứ nhất.",
+      "start": 18.81,
+      "end": 22.091,
+      "dur": 3.28
+    },
+    {
+      "id": "b6",
+      "text": "Sarajevo, một chín mười bốn.",
+      "start": 22.991,
+      "end": 24.966,
+      "dur": 1.975
+    }
+  ]
+}

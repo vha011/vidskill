@@ -2,3 +2,4 @@ voice_samples/
 voice_choice.txt
 __pycache__/
 .env
+demo-aigeek-sarajevo/*.mp4

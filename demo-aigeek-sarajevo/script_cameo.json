@@ -1,0 +1,58 @@
+{
+  "voice": "Adam bựa",
+  "lead": 0.4,
+  "tail": 1.4,
+  "pauses": {
+    "sentence": 0.65,
+    "scene": 0.80,
+    "cameo": 0.50
+  },
+  "lines": [
+    {
+      "id": "b1",
+      "role": "narrator",
+      "text": "Ngày hai mươi tám tháng sáu năm một chín mười bốn.",
+      "pause": 0.6
+    },
+    {
+      "id": "b2",
+      "role": "narrator",
+      "text": "Thái tử Áo Hung đặt chân tới Sarajevo, điểm nóng của cả châu Âu.",
+      "pause": 0.7
+    },
+    {
+      "id": "b3",
+      "role": "narrator",
+      "text": "Quả bom đầu tiên đã trượt mục tiêu. Nhưng lệnh đổi tuyến lại không tới tay tài xế.",
+      "pause": 0.45
+    },
+    {
+      "id": "c1",
+      "role": "cameo",
+      "voice": "Hải Đăng",
+      "speaker": "THỐNG ĐỐC POTIOREK · CẦU LATIN",
+      "quote": "“Dừng lại! Anh rẽ nhầm đường rồi!”",
+      "fx": "archive",
+      "text": "Dừng lại! Anh rẽ nhầm đường rồi!",
+      "pause": 0.55
+    },
+    {
+      "id": "b4",
+      "role": "narrator",
+      "text": "Chiếc xe chết máy ngay trước mặt kẻ ám sát. Hai phát súng vang lên.",
+      "pause": 0.8
+    },
+    {
+      "id": "b5",
+      "role": "narrator",
+      "text": "Chỉ một cú rẽ sai lầm đã châm ngòi cho Thế chiến thứ nhất.",
+      "pause": 0.9
+    },
+    {
+      "id": "b6",
+      "role": "narrator",
+      "text": "Sarajevo, một chín mười bốn.",
+      "pause": 1.4
+    }
+  ]
+}
