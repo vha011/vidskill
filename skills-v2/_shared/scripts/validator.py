@@ -15,6 +15,11 @@ from __future__ import annotations
 import json
 import sys
 
+# Windows: ép stdio sang UTF-8 để thông báo lỗi tiếng Việt không chết vì charmap.
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+
 TEXT_MAX = 500
 SENTENCES_MAX = 240
 BEATS_MAX = 120

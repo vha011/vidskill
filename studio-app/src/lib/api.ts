@@ -24,6 +24,7 @@ export type PathsInfo = {
   kit: string;
   output: string;
   voice_samples: string;
+  muse2api: string;
   voices: VoiceFile[];
 };
 
@@ -172,6 +173,15 @@ export type AiDraftResult = {
 
 export type AiEditResult = { summary: string[] };
 
+export type MuseStatus = {
+  installed: boolean;
+  dir: string;
+  running: boolean;
+  accounts: unknown;
+  connected: boolean;
+  extension_dir: string;
+};
+
 /** Event do backend phát ra khi chạy pipeline. */
 export type PipelineLineEvent = {
   run_id: string;
@@ -218,6 +228,7 @@ const DEMO_PATHS: PathsInfo = {
   kit: "D:\\Downloads\\git\\herk-edit-kit",
   output: "D:\\Downloads\\git\\output",
   voice_samples: "D:\\Downloads\\git\\vidskill\\voice_samples",
+  muse2api: "D:\\Downloads\\git\\muse2api",
   voices: [],
 };
 
@@ -264,6 +275,15 @@ function demo<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
     case "ai_draft_script":
     case "ai_edit_project":
       return Promise.reject(new Error("Tính năng AI chỉ chạy trong app Tauri"));
+    case "muse_status":
+      return Promise.resolve({
+        installed: false,
+        dir: DEMO_PATHS.muse2api,
+        running: false,
+        accounts: null,
+        connected: false,
+        extension_dir: DEMO_PATHS.muse2api + "\\src\\muse2api\\web\\extension",
+      } as unknown as T);
     case "make_slug":
       return Promise.resolve(
         String(args?.topic ?? "")
@@ -413,6 +433,11 @@ export const api = {
     }),
   aiEditProject: (slug: string, instruction: string) =>
     call<AiEditResult>("ai_edit_project", { slug, instruction }),
+  museStatus: () => call<MuseStatus>("muse_status"),
+  museStart: () => call<string>("muse_start"),
+  museOpenLogin: () => call<void>("muse_open_login"),
+  museImportCookies: () => call<unknown>("muse_import_cookies"),
+  museOpenExtensions: () => call<void>("muse_open_extensions"),
   /** Backend phát `video-ready` khi watcher thấy .mp4 mới trong output/. */
   onVideoReady: async (cb: (item: VideoItem) => void): Promise<UnlistenFn> => {
     if (!isTauri()) return () => {};

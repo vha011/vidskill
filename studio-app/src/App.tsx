@@ -3,6 +3,7 @@ import PresetCarousel from "./components/PresetCarousel";
 import VideoPlayerPanel from "./components/VideoPlayerPanel";
 import ChatPanel, { newMsg, type ChatMsg, type ProgressLine } from "./components/ChatPanel";
 import VoiceStudio from "./components/VoiceStudio";
+import MuseConnect from "./components/MuseConnect";
 import { mergeServerPresets, PRESETS, VOICES, type Preset, type ThemeOption, type Voice } from "./data/catalog";
 import { api, type PathsInfo, type VideoItem } from "./lib/api";
 import { usePipeline } from "./lib/pipeline";
@@ -64,6 +65,7 @@ export default function App() {
   // ---------- tầng 3 ----------
   const [voiceId, setVoiceId] = useState<string | null>(() => readLS(LS_VOICE));
   const [voiceCollapsed, setVoiceCollapsed] = useState(false);
+  const [showMuse, setShowMuse] = useState(false);
 
   // ---------- dây chuyền Python (Phase 2) ----------
   const pipe = usePipeline();
@@ -539,6 +541,9 @@ export default function App() {
             <span>Đang dò đường dẫn repo…</span>
           )}
         </div>
+        <button className="ghost" onClick={() => setShowMuse(true)}>
+          Kết nối Muse
+        </button>
       </header>
 
       <div className="stage" ref={stageRef}>
@@ -591,6 +596,8 @@ export default function App() {
           {videos.length} video · {VOICES.length} giọng
         </span>
       </footer>
+
+      <MuseConnect open={showMuse} onClose={() => setShowMuse(false)} onToast={toast} />
 
       <div className="toast-wrap">
         {toasts.map((t) => (

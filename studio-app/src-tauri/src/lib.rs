@@ -1,6 +1,7 @@
 mod config;
 mod crypto;
 mod media;
+mod muse_connect;
 mod pipeline;
 mod protocol;
 mod server_client;
@@ -19,6 +20,7 @@ pub struct PathsInfo {
     kit: String,
     output: String,
     voice_samples: String,
+    muse2api: String,
     voices: Vec<media::VoiceFile>,
 }
 
@@ -31,6 +33,7 @@ fn get_paths(state: tauri::State<Mutex<config::Paths>>) -> Result<PathsInfo, Str
         kit: p.kit.display().to_string(),
         output: p.output.display().to_string(),
         voice_samples: p.voice_samples.display().to_string(),
+        muse2api: p.muse2api.display().to_string(),
         voices: media::list_voice_files(&p),
     })
 }
@@ -815,6 +818,8 @@ fn run_antigravity(p: &config::Paths, request: &serde_json::Value) -> Result<ser
     }
     let mut child = std::process::Command::new(&py)
         .arg(&script)
+        .env("PYTHONUTF8", "1")
+        .env("PYTHONIOENCODING", "utf-8")
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped())
@@ -1027,7 +1032,12 @@ pub fn run() {    let paths = config::detect();
             server_client::server_showreels,
             server_client::server_runtime_manifest,
             ai_draft_script,
-            ai_edit_project
+            ai_edit_project,
+            muse_connect::muse_status,
+            muse_connect::muse_start,
+            muse_connect::muse_open_login,
+            muse_connect::muse_import_cookies,
+            muse_connect::muse_open_extensions
         ])
         .build(tauri::generate_context!())
         .expect("error while building Vidskill Studio");

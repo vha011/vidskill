@@ -27,6 +27,11 @@ import json
 import os
 import sys
 
+# Windows: ép stdio sang UTF-8 để JSON tiếng Việt không chết vì charmap.
+for _stream in (sys.stdin, sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import validator  # noqa: E402
 
