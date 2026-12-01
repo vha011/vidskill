@@ -33,11 +33,13 @@ Font **Inter**: tiêu đề 60 px 800 (cụm chính lime); dòng nguồn nghiên
 Chuyển động: bảng hiện hàng cách 0,9 s; cột trắng mọc 1,0 s `power3.out`, cột lime mọc 0,8 s sau khoảng nghỉ 1,2 s (tạo bất ngờ); chấm lime có vầng sáng nhấp 2 nhịp; thẻ tin `y: +120→0, 0,5 s`.
 Nền: trôi chậm `scale 1→1.15` cả video; cắt nhanh bằng "zoom ảnh vệ tinh" khi chuyển chủ đề.
 
-## Quy trình (v2 Data-Driven chống lặp 100+ video)
-1. `_shared/PIPELINE.md` bước 1–3 (`build_voiceover.py` → `assets/timing.json`, `mix_audio.py` → `assets/mix.wav`).
-2. Lập kế hoạch chống lặp: `python skills-v2/explained-gym-business/engine/build_gym.py plan --intents hook,table,press,chart,outro --seed <slug> --json` (xoay vòng 6 bảng màu × 8 layout dọc).
+## Quy trình (v3 Data-Driven chống lặp 100+ video dù chung 1 prompt)
+1. `_shared/PIPELINE.md` bước 1–3 (`build_voiceover.py` → `assets/timing.json`, `mix_audio.py <thư-mục> --mood investigative --seed <slug>` → `assets/mix.wav` chuẩn −14 LUFS với 6^4 = 1.296 tổ hợp nhạc 4 hồi + tự xuất `music_credits.txt` đầy đủ nguồn, tác giả, mốc giây).
+2. Lập kế hoạch chống lặp (1.536 tổ hợp vỏ: 8 bảng màu × 4 nền vệ tinh/tọa độ × 4 chrome header × 4 kiểu bảng Pricing/Data Cards cao cấp × 3 kiểu biểu đồ cột + 10 layout trải đều toàn khung dọc 9:16):
+   - `python skills-v2/explained-gym-business/engine/build_gym.py plan --intents hook,hook,table,press,chart,press,chart,map,press,outro --seed <slug> --json`
+   - Hoặc tạo biến thể hoàn toàn mới từ cùng 1 `storyboard.json` (chung 1 prompt): `python skills-v2/explained-gym-business/engine/build_gym.py remix <thư-mục-dự-án> --seed <seed-mới>`
 3. Viết `storyboard.json` và biên dịch: `python skills-v2/explained-gym-business/engine/build_gym.py build <thư-mục-dự-án>`.
-4. Lint → render → `package_output.py` → `qa_video.py`.
+4. Lint → snapshot → render → `package_output.py` → `qa_video.py`.
 
 ## Không được làm
 - Không thêm phụ đề đốt cứng (video mẫu không có); chữ trên hình là nhãn/số.
