@@ -21,7 +21,8 @@ if ($Theme -eq "list") { Get-Themes; exit 0 }
 if (-not $Slug) { throw "Thiếu slug" }
 $Template = Join-Path $Here "$Skill\template\index.html"
 $Story = Join-Path $Here "$Skill\template\storyboard.json"
-if (-not (Test-Path $Template) -and -not (Test-Path $Story)) { throw "Không có template cho $Skill" }
+$InputTable = Join-Path $Here "$Skill\template\INPUT.md"
+if (-not (Test-Path $Template) -and -not (Test-Path $Story) -and -not (Test-Path $InputTable)) { throw "Không có template cho $Skill" }
 $Dest = Join-Path $Kit "video-projects\$Slug"
 if (Test-Path $Dest) { throw "$Dest đã tồn tại" }
 if ($Theme) {
@@ -32,6 +33,7 @@ if ($Theme) {
 New-Item -ItemType Directory -Force -Path (Join-Path $Dest "assets\fonts"), $Out | Out-Null
 if (Test-Path $Template) { Copy-Item $Template (Join-Path $Dest "index.html") }
 if (Test-Path $Story) { Copy-Item $Story (Join-Path $Dest "storyboard.json") }
+if (Test-Path $InputTable) { Copy-Item $InputTable (Join-Path $Dest "INPUT.md"); New-Item -ItemType Directory -Force -Path (Join-Path $Dest "assets\img") | Out-Null }
 Copy-Item (Join-Path $Here "_shared\gsap.min.js") (Join-Path $Dest "assets")
 Copy-Item (Join-Path $Here "_shared\fonts\*.ttf") (Join-Path $Dest "assets\fonts")
 Copy-Item (Join-Path $Here "_shared\audio\*.wav") (Join-Path $Dest "assets")
