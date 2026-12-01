@@ -225,6 +225,49 @@ export const PRESETS: Preset[] = [
   },
 ];
 
+/**
+ * Gộp danh sách preset từ Thin Server (`GET /api/v1/showreels`) với catalog
+ * local: server quyết định preset nào hiện và các trường name/desc/badge/
+ * ratio/themes; catalog local bổ sung img/bestFor/fixedColors khi server
+ * không gửi. Server không có preset nào hợp lệ thì giữ nguyên catalog local.
+ */
+export function mergeServerPresets(serverList: unknown): Preset[] {
+  if (!Array.isArray(serverList)) return PRESETS;
+  const byId = new Map(PRESETS.map((p) => [p.id, p]));
+  const out: Preset[] = [];
+  for (const raw of serverList) {
+    if (!raw || typeof raw !== "object") continue;
+    const sp = raw as Record<string, unknown>;
+    const id = typeof sp.id === "string" ? sp.id : "";
+    if (!id) continue;
+    const local = byId.get(id);
+    const serverThemes = Array.isArray(sp.themes) && sp.themes.length ? (sp.themes as ThemeOption[]) : undefined;
+    if (local) {
+      out.push({
+        ...local,
+        name: typeof sp.name === "string" && sp.name ? sp.name : local.name,
+        desc: typeof sp.desc === "string" && sp.desc ? sp.desc : local.desc,
+        badge: typeof sp.badge === "string" ? sp.badge : local.badge,
+        ratio: typeof sp.ratio === "string" && sp.ratio ? sp.ratio : local.ratio,
+        themes: serverThemes ?? local.themes,
+      });
+    } else if (typeof sp.name === "string" && sp.name) {
+      out.push({
+        id,
+        name: sp.name,
+        ratio: typeof sp.ratio === "string" ? sp.ratio : "16:9",
+        category: Array.isArray(sp.category) ? (sp.category as string[]) : [],
+        badge: typeof sp.badge === "string" ? sp.badge : "",
+        img: typeof sp.img === "string" ? sp.img : "",
+        desc: typeof sp.desc === "string" ? sp.desc : "",
+        bestFor: typeof sp.bestFor === "string" ? sp.bestFor : "",
+        themes: serverThemes,
+      });
+    }
+  }
+  return out.length ? out : PRESETS;
+}
+
 /** 25 giọng VieNeu-TTS, tách từ nghe_thu_giong.html. */
 export const VOICES: Voice[] = [
   { id: "Adam bựa", file: "Adam_bựa.wav", gender: "Nam", region: "Bắc", style: "Phong cách tự nhiên", star: true, num: 1 },

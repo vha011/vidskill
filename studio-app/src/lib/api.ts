@@ -148,6 +148,30 @@ export type DraftResult = {
 
 export type Cleaned = { kept: string[]; removed: string[] };
 
+// ---------- Phase 3B: Thin Server + cầu AI ----------
+
+export type ServerSettingsView = {
+  base_url: string;
+  has_key: boolean;
+  device_id: string;
+  connected: boolean;
+  expires_at: string | null;
+};
+
+export type ShowreelsData = { version: number; presets: Record<string, unknown>[] };
+
+export type AiDraftResult = {
+  project: string;
+  script_path: string;
+  storyboard_path: string;
+  sentences: number;
+  beats: number;
+  notes: string[];
+  used_server_skill: boolean;
+};
+
+export type AiEditResult = { summary: string[] };
+
 /** Event do backend phát ra khi chạy pipeline. */
 export type PipelineLineEvent = {
   run_id: string;
@@ -227,6 +251,19 @@ function demo<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
         scripts_ok: true,
         problems: [],
       } as unknown as T);
+    case "server_get_settings":
+      return Promise.resolve({
+        base_url: "http://127.0.0.1:8642",
+        has_key: false,
+        device_id: "dev-demo",
+        connected: false,
+        expires_at: null,
+      } as unknown as T);
+    case "server_showreels":
+      return Promise.resolve(null as unknown as T);
+    case "ai_draft_script":
+    case "ai_edit_project":
+      return Promise.reject(new Error("Tính năng AI chỉ chạy trong app Tauri"));
     case "make_slug":
       return Promise.resolve(
         String(args?.topic ?? "")
@@ -351,6 +388,36 @@ export const api = {
       scriptJson: scriptJson ?? null,
     }),
   readTiming: (slug: string) => call<Timing | null>("read_timing", { slug }),
+
+  // ---------- Phase 3B: Thin Server + cầu AI ----------
+  serverGetSettings: () => call<ServerSettingsView>("server_get_settings"),
+  serverSetSettings: (baseUrl: string, activationKey?: string | null) =>
+    call<ServerSettingsView>("server_set_settings", {
+      baseUrl,
+      activationKey: activationKey ?? null,
+    }),
+  serverActivate: () => call<ServerSettingsView>("server_activate"),
+  serverShowreels: () => call<ShowreelsData | null>("server_showreels"),
+  aiDraftScript: (
+    topic: string,
+    slug: string,
+    opts: { preset: string; theme?: string | null; voice?: string | null; seconds?: number | null },
+  ) =>
+    call<AiDraftResult>("ai_draft_script", {
+      topic,
+      slug,
+      preset: opts.preset,
+      theme: opts.theme ?? null,
+      voice: opts.voice ?? null,
+      seconds: opts.seconds ?? null,
+    }),
+  aiEditProject: (slug: string, instruction: string) =>
+    call<AiEditResult>("ai_edit_project", { slug, instruction }),
+  /** Backend phát `video-ready` khi watcher thấy .mp4 mới trong output/. */
+  onVideoReady: async (cb: (item: VideoItem) => void): Promise<UnlistenFn> => {
+    if (!isTauri()) return () => {};
+    return listen<VideoItem>("video-ready", (ev) => cb(ev.payload));
+  },
   /**
    * Nhân bản giọng chạy nền phía Rust: lệnh `clone_voice` trả ngay `run_id`,
    * kết quả về qua event `clone:done` / `clone:error`, log qua `clone:line`.

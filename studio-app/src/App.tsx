@@ -3,7 +3,7 @@ import PresetCarousel from "./components/PresetCarousel";
 import VideoPlayerPanel from "./components/VideoPlayerPanel";
 import ChatPanel, { newMsg, type ChatMsg, type ProgressLine } from "./components/ChatPanel";
 import VoiceStudio from "./components/VoiceStudio";
-import { PRESETS, VOICES, type Preset, type ThemeOption, type Voice } from "./data/catalog";
+import { mergeServerPresets, PRESETS, VOICES, type Preset, type ThemeOption, type Voice } from "./data/catalog";
 import { api, type PathsInfo, type VideoItem } from "./lib/api";
 import { usePipeline } from "./lib/pipeline";
 
@@ -14,6 +14,7 @@ const LS_SWAP = "vidskill.swapped";
 const LS_PRESET = "vidskill.preset";
 const LS_VOICE = "vidskill.voice";
 const LS_THEME = "vidskill.theme";
+const LS_PRESETS_CACHE = "vidskill.presetsCache";
 
 const readLS = (k: string): string | null => {
   try {
@@ -38,6 +39,15 @@ export default function App() {
 
   // ---------- tầng 1 ----------
   const [presetId, setPresetId] = useState<string | null>(() => readLS(LS_PRESET));
+  const [presets, setPresets] = useState<Preset[]>(() => {
+    try {
+      const raw = readLS(LS_PRESETS_CACHE);
+      const parsed = raw ? (JSON.parse(raw) as Preset[]) : null;
+      return Array.isArray(parsed) && parsed.length ? parsed : PRESETS;
+    } catch {
+      return PRESETS;
+    }
+  });
   const [themeId, setThemeId] = useState<string | null>(() => readLS(LS_THEME));
 
   // ---------- tầng 2 ----------
@@ -112,10 +122,44 @@ export default function App() {
     })();
   }, []);
 
+  // Preset từ Thin Server (GET /showreels): server là nguồn chính khi đã cấu
+  // hình + có mạng; lỗi/offline thì giữ cache local hoặc catalog đóng gói.
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      try {
+        const data = await api.serverShowreels();
+        if (!alive || !data) return;
+        const merged = mergeServerPresets(data.presets);
+        setPresets(merged);
+        writeLS(LS_PRESETS_CACHE, JSON.stringify(merged));
+      } catch {
+        /* offline hoặc chưa cấu hình server — giữ danh sách hiện tại */
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  // Watcher phía Rust thấy .mp4 mới trong output/ → nạp lại và mở video đó.
+  useEffect(() => {
+    let un: (() => void) | undefined;
+    void api
+      .onVideoReady((item) => {
+        void refresh();
+        setActivePath(item.path);
+      })
+      .then((u) => {
+        un = u;
+      });
+    return () => un?.();
+  }, [refresh]);
+
   // ---------- preset ----------
   const preset: Preset | null = useMemo(
-    () => PRESETS.find((p) => p.id === presetId) ?? null,
-    [presetId],
+    () => presets.find((p) => p.id === presetId) ?? null,
+    [presetId, presets],
   );
   const theme: ThemeOption | null = useMemo(
     () => preset?.themes?.find((t) => t.id === themeId) ?? preset?.themes?.[0] ?? null,
@@ -230,6 +274,37 @@ export default function App() {
     const addLine = (t: string, kind: ProgressLine["kind"]) =>
       setProgress((p) => [...p, { id: Math.random().toString(36).slice(2, 9), text: t, kind }]);
 
+    // Đã có dự án + tin nhắn không mở đầu bằng tiền tố tạo "A," → yêu cầu sửa
+    // qua Edit Agent (chỉ nạp storyboard hiện tại, không nạp SKILL.md).
+    if (slug && !/^a\s*,/i.test(text)) {
+      try {
+        addLine("• Gửi yêu cầu sửa cho Edit Agent…", "step");
+        const res = await api.aiEditProject(slug, text);
+        res.summary.forEach((line) => addLine(line, "ok"));
+        setMessages((m) => [
+          ...m,
+          newMsg(
+            "assistant",
+            `Đã sửa **${slug}**:\n\n${res.summary.map((l) => `- ${l}`).join("\n")}\n\nĐang dựng lại video…`,
+          ),
+        ]);
+        const rid = await pipe.run({
+          step: "voiceover",
+          slug,
+          chain: true,
+          quality: "standard",
+          theme: theme?.id ?? null,
+        });
+        if (rid) addLine("• Đã bắt đầu dựng lại — theo dõi ở bảng Bước.", "step");
+      } catch (e) {
+        addLine(`✗ ${String(e)}`, "err");
+        setMessages((m) => [...m, newMsg("assistant", `Không sửa được: ${String(e)}`)]);
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
     try {
       const parsed = await api.parseCommand(text);
       const topic = parsed.topic || "";
@@ -268,16 +343,36 @@ export default function App() {
       // Soạn script.json + storyboard.json TRƯỚC khi sinh giọng: build_voiceover.py
       // cần script.json, còn cards.py cần storyboard.json trỏ đúng số câu.
       addLine("• Soạn kịch bản (script.json + storyboard.json)…", "step");
-      const dr = await api.draftScript(topic, targetSlug, {
-        seconds: parsed.seconds ?? 60,
-        voice: voiceId,
-        theme: theme?.id ?? "vox-yellow",
-      });
-      const nCau = dr.script.sentences.length;
-      addLine(
-        `✓ ${nCau} câu · ~${Math.round(dr.estimate_seconds)}s · ${dr.storyboard.beats.length} beat · theme ${dr.storyboard.theme}`,
-        "ok",
-      );
+      // Đã cấu hình Thin Server → Create Agent soạn từ skill tối giản của
+      // server; chưa cấu hình → khuôn tất định local như trước (Phase 3B).
+      const srv = await api.serverGetSettings().catch(() => null);
+      let nCau = 0;
+      let nBeat = 0;
+      let estSeconds = 0;
+      let usedTheme = theme?.id ?? "vox-yellow";
+      if (srv?.has_key) {
+        const ai = await api.aiDraftScript(topic, targetSlug, {
+          preset: preset?.id ?? "explained-vox-cards",
+          theme: usedTheme,
+          voice: voiceId,
+          seconds: parsed.seconds ?? 60,
+        });
+        nCau = ai.sentences;
+        nBeat = ai.beats;
+        estSeconds = Math.round(nCau * 4.5);
+        ai.notes.forEach((n) => addLine(`• ${n}`, "dim"));
+      } else {
+        const dr = await api.draftScript(topic, targetSlug, {
+          seconds: parsed.seconds ?? 60,
+          voice: voiceId,
+          theme: usedTheme,
+        });
+        nCau = dr.script.sentences.length;
+        nBeat = dr.storyboard.beats.length;
+        estSeconds = Math.round(dr.estimate_seconds);
+        usedTheme = dr.storyboard.theme;
+      }
+      addLine(`✓ ${nCau} câu · ~${estSeconds}s · ${nBeat} beat · theme ${usedTheme}`, "ok");
       // Video cũ dùng cùng slug: xoá vo.wav/timing/mix/index.html để không trộn câu cũ.
       if (slug) {
         const cl = await api.cleanProject(targetSlug);
@@ -291,7 +386,7 @@ export default function App() {
         slug: targetSlug,
         chain: true,
         quality: "standard",
-        theme: dr.storyboard.theme,
+        theme: usedTheme,
       });
       if (rid) {
         addLine("• Đã bắt đầu dây chuyền — theo dõi ở bảng Bước.", "step");
@@ -301,10 +396,12 @@ export default function App() {
             "assistant",
             `Đang dựng **${targetSlug}** với preset *${preset?.name ?? "Vox Cards"}*` +
               `${theme ? ` (theme ${theme.name})` : ""}, giọng **${voiceId}**.\n\n` +
-              `Kịch bản: **${nCau} câu** · ~${Math.round(dr.estimate_seconds)}s · ` +
-              `**${dr.storyboard.beats.length} beat** (${dr.storyboard.theme}).\n\n` +
+              `Kịch bản: **${nCau} câu** · ~${estSeconds}s · ` +
+              `**${nBeat} beat** (${usedTheme}).\n\n` +
               "Dây chuyền chạy 8 bước; bấm ▸ ở từng bước để xem log, ✕ Huỷ để dừng.\n\n" +
-              "_Kịch bản do app soạn theo khuôn tất định — sửa `script.json` rồi chạy lại bước voiceover nếu muốn nội dung khác._",
+              (srv?.has_key
+                ? "_Kịch bản do Create Agent soạn từ skill tối giản trên Thin Server._"
+                : "_Kịch bản do app soạn theo khuôn tất định — sửa `script.json` rồi chạy lại bước voiceover nếu muốn nội dung khác._"),
           ),
         ]);
       }
@@ -446,6 +543,7 @@ export default function App() {
 
       <div className="stage" ref={stageRef}>
         <PresetCarousel
+          presets={presets}
           selectedId={presetId}
           themeId={theme?.id ?? null}
           onSelect={selectPreset}

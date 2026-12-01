@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { PRESETS, type Preset, type ThemeOption } from "../data/catalog";
+import { type Preset, type ThemeOption } from "../data/catalog";
 
 export type PresetSelection = {
   preset: Preset;
@@ -7,6 +7,8 @@ export type PresetSelection = {
 };
 
 type Props = {
+  /** Danh sách preset hiệu lực (server showreels đã gộp với catalog local). */
+  presets: Preset[];
   selectedId: string | null;
   themeId: string | null;
   onSelect: (p: Preset, theme: ThemeOption | null) => void;
@@ -16,8 +18,6 @@ type Props = {
   canPush: boolean;
 };
 
-const THEMED_PRESETS = PRESETS.filter((p) => (p.themes?.length ?? 0) > 0);
-const FIXED_PRESETS = PRESETS.filter((p) => (p.themes?.length ?? 0) === 0);
 
 /**
  * Tầng 1 — thanh preset.
@@ -25,6 +25,7 @@ const FIXED_PRESETS = PRESETS.filter((p) => (p.themes?.length ?? 0) === 0);
  * Chọn theme bên dưới card (chỉ preset có theme).
  */
 export default function PresetCarousel({
+  presets,
   selectedId,
   themeId,
   onSelect,
@@ -32,6 +33,8 @@ export default function PresetCarousel({
   onPushToChat,
   canPush,
 }: Props) {
+  const themedCount = useMemo(() => presets.filter((p) => (p.themes?.length ?? 0) > 0).length, [presets]);
+  const fixedCount = presets.length - themedCount;
   const [offset, setOffset] = useState(0);
   const stripRef = useRef<HTMLDivElement>(null);
   const [count, setCount] = useState(3);
@@ -49,16 +52,17 @@ export default function PresetCarousel({
 
   // Chuẩn hoá offset khi số preset thay đổi
   useEffect(() => {
-    setOffset((o) => ((o % PRESETS.length) + PRESETS.length) % PRESETS.length);
-  }, [PRESETS.length]);
+    setOffset((o) => (presets.length ? ((o % presets.length) + presets.length) % presets.length : 0));
+  }, [presets.length]);
 
   const visible = useMemo(() => {
-    const n = PRESETS.length;
-    return Array.from({ length: Math.min(count, n) }, (_, i) => PRESETS[(offset + i) % n]);
-  }, [offset, count]);
+    const n = presets.length;
+    if (!n) return [];
+    return Array.from({ length: Math.min(count, n) }, (_, i) => presets[(offset + i) % n]);
+  }, [offset, count, presets]);
 
   const step = (dir: number) =>
-    setOffset((o) => ((o + dir) % PRESETS.length + PRESETS.length) % PRESETS.length);
+    setOffset((o) => (presets.length ? ((o + dir) % presets.length + presets.length) % presets.length : 0));
 
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowLeft") {
@@ -75,7 +79,7 @@ export default function PresetCarousel({
       <div className="preset-bar-head">
         <h2>Preset</h2>
         <span className="hint">
-          {PRESETS.length} preset · {THEMED_PRESETS.length} có theme · {FIXED_PRESETS.length} màu cố định
+          {presets.length} preset · {themedCount} có theme · {fixedCount} màu cố định
         </span>
         <span className="spacer" />
         <span className="hint">
