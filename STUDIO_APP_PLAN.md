@@ -1,7 +1,9 @@
 # KẾ HOẠCH KIẾN TRÚC & TRIỂN KHAI v2: VIDSKILL STUDIO (DESKTOP + THIN SERVER BẢO VỆ SKILL)
 
-> **Mục đích tài liệu:** Bản thiết kế kỹ thuật (Blueprint) chính thức để giao cho **Muse / AI Coding Agent** triển khai tiếp từ trạng thái hiện tại của `studio-app/` (xem `CURRENT.md` & `BACKLOG.md`).
-> **Thay thế hoàn toàn** kế hoạch v1 cũ: giữ nguyên **100% thành quả Phase 1 & Phase 2** (`pipeline.rs`, `story.rs`, `media.rs`, `protocol.rs`, 48 Rust tests PASS), chỉ thay đổi kiến trúc **Phase 3 & Phase 5** sang mô hình **Desktop App + Thin Server** nhằm bảo vệ `SKILL.md`, kho Template HTML/GSAP và chống crack — trong khi vẫn dùng **Antigravity Python SDK** và máy khách để render video (tiết kiệm 100% tiền token AI & GPU server).
+> **⚠️ BẮT ĐẦU ĐỌC TỪ ĐÂY (DÀNH CHO MUSE — TRÁNH NHẦM LẪN VỚI VIỆC ĐANG LÀM):**
+> 1. **KHÔNG ĐẬP ĐI LÀM LẠI** code Phase 1 & Phase 2 đã viết (`pipeline.rs`, `story.rs`, `media.rs`, `protocol.rs`, 48 Rust tests PASS).
+> 2. **VIỆC ĐANG LÀM DỞ (LÀM XONG TRƯỚC):** Hoàn tất 3 đầu việc cuối của **Phase 2** (xem mục 5 — Phase 2 & `CURRENT.md`).
+> 3. **PHẦN KIẾN TRÚC MỚI (CHỈ ÁP DỤNG TỪ PHASE 3 TRỞ ĐI):** Toàn bộ nội dung **Thin Server + 5 lớp bảo vệ Skill + bộ 3 Local Runtime (`VieNeu-TTS`, `herk-edit-kit`, `muse2api`) + Kết nối Muse** dưới đây **thay thế hoàn toàn** đặc tả Phase 3 & Phase 5 của bản v1 cũ.
 
 ---
 
@@ -62,9 +64,30 @@
 │  [Python Worker — đóng gói Nuitka khi release]                           │
 │  ├── antigravity_runner.py (Create Agent: RAM skill | Edit Agent: Schema)│
 │  ├── validator.py (JSON Schema + giới hạn độ dài field + sinh diff text) │
-│  └── Local Render: VieNeu-TTS → HyperFrames → FFmpeg → .mp4 (xóa temp)   │
+│  └── Bộ 3 Local Runtime (cài trên máy khách, gom từ 1 repo/Release chung)│
+│      ├── VieNeu-TTS     (lồng tiếng + Instant Voice Cloning)             │
+│      ├── herk-edit-kit  (HyperFrames + FFmpeg render .mp4 → xóa temp)    │
+│      └── muse2api       (127.0.0.1:18610 — sinh clip video AI từ tài     │
+│                          khoản Muse của khách để gắn vào bước `assets`)  │
 └──────────────────────────────────────────────────────────────────────────┘
 ```
+
+### Quy ước đóng gói Local Runtime (Cloudflare R2) & cập nhật `config.rs`
+- **Tách làm 2 kho phân phối:**
+  1. **Repo Private (`vidskill-server`):** Chỉ chứa `SKILL.md`, kho template, compiler (`cards.py`, `build_*.py`) — tuyệt đối không phân phối cho khách.
+  2. **Cloudflare R2 (Private Bucket — gói Free 10 GB, egress \$0):** Chứa 3 gói runtime nhẹ, tách rời nhau để cập nhật độc lập:
+     - `herk-runtime-vX.zip` (`herk-edit-kit` + FFmpeg + Node portable).
+     - `muse2api-runtime-vX.zip` (`muse2api` + Python gọn).
+     - `vieneu-runtime-vX.zip` (`VieNeu-TTS` + Python gọn — **KHÔNG đóng gói file model AI nặng** vào zip; model giọng đọc tự tải từ Hugging Face ở lần chạy đầu tiên và lưu cố định qua biến môi trường `HF_HOME=%LOCALAPPDATA%\VidskillStudio\runtime\hf_cache` để các lần cập nhật sau không phải tải lại).
+- **Cơ chế tải 1-click trên `studio-app`:** Lần đầu mở app (hoặc khi có phiên bản mới), app gọi `GET /api/v1/runtime/manifest` (có xác thực License) → Thin Server trả về `version`, `sha256` và **Presigned URL có hạn 30 phút** trỏ thẳng tới Cloudflare R2 → Rust tải trực tiếp từ R2 (hỗ trợ resume qua HTTP `Range`, kiểm tra `SHA-256`) và giải nén vào `%LOCALAPPDATA%\VidskillStudio\runtime\`. Khi tải model Hugging Face lần đầu, UI hiện rõ tiến độ để khách không tưởng app treo.
+- **Cập nhật `src-tauri/src/config.rs`:** Hiện tại `config.rs` nhận diện `<ROOT>` dựa vào thư mục `vidskill/skills-v2`. Khi phát hành cho khách (không còn `skills-v2/` trên máy khách), cập nhật `config.rs` ưu tiên dò thư mục runtime chứa `herk-edit-kit` / `VieNeu-TTS` / `muse2api` / `output` (vẫn giữ tương thích ngược với cấu trúc dev có `vidskill/skills-v2`).
+
+### Kết nối tài khoản Muse (`muse2api` Cookie Import — đơn giản cho user)
+Chrome **chặn** ứng dụng ngoài tự động cài unpacked extension vào trình duyệt đang chạy. Vì vậy `studio-app` cung cấp nút **"Kết nối tài khoản Muse"** (tự bật `muse2api` ngầm tại `http://127.0.0.1:18610`) với 2 cách cực dễ cho người dùng:
+1. **Cách mặc định (0 bước cài extension — khuyên dùng):** Mở một cửa sổ con Tauri WebView2 trỏ thẳng tới `https://muse.ai`. Khách đăng nhập bình thường trong cửa sổ đó → Rust đọc cookie của `muse.ai` và `POST` thẳng vào `http://127.0.0.1:18610/admin/accounts/import` → tự đóng cửa sổ và hiện badge **"✓ Đã kết nối Muse"**.
+2. **Cách dùng Chrome Extension local (nếu khách đã đăng nhập sẵn trên Chrome — không dùng Chrome Web Store):**
+   - Nút trong app tự chuẩn bị thư mục `muse2api/src/muse2api/web/extension/`, **copy sẵn đường dẫn vào Clipboard**, đồng thời **mở sẵn `chrome://extensions`** trên Chrome kèm hướng dẫn 3 bước ngắn (*Bật Developer Mode → Load unpacked → `Ctrl+V` + Enter*).
+   - Khách bấm **Import** trên extension ở tab `muse.ai`; app tự polling `GET http://127.0.0.1:18610/admin/accounts` để tự đổi trạng thái **"✓ Đã kết nối Muse"** ngay khi cookie được import thành công.
 
 ---
 
@@ -137,6 +160,7 @@ vidskill-server/
 | `/api/v1/admin/showreels` | `POST/PUT` | Admin Key | Cho phép Admin cập nhật/thêm mới danh sách showreels & preset trực tiếp trên server. |
 | `/api/v1/skill` | `POST` | Token | Nhận `{ preset_id, theme }`. Kiểm tra quota ngày → gắn watermark theo `license_id` → mã hóa AES-256-GCM bằng session key → trả payload mã hóa. |
 | `/api/v1/compile` | `POST` | Token | Nhận `{ preset_id, theme, storyboard_json, audio_durations }`. Validate schema → biên dịch HTML/CSS/GSAP → minify → trả về bundle `.zip` của **duy nhất 1 video đó**. |
+| `/api/v1/runtime/manifest` | `GET` | Token | Trả danh sách 3 gói runtime (`herk`, `muse2api`, `vieneu`) kèm `version`, `sha256` và **Cloudflare R2 Presigned URL** (hạn 30 phút) để `studio-app` tải trực tiếp từ R2. |
 
 ---
 
@@ -164,11 +188,17 @@ vidskill-server/
 3. **Python `antigravity_runner.py` + `validator.py`:**
    - **Tạo mới (Form):** Chạy `google-antigravity` SDK với `system_instructions` từ RAM → xuất `script.json` + `storyboard.json` → validate schema & giới hạn độ dài từng field.
    - **Sửa video (Edit Chat):** Chỉ nạp `storyboard.json` hiện tại + JSON Schema công khai (**không nạp `SKILL.md`**) → validate → sinh câu tóm tắt diff hiển thị trên `ChatPanel` (tuyệt đối không in raw text/thoughts).
-4. **Cập nhật bước `cards` trong `pipeline.rs`:** Sau bước `voiceover`/`mix`/`assets`, gửi `storyboard.json` + độ dài audio lên Server `POST /api/v1/compile` → giải nén bundle HTML vào thư mục tạm → chạy `render` (HyperFrames) + `package` (FFmpeg) + `qa` → **xóa sạch thư mục HTML tạm**.
+4. **Cập nhật bước `cards` trong `pipeline.rs` & `config.rs`:**
+   - Cập nhật `config.rs` dò được thư mục runtime (`VieNeu-TTS`, `herk-edit-kit`, `muse2api`, `output`) mà không đòi buộc phải có `vidskill/skills-v2` trên máy khách (vẫn giữ tương thích ngược khi chạy dev).
+   - Sau bước `voiceover`/`mix`/`assets`, gửi `storyboard.json` + độ dài audio lên Server `POST /api/v1/compile` → giải nén bundle HTML vào thư mục tạm → chạy `render` (HyperFrames) + `package` (FFmpeg) + `qa` → **xóa sạch thư mục HTML tạm**.
 5. **Rust `watcher.rs` (`notify` crate):** Theo dõi `<ROOT>/output/` (debounce ~1.5s) → emit event `video-ready` để `VideoPlayerPanel` tự nạp video mới nhất.
-- **Nghiệm thu Phase 3B:** Chọn preset từ server → điền form tạo video → AI viết kịch bản, server biên dịch HTML, máy khách render `.mp4` và tự hiện lên `VideoPlayerPanel` → gõ chat sửa cảnh/lời thoại → video cập nhật bản mới; kiểm tra ổ đĩa không sót `SKILL.md` hay HTML tạm; test prompt injection vào ô chủ đề & ô chat đều bị chặn.
+6. **Tích hợp bật `muse2api` & Kết nối tài khoản Muse:**
+   - Rust tự khởi động `muse2api` ngầm (`127.0.0.1:18610`) khi cần chạy preset có clip AI (hoặc khi bấm nút **"Kết nối Muse"**).
+   - Thêm modal **"Kết nối tài khoản Muse"**: ưu tiên mở cửa sổ con WebView2 đăng nhập `https://muse.ai` → Rust tự lấy cookie gửi `POST /admin/accounts/import`; kèm tùy chọn cài Chrome Extension local (tự mở `chrome://extensions` + copy sẵn đường dẫn `muse2api/src/muse2api/web/extension/` vào Clipboard + hướng dẫn 3 bước) + polling `GET /admin/accounts` để tự báo **"✓ Đã kết nối Muse"**.
+- **Nghiệm thu Phase 3B:** Chọn preset từ server → điền form tạo video → AI viết kịch bản, server biên dịch HTML, máy khách render `.mp4` và tự hiện lên `VideoPlayerPanel` → gõ chat sửa cảnh/lời thoại → video cập nhật bản mới; kết nối tài khoản Muse thành công không cần mở terminal; kiểm tra ổ đĩa không sót `SKILL.md` hay HTML tạm; test prompt injection vào ô chủ đề & ô chat đều bị chặn.
 
-### Phase 4: UX Polish & Nghiệm thu tổng thể
+### Phase 4: First-Run Setup (R2 Runtime), UX Polish & Nghiệm thu tổng thể
+- **Màn hình Setup lần đầu (Runtime Updater):** Gọi `GET /api/v1/runtime/manifest`, tải 3 gói runtime từ R2 Presigned URL (hỗ trợ resume + kiểm tra `SHA-256`), giải nén vào `%LOCALAPPDATA%\VidskillStudio\runtime\`, đặt `HF_HOME` cố định vào `runtime\hf_cache` và hiển thị tiến độ khi VieNeu-TTS tải model từ Hugging Face lần đầu.
 - Xử lý lỗi rõ ràng (mất mạng tới server, hết quota ngày, thiếu môi trường, hủy tác vụ giữa chừng).
 - Hoàn thiện responsive cho nhiều kích thước màn hình Windows.
 - **Checkpoint:** User trực tiếp test trọn vẹn luồng tạo & sửa video; xác nhận **ĐẠT** mới sang Phase 5.
