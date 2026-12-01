@@ -460,6 +460,8 @@ class Scene:
         self.marks = []
         for m in self.sb.get("marks", []):
             m = dict(m); m["t0"] = self.T(m.get("at"), 0.0); m["t1"] = self.T(m.get("until"), None)
+            if (m["type"] in ("underline", "box") or "line" in m) and self.items.get(m.get("target"), {}).get("meta") is None:
+                sys.exit(f"[blueprint] mark {m['type']} with a line index needs a note item as target (got {m.get('target')!r})")
             if m["type"] == "stamp":
                 f = font("cond", m.get("size", 96) * R); s = m["text"]; w_ = tw(f, s) + 70 * R; h_ = m.get("size", 96) * R * 1.45
                 c = Image.new("RGBA", (int(w_ + 20), int(h_ + 20)), (0, 0, 0, 0)); d = ImageDraw.Draw(c); A = self.pal["accent"] + (245,)
