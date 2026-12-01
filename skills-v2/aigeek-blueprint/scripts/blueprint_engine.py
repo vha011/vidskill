@@ -6,6 +6,7 @@ overlays). Nothing in this file needs editing per video.
 
 Usage:
   python blueprint_engine.py <storyboard.json> stills 1.5,8,20   [--out qa_dir]
+  python blueprint_engine.py <storyboard.json> check              (exit 1 if any item is cut by the frame edge)
   python blueprint_engine.py <storyboard.json> grid               [--out world_grid.jpg]
   python blueprint_engine.py <storyboard.json> cues               [--out cues.json]
   python blueprint_engine.py <storyboard.json> full               [--out video.mp4] [--jobs N]
@@ -23,23 +24,18 @@ from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FONT_DIR = os.path.abspath(os.path.join(HERE, "..", "..", "_shared", "fonts"))
-FONTS = {"mono": "IBMPlexMono-Bold.ttf", "mono_l": "IBMPlexMono-Regular.ttf",
-         "cond": "BarlowCondensed-ExtraBold.ttf", "body": "BeVietnamPro-Bold.ttf"}
+sys.path.insert(0, HERE)
+import blueprint_style as bstyle
+FONTS = dict(bstyle.TYPE_PACKS["plex-barlow"])  # replaced by the storyboard's type pack in Scene()
 FPS = 30
 R = 2.0  # sprite pixels per world unit
+SAFE = 28  # screen margin that every tag, callout and caption is kept inside
 
-PALETTES = {
-    # bg/bg2: sheet tones · ink: line work · dim: grid & secondary lines · accent: meaning only
-    "cyanotype": dict(bg=(20, 56, 104), bg2=(13, 40, 80), ink=(228, 238, 247), dim=(120, 160, 205),
-                      accent=(255, 166, 43), panel=(9, 27, 55), text=(238, 244, 250)),
-    "graphite": dict(bg=(32, 35, 40), bg2=(22, 24, 28), ink=(224, 228, 232), dim=(98, 106, 116),
-                     accent=(255, 106, 19), panel=(12, 13, 16), text=(238, 240, 242)),
-    "diazo": dict(bg=(232, 233, 223), bg2=(216, 218, 206), ink=(36, 56, 140), dim=(150, 160, 196),
-                  accent=(212, 38, 38), panel=(28, 34, 66), text=(246, 246, 240)),
-}
+PALETTES = bstyle.PALETTES
 PHOSPHOR = {"green": (90, 255, 150), "amber": (255, 180, 60), "cyan": (110, 230, 255)}
-ICON_ASPECT = dict(ship=3.2, jet=1.0, tictac=2.6, radar=0.8, building=0.8, person=0.45, satellite=2.2,
-                   chip=1.0, globe=1.0, document=0.77, camera=1.5, point=1.0)
+ICON_ASPECT = dict(ship=3.2, destroyer=3.2, carrier=4.4, submarine=5.0, jet=1.0, airliner=1.0, helicopter=1.9,
+                   drone=2.4, missile=5.0, rocket=0.32, tank=2.0, tictac=2.6, radar=0.8, building=0.8, person=0.45,
+                   satellite=2.2, chip=1.0, globe=1.0, document=0.77, camera=1.5, point=1.0)
 
 _fc = {}
 def font(kind, size):
@@ -137,7 +133,7 @@ def draw_icon(d, kind, ox, oy, w, h, ink, dim, sw):
     def circ(x, y, rpx, c=ink, wd=sw):
         cx, cy = P(x, y); d.ellipse([cx - rpx, cy - rpx, cx + rpx, cy + rpx], outline=c, width=wd)
 
-    if kind == "ship":
+    if kind in ("ship", "destroyer"):
         pl([(.01, .56), (.99, .56), (.93, .84), (.09, .84)], True)
         dash((.04, .63), (.96, .63)); dash((-.02, .76), (1.02, .76))
         rect(.33, .30, .58, .56); rect(.60, .40, .74, .56); rect(.16, .48, .22, .56)
@@ -145,6 +141,58 @@ def draw_icon(d, kind, ox, oy, w, h, ink, dim, sw):
         pl([(.67, .40), (.67, .18)]); rect(.36, .34, .42, .46)
         for k in range(3): pl([(.36, .37 + k * .03), (.42, .35 + k * .03)], c=dim, wd=max(1, sw // 2))
         for k in range(9): circ(.2 + k * .075, .70, sw * 1.6, c=dim, wd=max(1, sw // 2))
+    elif kind == "carrier":  # flat flight deck, island to starboard, parked aircraft
+        pl([(.03, .50), (.97, .50), (.92, .86), (.08, .86)], True)
+        pl([(0, .42), (1, .42), (1, .50), (0, .50)], True)
+        dash((.03, .46), (.97, .46)); dash((-.02, .78), (1.02, .78))
+        rect(.64, .12, .74, .42); rect(.66, .17, .72, .25, c=dim, wd=max(1, sw // 2))
+        pl([(.69, .12), (.69, -.02)]); pl([(.66, .03), (.72, .03)])
+        for k in range(5):
+            x = .08 + k * .1; pl([(x, .42), (x + .025, .34), (x + .05, .42)], c=dim, wd=max(1, sw // 2))
+        for k in range(10): circ(.14 + k * .075, .64, sw * 1.4, c=dim, wd=max(1, sw // 2))
+    elif kind == "submarine":
+        x0, y0 = P(0, .42); x1, y1 = P(.93, .86)
+        d.rounded_rectangle([x0, y0, x1, y1], radius=(y1 - y0) / 2, outline=ink, width=sw)
+        pl([(.34, .42), (.37, .10), (.50, .10), (.53, .42)]); pl([(.43, .10), (.43, -.04)]); pl([(.47, .10), (.47, .0)])
+        pl([(.36, .22), (.29, .22)]); pl([(.51, .22), (.58, .22)])
+        pl([(.92, .64), (1, .40), (1, .88), (.92, .64)])
+        dash((-.02, .40), (1.02, .40)); dash((.05, .64), (.88, .64))
+    elif kind == "helicopter":
+        cx, cy = P(.38, .56); d.ellipse([cx - .2 * w, cy - .22 * h, cx + .2 * w, cy + .22 * h], outline=ink, width=sw)
+        pl([(.56, .50), (.96, .44), (.96, .52), (.56, .62)]); circ(.95, .40, .09 * h)
+        pl([(.0, .16), (.86, .16)]); pl([(.40, .16), (.40, .34)])
+        pl([(.22, .92), (.62, .92)]); pl([(.29, .76), (.27, .92)]); pl([(.50, .76), (.52, .92)])
+        pl([(.22, .48), (.34, .40), (.34, .56), (.22, .58)], True, c=dim, wd=max(1, sw // 2))
+    elif kind == "airliner":
+        pl([(.5, .02), (.54, .08), (.545, .9), (.5, .98), (.455, .9), (.46, .08)], True)
+        wing = [(.46, .38), (.04, .58), (.04, .63), (.46, .52)]; pl(wing); pl(mir(wing))
+        tail = [(.46, .84), (.3, .94), (.3, .97), (.46, .92)]; pl(tail); pl(mir(tail))
+        rect(.26, .5, .31, .6); rect(.69, .5, .74, .6)
+        dash((.5, -.02), (.5, 1.02))
+    elif kind == "drone":  # MALE UAV seen from above: straight wings, V-tail, pusher prop
+        pl([(.47, .08), (.53, .08), (.535, .82), (.465, .82)], True)
+        pl([(0, .36), (1, .36), (1, .46), (0, .46)], True)
+        pl([(.5, .80), (.38, .98)]); pl([(.5, .80), (.62, .98)])
+        circ(.5, .88, .06 * h, c=dim, wd=max(1, sw // 2)); dash((.5, -.02), (.5, 1.02))
+    elif kind == "missile":
+        rect(.08, .38, .86, .62); pl([(.86, .38), (1, .5), (.86, .62)])
+        fin = [(.08, .38), (.0, .14), (.17, .38)]; pl(fin); pl([(x, 1 - y) for x, y in fin])
+        pl([(.46, .38), (.42, .26), (.54, .38)]); pl([(.46, .62), (.42, .74), (.54, .62)])
+        for x in (.3, .66): pl([(x, .38), (x, .62)], c=dim, wd=max(1, sw // 2))
+        dash((-.03, .5), (1.03, .5))
+    elif kind == "rocket":
+        rect(.28, .2, .72, .86); pl([(.28, .2), (.5, 0), (.72, .2)])
+        fin = [(.28, .66), (.02, .94), (.28, .86)]; pl(fin); pl(mir(fin))
+        pl([(.38, .86), (.32, 1), (.68, 1), (.62, .86)])
+        for y in (.42, .6): pl([(.28, y), (.72, y)], c=dim, wd=max(1, sw // 2))
+        circ(.5, .3, .1 * w, c=dim, wd=max(1, sw // 2))
+    elif kind == "tank":
+        x0, y0 = P(.04, .62); x1, y1 = P(.96, .96)
+        d.rounded_rectangle([x0, y0, x1, y1], radius=(y1 - y0) / 2, outline=ink, width=sw)
+        for k in range(6): circ(.16 + k * .136, .79, .1 * h, c=dim, wd=max(1, sw // 2))
+        pl([(.07, .62), (.14, .46), (.86, .46), (.93, .62)])
+        pl([(.28, .46), (.34, .26), (.64, .26), (.70, .46)]); pl([(.64, .33), (1, .33)]); pl([(.64, .39), (1, .39)])
+        pl([(.44, .26), (.44, .16), (.52, .16), (.52, .26)])
     elif kind == "jet":
         pl([(.5, .02), (.545, .14), (.555, .86), (.53, .97), (.47, .97), (.445, .86), (.455, .14)], True)
         wing = [(.455, .40), (.08, .62), (.08, .68), (.452, .62)]; pl(wing); pl(mir(wing))
@@ -285,13 +333,19 @@ class Scene:
         with open(self.path, encoding="utf-8") as f: sb = json.load(f)
         self.sb = sb
         self.W, self.H = (1080, 1920) if sb.get("format", "16:9") == "9:16" else (1920, 1080)
-        pal = dict(PALETTES[sb.get("palette", "cyanotype")])
+        self.style = bstyle.resolve(sb, self.path)
+        FONTS.clear(); FONTS.update(bstyle.TYPE_PACKS[self.style["type"]]); _fc.clear()
+        pal = dict(PALETTES[self.style["palette"]])
         for k, v in sb.get("colors", {}).items(): pal[k] = rgb(v)
-        self.pal = pal
+        self.pal = pal; self.light = sum(pal["bg"]) / 3 > 150
+        self.tex = bstyle.TEXTURES[self.style["texture"]]
+        self.camstyle = bstyle.CAMERAS[self.style["camera"]]
+        self.dash = bstyle.ROUTES[self.style["route"]]
         tpath = self.rel(sb.get("timing", "assets/timing.json"))
         self.timing = json.load(open(tpath, encoding="utf-8")) if os.path.exists(tpath) else None
         self.clock = Clock(self.timing)
-        wd = sb.get("world", {}); self.WW, self.WH = int(wd.get("w", 5200)), int(wd.get("h", 3600))
+        wd = sb.get("world", {}); tall = self.H > self.W  # portrait videos default to a portrait sheet
+        self.WW, self.WH = int(wd.get("w", 3200 if tall else 5200)), int(wd.get("h", 5200 if tall else 3600))
         self.grid = int(wd.get("grid", 100))
         self.seed = int(sb.get("seed", 7))
         self.cameos = (self.timing or {}).get("cameo_quotes", []) if sb.get("cameo_bar", True) else []
@@ -303,11 +357,11 @@ class Scene:
         self.build_camera()
         self.build_bg()
         Y, X = np.ogrid[:self.H, :self.W]
-        v = 1 - .38 * np.clip(((X - self.W / 2) / (self.W * .62)) ** 2 + ((Y - self.H / 2) / (self.H * .62)) ** 2, 0, 1)
+        v = 1 - self.tex["vig"] * np.clip(((X - self.W / 2) / (self.W * .62)) ** 2 + ((Y - self.H / 2) / (self.H * .62)) ** 2, 0, 1)
         self.vig = v[..., None].astype(np.float32)
         g = np.random.default_rng(self.seed + 1)
-        self.grains = [g.normal(0, 4.5, (self.H, self.W, 1)).astype(np.float32) for _ in range(6)]
-        self._radar_cache = {}
+        self.grains = [g.normal(0, self.tex["grain"], (self.H, self.W, 1)).astype(np.float32) for _ in range(6)]
+        self._radar_cache = {}; self._noise = {}
 
     def rel(self, p): return p if os.path.isabs(p) else os.path.join(self.dir, p)
     def T(self, ref, default=None): return self.clock(ref, default)
@@ -317,10 +371,11 @@ class Scene:
         P = self.pal; g = np.random.default_rng(self.seed)
         WW, WH = self.WW, self.WH
         bg = np.zeros((WH, WW, 3), np.float32) + np.array(P["bg"], np.float32)
-        blot = cv2.resize(g.random((WH // 300 + 2, WW // 300 + 2)).astype(np.float32), (WW, WH), interpolation=cv2.INTER_CUBIC)
-        bg += (blot[..., None] - .5) * (np.array(P["bg"], np.float32) - np.array(P["bg2"], np.float32)) * 2.2
+        X = self.tex; cell = int(X["blot_scale"])
+        blot = cv2.resize(g.random((WH // cell + 2, WW // cell + 2)).astype(np.float32), (WW, WH), interpolation=cv2.INTER_CUBIC)
+        bg += (blot[..., None] - .5) * (np.array(P["bg"], np.float32) - np.array(P["bg2"], np.float32)) * X["blot"]
         fib = cv2.resize(g.random((WH // 3, WW // 3)).astype(np.float32), (WW, WH), interpolation=cv2.INTER_LINEAR)
-        bg += (fib[..., None] - .5) * 9
+        bg += (fib[..., None] - .5) * X["fiber"]
         for m in self.sb.get("maps", []):  # raster maps/plans tinted into the sheet
             im = cv2.imread(self.rel(m["src"]), cv2.IMREAD_GRAYSCALE)
             if im is None: sys.exit(f"[blueprint] cannot read map {m['src']}")
@@ -333,31 +388,88 @@ class Scene:
             sub = (slice(ys.start - y0, ys.stop - y0), slice(xs.start - x0, xs.stop - x0))
             tint = np.array(P["bg"], np.float32) + (np.array(P["ink"], np.float32) - np.array(P["bg"], np.float32)) * im[sub][..., None]
             bg[ys, xs] = bg[ys, xs] * (1 - fe[sub]) + tint * fe[sub]
-        dimc = np.array(P["dim"], np.float32)
-        def vline(x, a, w): bg[:, x:x + w] = bg[:, x:x + w] * (1 - a) + dimc * a
-        def hline(y, a, w): bg[y:y + w, :] = bg[y:y + w, :] * (1 - a) + dimc * a
-        G = self.grid
-        for x in range(0, WW, G): vline(x, .32 if x % (G * 5) == 0 else .13, 2 if x % (G * 5) == 0 else 1)
-        for y in range(0, WH, G): hline(y, .32 if y % (G * 5) == 0 else .13, 2 if y % (G * 5) == 0 else 1)
+        bg = self.draw_grid(bg)
         img = Image.fromarray(np.clip(bg, 0, 255).astype(np.uint8)); d = ImageDraw.Draw(img)
-        m = 60; d.rectangle([m, m, WW - m, WH - m], outline=P["ink"], width=5); d.rectangle([m + 18, m + 18, WW - m - 18, WH - m - 18], outline=P["dim"], width=2)
-        fm = font("mono", 30)
-        for x in range(G * 5, WW - m, G * 5):
-            d.text((x + 6, m + 24), str(x // (G * 5)), font=fm, fill=P["dim"]); d.text((x + 6, WH - m - 58), str(x // (G * 5)), font=fm, fill=P["dim"])
-        for i, y in enumerate(range(G * 5, WH - m, G * 5)):
-            ch = chr(65 + i % 26); d.text((m + 26, y + 4), ch, font=fm, fill=P["dim"]); d.text((WW - m - 50, y + 4), ch, font=fm, fill=P["dim"])
-        tb = self.sb.get("sheet", {})  # title block in the sheet corner, visible in wide shots
-        if tb:
-            bw, bh = 1100, 300; x1, y1 = WW - m - 18, WH - m - 18; x0, y0 = x1 - bw, y1 - bh
-            d.rectangle([x0, y0, x1, y1], outline=P["ink"], width=4); d.line([(x0, y0 + 120), (x1, y0 + 120)], fill=P["ink"], width=3)
-            d.text((x0 + 30, y0 + 22), tb.get("title", ""), font=font("cond", 84), fill=P["ink"])
-            cells = tb.get("fields", []); cw = bw / max(1, len(cells))
-            for i, c in enumerate(cells):
-                if i: d.line([(x0 + cw * i, y0 + 120), (x0 + cw * i, y1)], fill=P["ink"], width=2)
-                k, _, v = c.partition(":")
-                d.text((x0 + cw * i + 20, y0 + 140), k.strip(), font=font("mono_l", 26), fill=P["dim"])
-                d.text((x0 + cw * i + 20, y0 + 190), v.strip(), font=font("mono", 44), fill=P["ink"])
+        self.draw_frame(d)
         self.bg_pyr = pyramid(np.array(img))
+
+    def draw_grid(self, bg):
+        WW, WH, G, st = self.WW, self.WH, self.grid, self.style["grid"]
+        mask = np.zeros((WH, WW), np.float32)
+        def vl(x, a, w=1): mask[:, x:x + w] = np.maximum(mask[:, x:x + w], a)
+        def hl(y, a, w=1): mask[y:y + w, :] = np.maximum(mask[y:y + w, :], a)
+        if st in ("mm", "fine"):
+            if st == "fine":
+                for x in range(G // 2, WW, G): vl(x, .07)
+                for y in range(G // 2, WH, G): hl(y, .07)
+            for x in range(0, WW, G): vl(x, .32 if x % (G * 5) == 0 else .13, 2 if x % (G * 5) == 0 else 1)
+            for y in range(0, WH, G): hl(y, .32 if y % (G * 5) == 0 else .13, 2 if y % (G * 5) == 0 else 1)
+        elif st == "dots":
+            for y in range(0, WH, G):
+                for x in range(0, WW, G):
+                    mj = x % (G * 5) == 0 and y % (G * 5) == 0
+                    cv2.circle(mask, (x, y), 5 if mj else 3, .6 if mj else .42, -1, cv2.LINE_AA)
+        elif st == "cross":
+            for x in range(0, WW, G * 5): vl(x, .16)
+            for y in range(0, WH, G * 5): hl(y, .16)
+            for y in range(0, WH, G):
+                for x in range(0, WW, G):
+                    k = 10; cv2.line(mask, (x - k, y), (x + k, y), .42, 2); cv2.line(mask, (x, y - k), (x, y + k), .42, 2)
+        else:  # iso: verticals plus +-30 degree lines forming a triangular drafting lattice
+            for x in range(0, WW, G): vl(x, .25 if x % (G * 5) == 0 else .1)
+            s = 2 * G * math.tan(math.radians(30)); k = math.tan(math.radians(30)) * WW
+            n0 = int(-k / s) - 1; n1 = int(WH / s) + 2
+            for i in range(n0, n1 + int(k / s) + 2):
+                y = i * s; a = .2 if i % 5 == 0 else .08
+                cv2.line(mask, (0, int(y)), (WW, int(y + k)), a, 1, cv2.LINE_AA)
+                cv2.line(mask, (0, int(y)), (WW, int(y - k)), a, 1, cv2.LINE_AA)
+        m = mask[..., None]
+        return bg * (1 - m) + np.array(self.pal["dim"], np.float32) * m
+
+    def draw_frame(self, d):
+        P, WW, WH, G, st = self.pal, self.WW, self.WH, self.grid, self.style["frame"]
+        m = 60; fm = font("mono", 30)
+        if st == "coord":
+            d.rectangle([m, m, WW - m, WH - m], outline=P["ink"], width=5); d.rectangle([m + 18, m + 18, WW - m - 18, WH - m - 18], outline=P["dim"], width=2)
+            for x in range(G * 5, WW - m, G * 5):
+                d.text((x + 6, m + 24), str(x // (G * 5)), font=fm, fill=P["dim"]); d.text((x + 6, WH - m - 58), str(x // (G * 5)), font=fm, fill=P["dim"])
+            for i, y in enumerate(range(G * 5, WH - m, G * 5)):
+                ch = chr(65 + i % 26); d.text((m + 26, y + 4), ch, font=fm, fill=P["dim"]); d.text((WW - m - 50, y + 4), ch, font=fm, fill=P["dim"])
+        elif st == "double":
+            d.rectangle([m, m, WW - m, WH - m], outline=P["ink"], width=3); d.rectangle([m + 12, m + 12, WW - m - 12, WH - m - 12], outline=P["ink"], width=1)
+            for cx, cy in ((m, m), (WW - m - 44, m), (m, WH - m - 44), (WW - m - 44, WH - m - 44)):
+                d.rectangle([cx, cy, cx + 44, cy + 44], fill=P["dim"])
+        elif st == "ticks":
+            d.rectangle([m, m, WW - m, WH - m], outline=P["dim"], width=2)
+            for x in range(m + G, WW - m, G):
+                L = 40 if (x - m) % (G * 5) == 0 else 16
+                d.line([(x, m), (x, m + L)], fill=P["dim"], width=2); d.line([(x, WH - m - L), (x, WH - m)], fill=P["dim"], width=2)
+                if L == 40: d.text((x + 6, m + 42), str((x - m) // G), font=fm, fill=P["dim"])
+            for y in range(m + G, WH - m, G):
+                L = 40 if (y - m) % (G * 5) == 0 else 16
+                d.line([(m, y), (m + L, y)], fill=P["dim"], width=2); d.line([(WW - m - L, y), (WW - m, y)], fill=P["dim"], width=2)
+            for cx, cy, sx, sy in ((m, m, -1, -1), (WW - m, m, 1, -1), (m, WH - m, -1, 1), (WW - m, WH - m, 1, 1)):
+                d.line([(cx, cy + sy * 10), (cx, cy + sy * 50)], fill=P["ink"], width=4); d.line([(cx + sx * 10, cy), (cx + sx * 50, cy)], fill=P["ink"], width=4)
+        elif st == "minimal":
+            d.rectangle([m, m, WW - m, WH - m], outline=P["dim"], width=2)
+
+    def sheet_block(self):
+        """Title block of the drawing as an item, so it is only shown when it fits the shot."""
+        tb = self.sb.get("sheet", {}); P = self.pal
+        if not tb: return None
+        bw, bh = 1100, 300; S = R
+        c = body_canvas(bw * S, bh * S, 0, 0); d = ImageDraw.Draw(c); I = P["ink"] + (255,); D = P["dim"] + (255,)
+        d.rectangle([0, 0, bw * S - 1, bh * S - 1], outline=I, width=int(4 * S)); d.line([(0, 120 * S), (bw * S, 120 * S)], fill=I, width=int(3 * S))
+        d.text((30 * S, 22 * S), tb.get("title", ""), font=fit("cond", 84 * S, tb.get("title", ""), (bw - 60) * S), fill=I)
+        cells = tb.get("fields", []); cw = bw / max(1, len(cells))
+        for i, cell in enumerate(cells):
+            if i: d.line([(cw * i * S, 120 * S), (cw * i * S, bh * S)], fill=I, width=int(2 * S))
+            k, _, v = cell.partition(":")
+            d.text(((cw * i + 20) * S, 140 * S), k.strip(), font=fit("mono_l", 26 * S, k.strip(), (cw - 40) * S), fill=D)
+            d.text(((cw * i + 20) * S, 190 * S), v.strip(), font=fit("mono", 44 * S, v.strip(), (cw - 40) * S), fill=I)
+        m = 60 + 18 + 30; img = premult(np.array(c))
+        return dict(id="_sheet", kind="sheet", img=img, pyr=pyramid(img), c=(self.WW - m - bw / 2, self.WH - m - bh / 2), rot=0.0,
+                    body=(bw, bh), padx=0, pady=0, t0=0.0, t1=1e9, draw=.01, meta=None, icon=None, lab=None)
 
     # ---------- items
     def build_items(self):
@@ -378,19 +490,21 @@ class Scene:
                 bw = float(it.get("w", 600)); pw = int(bw * R); ph = int(im.height * pw / im.width); im = im.resize((pw, ph), Image.LANCZOS)
                 g = np.asarray(im).astype(np.float32) / 255; g = np.clip((g - .06) / .88, 0, 1) ** 1.1
                 duo = np.array(P["bg2"], np.float32) + (np.array(P["ink"], np.float32) - np.array(P["bg2"], np.float32)) * g[..., None]
-                b = int(12 * R); cap = it.get("caption", ""); fc = font("mono", 22 * R); caph = int(46 * R) if cap else 0
+                b = int(12 * R); cap = it.get("caption", ""); fc = fit("mono", 22 * R, cap, pw - 2 * 8 * R); caph = int(46 * R) if cap else 0
                 pad = 30 * R; c = body_canvas(pw + 2 * b, ph + 2 * b + caph, pad, pad); d = ImageDraw.Draw(c)
                 d.rectangle([pad, pad, pad + pw + 2 * b, pad + ph + 2 * b + caph], fill=P["ink"] + (255,))
                 c.paste(Image.fromarray(duo.astype(np.uint8)).convert("RGBA"), (int(pad + b), int(pad + b)))
                 if cap:
                     d.rectangle([pad, pad + ph + 2 * b, pad + pw + 2 * b, pad + ph + 2 * b + caph], fill=P["panel"] + (255,))
-                    d.text((pad + b, pad + ph + 2 * b + 8 * R), cap, font=fc, fill=P["ink"] + (255,))
+                    d.text((pad + b, pad + ph + 2 * b + 8 * R), cap, font=fc, fill=P["text"] + (255,))
                 for (cx, cy, sx, sy) in ((pad, pad, 1, 1), (pad + pw + 2 * b, pad, -1, 1), (pad, pad + ph + 2 * b + caph, 1, -1), (pad + pw + 2 * b, pad + ph + 2 * b + caph, -1, -1)):
                     L = 34 * R; d.polygon([(cx, cy), (cx + sx * L, cy), (cx, cy + sy * L)], fill=P["dim"] + (255,))
                 bw = (pw + 2 * b) / R; bh = (ph + 2 * b + caph) / R; padx = pady = pad; draw_t = .8
             elif kind == "note":
                 bw, bh = float(it.get("w", 560)), float(it.get("h", 0)) or None
-                lines = it["lines"]; sz = float(it.get("size", 30)); pw = bw * R
+                lines = it["lines"]; sz = float(it.get("size", 30))
+                need = max(tw(font("cond", sz * 1.25 * R) if i == 0 else font("mono", sz * R), s) for i, s in enumerate(lines)) / R + 80
+                bw = max(bw, need); pw = bw * R  # widen instead of letting a long line run past the panel
                 if bh is None: bh = 70 + sz * 1.25 * 1.6 + (len(lines) - 1) * sz * 1.7
                 ph = bh * R; pad = 30 * R; c = body_canvas(pw, ph, pad, pad); d = ImageDraw.Draw(c)
                 d.rectangle([pad, pad, pad + pw, pad + ph], fill=P["panel"] + (235,), outline=P["ink"] + (255,), width=int(2.5 * R))
@@ -398,7 +512,7 @@ class Scene:
                 y = 34 * R; boxes = []
                 for i, txt in enumerate(lines):
                     f = font("cond", sz * 1.25 * R) if i == 0 else font("mono", sz * R)
-                    x0 = 36 * R; d.text((pad + x0, pad + y), txt, font=f, fill=(P["accent"] if i == 0 else P["ink"]) + (255,))
+                    x0 = 36 * R; d.text((pad + x0, pad + y), txt, font=f, fill=(P["accent"] if i == 0 else P["text"]) + (255,))
                     bb = f.getbbox(txt) if txt else (0, 0, 0, int(sz * R))
                     boxes.append((x0 + bb[0], y + bb[1], x0 + bb[2], y + bb[3]))
                     y += (sz * 1.25 * 1.6 if i == 0 else sz * 1.7) * R
@@ -430,6 +544,8 @@ class Scene:
                 rec["lab"] = dict(img=limg, pyr=pyramid(limg), rot=0.0, c=(rec["c"][0], by + 24 + lh_ / R / 2),
                                   body=(lw_ / R, lh_ / R), kind="label")
             self.items[rec["id"]] = rec; self.order.append(rec)
+        sh = self.sheet_block()
+        if sh: self.items[sh["id"]] = sh; self.order.append(sh)
 
     def local(self, it, lx, ly):
         r = math.radians(it["rot"]); c, s = math.cos(r), math.sin(r)
@@ -489,45 +605,125 @@ class Scene:
             self.overlays.append(o)
 
     # ---------- camera
-    def bbox_of(self, focus, t):
+    def item_pts(self, it, pad=40):
+        pts = self.corners(it, pad)
+        if it.get("lab"):  # captions hang below the body; frame them too
+            lb = it["lab"]; (cx, cy), (bw, bh) = lb["c"], lb["body"]
+            pts += [(cx - bw / 2 - pad, cy - bh / 2), (cx + bw / 2 + pad, cy + bh / 2 + pad)]
+        return pts
+
+    @staticmethod
+    def ref_ids(focus):
+        if focus == "all" or focus is None: return []
+        refs = focus if isinstance(focus, list) and focus and not isinstance(focus[0], (int, float)) else [focus]
+        return [str(f).partition(":")[0] for f in refs if isinstance(f, str)]
+
+    def bbox_of(self, focus, ids=()):
         pts = []
-        if focus == "all":
-            for it in self.order:
-                if it["t0"] <= t + .01 and it["t1"] > t: pts += self.corners(it, 40)
-        else:
-            refs = focus if isinstance(focus, list) and focus and not isinstance(focus[0], (int, float)) else [focus]
-            for f in refs:
-                if isinstance(f, (list, tuple)): pts.append((float(f[0]), float(f[1])))
-                elif str(f) in self.items: pts += self.corners(self.items[str(f)], 40)
-                else: pts.append(self.anchor(f))
+        refs = focus if isinstance(focus, list) and focus and not isinstance(focus[0], (int, float)) else [focus]
+        for f in refs:
+            if isinstance(f, (list, tuple)): pts.append((float(f[0]), float(f[1])))
+            elif str(f) in self.items: pts += self.item_pts(self.items[str(f)])
+            elif f not in ("all", None): pts.append(self.anchor(f))
+        for i in ids:
+            if i in self.items: pts += self.item_pts(self.items[i])
         if not pts: pts = [(self.WW / 2, self.WH / 2)]
         xs, ys = [p[0] for p in pts], [p[1] for p in pts]
         return min(xs), min(ys), max(xs), max(ys)
 
     def build_camera(self):
+        """One shot per camera beat. Each shot owns the items it focuses plus the items first shown during it;
+        everything else on the sheet fades out, so earlier drawings never leak into a later shot."""
         beats = sorted([dict(b, _t=self.T(b.get("at"), 0.0)) for b in self.sb.get("camera", [])], key=lambda b: b["_t"])
         if not beats: beats = [dict(focus="all", _t=0.0)]
-        targets = []
+        cs = self.camstyle; n = len(beats); starts = [b["_t"] for b in beats]
         for i, b in enumerate(beats):
-            x0, y0, x1, y1 = self.bbox_of(b.get("focus", "all"), b["_t"] + float(b.get("move", .9)))
-            fill = float(b.get("fill", .62))
+            b["_t1"] = starts[i + 1] if i + 1 < n else max(self.DUR, b["_t"] + 1)
+            b["_all"] = b.get("focus", "all") == "all"
+            b["_ids"] = set(self.ref_ids(b.get("focus", "all"))) | set(b.get("keep", []))
+            b["_own"] = set()
+        for it in self.order:
+            if it["kind"] == "sheet": continue
+            k = max([i for i, s in enumerate(starts) if s <= it["t0"] + .6] or [0])
+            beats[k]["_own"].add(it["id"])
+            if k > 0 and it["t0"] < starts[k] and it["id"] not in beats[k - 1]["_ids"]:
+                it["t0"] = starts[k]  # shown just before its shot: draw it when the camera gets there
+        self.mark_owner = []
+        for m in self.marks:
+            k = max([i for i, s in enumerate(starts) if s <= m["t0"] + .6] or [0]); self.mark_owner.append(k)
+        targets = []; self.vsets = []
+        for i, b in enumerate(beats):
+            if b["_all"]:
+                ids = {it["id"] for it in self.order if it["kind"] != "sheet" and it["t0"] < b["_t1"] and it["t1"] > b["_t"]}
+                x0, y0, x1, y1 = self.bbox_of(None, ids); fill_d = .8
+            else:
+                ids = b["_ids"] | b["_own"]
+                x0, y0, x1, y1 = self.bbox_of(b.get("focus"), b["_ids"] | (set() if b.get("frame") == "focus" else b["_own"])); fill_d = .62
+            fill = float(b.get("fill", fill_d))
+            mv = float(b.get("move", cs["move"])); dr = float(b.get("drift", cs["drift"]))
             z = float(b["zoom"]) if "zoom" in b else clamp(min(self.W * fill / max(1, x1 - x0), self.H * fill / max(1, y1 - y0)), .22, 2.6)
+            if dr > 1:  # the hold pushes in; make sure the framed area still fits at the end of the push
+                z = min(z, clamp(min(self.W * .9 / max(1, x1 - x0), self.H * .9 / max(1, y1 - y0)), .22, 2.6) / dr)
             off = b.get("offset", [0, 0])
             z = max(z, self.W / (self.WW - 40), self.H / (self.WH - 40)); hx, hy = self.W / 2 / z, self.H / 2 / z  # keep the view on the sheet
             mx_, my_ = clamp((x0 + x1) / 2 + off[0], hx + 20, self.WW - hx - 20), clamp((y0 + y1) / 2 + off[1], hy + 20, self.WH - hy - 20)
-            targets.append((b["_t"], (mx_, my_, z, float(b.get("rot", (1.0 if i % 2 else -1.0) * .9))),
-                            float(b.get("move", .9)), float(b.get("drift", 1.07))))
+            if dr > 1:  # centre may be clamped to the sheet, so measure the fit around the real centre
+                zf = min(self.W / 2 / max(1, mx_ - x0, x1 - mx_), self.H / 2 / max(1, my_ - y0, y1 - my_))
+                dr = min(dr, max(1.0, zf * .98 / z))
+            # level camera: tilt only when the storyboard asks for it explicitly
+            targets.append((b["_t"], (mx_, my_, z, float(b.get("rot", 0.0))), mv, dr))
+            zv = z * max(1.0, dr); vx0, vx1, vy0, vy1 = mx_ - self.W / 2 / zv, mx_ + self.W / 2 / zv, my_ - self.H / 2 / zv, my_ + self.H / 2 / zv
+            sh = self.items.get("_sheet")
+            if sh and b["_all"]:
+                xs, ys = [p[0] for p in self.corners(sh)], [p[1] for p in self.corners(sh)]
+                if min(xs) >= vx0 and max(xs) <= vx1 and min(ys) >= vy0 and max(ys) <= vy1: ids = ids | {"_sheet"}
+            self.vsets.append(ids)
         K = []
         for i, (t, C, mv, dr) in enumerate(targets):
             tn = targets[i + 1][0] if i + 1 < len(targets) else max(self.DUR, t + mv + .1)
             if i == 0: K.append((min(0.0, t), C))
             else: K.append((t, K[-1][1]))
-            Cd = (C[0], C[1], C[2] * dr, C[3] + (.35 if i % 2 else -.35))
+            Cd = (C[0], C[1], C[2] * dr, C[3])
             K.append((t + min(mv, max(.05, tn - t - .05)), C)); K.append((tn, Cd))
-        self.K = K
+        self.K = K; self.beats = beats
         self.shakes = [(self.T(b.get("at")), float(b.get("shake", 14))) for b in self.sb.get("camera", []) if b.get("shake")]
         self.shakes += [(m["t0"], 16.0) for m in self.marks if m["type"] == "stamp"]
         self.flashes = [self.T(b.get("at")) for b in self.sb.get("camera", []) if b.get("flash")]
+
+    def beat_index(self, t):
+        i = 0
+        for k, b in enumerate(self.beats):
+            if b["_t"] <= t: i = k
+        return i
+
+    def visibility(self, t):
+        """id -> opacity for this frame; ids leaving the shot fade out fast, ids joining fade in as the camera lands."""
+        i = self.beat_index(t); b = self.beats[i]
+        cur = self.vsets[i]; prev = self.vsets[i - 1] if i > 0 and t >= b["_t"] else cur
+        if self.recall is not None and t >= self.recall:
+            cur = {it["id"] for it in self.order if it["kind"] != "sheet"} | (cur & {"_sheet"})
+        mv = float(b.get("move", self.camstyle["move"]))
+        u_out = ss((t - b["_t"]) / .3); u_in = ss((t - b["_t"] - mv * .35) / max(.2, mv * .6))
+        vis = {}
+        for it in self.order:
+            a, p = it["id"] in cur, it["id"] in prev
+            vis[it["id"]] = 1.0 if (a and p) else (1 - u_out if p else (u_in if a else 0.0))
+        return vis, i, u_out, u_in
+
+    def mark_vis(self, m, n, vis, beat, u_out, t):
+        refs = []
+        for k in ("target", "from", "to"):
+            if isinstance(m.get(k), str): refs.append(m[k].partition(":")[0])
+        refs += [p.partition(":")[0] for p in m.get("points", []) if isinstance(p, str)]
+        refs = [r for r in refs if r in vis]
+        own = self.mark_owner[n]
+        if m["type"] in ("counter", "lock", "callout") and beat != own and not (m["type"] == "callout" and self.recall is not None and t >= self.recall):
+            # screen-space tags are laid out for their own shot; in another framing they would land on other drawings
+            return (1 - u_out) * (min(vis[r] for r in refs) if refs else 1.0) if beat == own + 1 else 0.0
+        if refs: return min(vis[r] for r in refs)
+        # free-standing mark: lives in the shot it appears in, and in later wide recaps
+        if beat == own or (self.recall is not None and t >= self.recall) or (self.beats[beat]["_all"] and own < beat): return 1.0
+        return 1 - u_out if beat == own + 1 else 0.0
 
     def cam(self, t):
         K = self.K
@@ -585,20 +781,24 @@ class Scene:
         M = self.world_M(C).astype(np.float64); M[:, :2] *= 2 ** lvl
         f = cv2.warpAffine(self.bg_pyr[lvl], M.astype(np.float32), (self.W, self.H), flags=cv2.INTER_LINEAR,
                            borderMode=cv2.BORDER_CONSTANT, borderValue=P["bg2"]).astype(np.float32)
+        vis, beat, u_out, _ = self.visibility(t)
         for it in self.order:
-            if t < it["t0"] or t > it["t1"] + .4: continue
-            u = (t - it["t0"]) / max(.01, it["draw"]); fade = 1 - ss((t - it["t1"]) / .4)
+            if t < it["t0"] or t > it["t1"] + .4 or vis[it["id"]] <= .01: continue
+            u = (t - it["t0"]) / max(.01, it["draw"]); fade = (1 - ss((t - it["t1"]) / .4)) * vis[it["id"]]
             mod = None
             if u < 1 or fade < 1: mod = self.reveal_mod(it, u, fade)
             self.draw_sprite(f, it, C, 1.0 if it["kind"] != "photo" else 1.06 - .06 * backout(clamp(u)), 0, mod)
             if it["lab"]:
                 ul = (t - it["t0"] - it["draw"] * .6) / .5
                 if ul > 0: self.draw_sprite(f, it["lab"], C, 1.0, 0, self.reveal_mod(it["lab"], ul, fade) if ul < 1 or fade < 1 else None)
-        for m in self.marks:
-            if m["type"] == "stamp" and t >= m["t0"]:
-                u = (t - m["t0"]) / .22; self.draw_sprite(f, m["sprite"], C, 1.7 - .7 * backout(u, 2.2))
+        mv = [self.mark_vis(m, n, vis, beat, u_out, t) for n, m in enumerate(self.marks)]
+        for m, a in zip(self.marks, mv):
+            if m["type"] == "stamp" and t >= m["t0"] and a > .01:
+                u = (t - m["t0"]) / .22; self.draw_sprite(f, m["sprite"], C, 1.7 - .7 * backout(u, 2.2), 0,
+                                                          (lambda im, a=a: (im.astype(np.float32) * a).astype(np.uint8)) if a < 1 else None)
         lay = Layer(self.H, self.W); texts = []
-        for m in self.marks: self.mark(m, t, C, lay, texts)
+        for m, a in zip(self.marks, mv):
+            if a > .01: self.mark(m, t, C, lay, texts, a)
         lay.composite(f)
         img = Image.fromarray(np.clip(f, 0, 255).astype(np.uint8)); d = ImageDraw.Draw(img, "RGBA")
         for fn in texts: fn(d)
@@ -624,16 +824,37 @@ class Scene:
                     e = ss(u * 1.2); a = im[..., 3:4] / 255
                     im[..., :3] = im[..., :3] * e + np.array(P["ink"], np.float32) * a * (1 - e)
                     im *= ss(u * 2.5)
-                else:  # plotter wipe with a hot pen edge
-                    x = int(w * ease(u)); im[:, x:] = 0
-                    e0 = max(0, x - max(3, w // 60)); a = im[:, e0:x, 3:4] / 255
-                    im[:, e0:x, :3] = np.array(P["accent"], np.float32) * a
+                else:
+                    self.reveal_line(im, u)
             if fade < 1: im *= fade
             return im.astype(np.uint8)
         return mod
 
+    def reveal_line(self, im, u):
+        """Line-art reveal in the storyboard's style, with an accent 'pen edge' at the front."""
+        h, w = im.shape[:2]; st = self.style["reveal"]; A = np.array(self.pal["accent"], np.float32); e = ease(u)
+        def hot(sl):
+            a = im[sl][..., 3:4] / 255; im[sl][..., :3] = A * a
+        if st in ("wipe-lr", "scan"):
+            x = int(w * e); im[:, x:] = 0; band = max(3, w // (60 if st == "wipe-lr" else 14))
+            e0 = max(0, x - band); a = im[:, e0:x, 3:4] / 255
+            k = 1.0 if st == "wipe-lr" else np.linspace(.0, .85, x - e0, dtype=np.float32)[None, :, None]
+            im[:, e0:x, :3] = im[:, e0:x, :3] * (1 - k) + A * a * k
+        elif st == "wipe-tb":
+            y = int(h * e); im[y:] = 0; hot((slice(max(0, y - max(3, h // 50)), y),))
+        elif st == "center-out":
+            hw = int(w / 2 * e); c = w // 2; im[:, :max(0, c - hw)] = 0; im[:, c + hw:] = 0
+            b = max(3, w // 80); hot((slice(None), slice(max(0, c - hw), max(0, c - hw) + b))); hot((slice(None), slice(max(0, c + hw - b), c + hw)))
+        else:  # dissolve: ink settles in coarse grains
+            key = (h, w)
+            if key not in self._noise:
+                small = np.random.default_rng(h * 7 + w).random((max(1, h // 6), max(1, w // 6))).astype(np.float32)
+                self._noise[key] = cv2.resize(small, (w, h), interpolation=cv2.INTER_NEAREST)
+            nz = self._noise[key]; im[nz > e] = 0
+            edge = (nz > e - .03) & (nz <= e); a = im[edge][:, 3:4] / 255; im[edge, :3] = A * a
+
     # ---------- marks
-    def mark(self, m, t, C, L, texts):
+    def mark(self, m, t, C, L, texts, vis=1.0):
         P = self.pal; ty = m["type"]; t0 = m["t0"]
         if t < t0: return
         alpha = 1.0
@@ -642,6 +863,7 @@ class Scene:
         if life is not None and m.get("t1") is None: alpha = 1 - ss((t - t0 - life) / .5)
         if self.recall is not None and t >= self.recall and ty in ("callout", "dimension", "route", "cloud", "underline", "box"):
             alpha = max(alpha, ss((t - self.recall) / .6))
+        alpha *= vis
         if alpha <= .01: return
         z = C[2]; A = P["accent"]; I = P["ink"]; lw = max(2, int(3.2 * min(z, 1.6)))
         dur = float(m.get("dur", .7)); u = ease((t - t0) / dur)
@@ -658,14 +880,16 @@ class Scene:
             if u > .95: arrowhead(L, a2, mid, A, 9 + 3 * lw, alpha); arrowhead(L, b2, mid, A, 9 + 3 * lw, alpha)
             if m.get("label") and u > .5: texts.append(self.tag_box(mid, m["label"], A, alpha * ss((u - .5) * 2), center=True))
         elif ty == "callout":
-            p = self.scr(self.anchor(m["target"]), C); off = m.get("off", [110, -110])
-            need = tw(font("mono", 27), m["text"] + "_") + 120
-            if (off[0] >= 0 and p[0] + off[0] + need > self.W - 16) or (off[0] < 0 and p[0] + off[0] - need < 16): off = [-off[0], off[1]]  # flip side instead of clipping
-            e = (p[0] + off[0], p[1] + off[1]); sg = 1 if off[0] >= 0 else -1; q = (e[0] + sg * 26, e[1])
+            p = self.scr(self.anchor(m["target"]), C); off = list(m.get("off", [110, -110]))
+            fc = fit("mono", 27, m["text"] + "_", self.W * .42); need = tw(fc, m["text"] + "_") + 24 + 26 + 56
+            if (off[0] >= 0 and p[0] + off[0] + need > self.W - SAFE) or (off[0] < 0 and p[0] + off[0] - need < SAFE): off = [-off[0], off[1]]  # flip side instead of clipping
+            sg = 1 if off[0] >= 0 else -1
+            ex = clamp(p[0] + off[0], SAFE + 6, self.W - SAFE - need) if sg > 0 else clamp(p[0] + off[0], SAFE + need, self.W - SAFE - 6)
+            e = (ex, clamp(p[1] + off[1], SAFE + 30, self.H - SAFE - 30)); q = (e[0] + sg * 26, e[1])
             L.dot(p, 6, A, alpha); L.poly(partial([p, e, q], ss((t - t0) / .35)), I, 2, alpha)
             if t - t0 > .3:
                 txt = m["text"]; n = min(len(txt), int((t - t0 - .3) * 24) + 1); num = str(m.get("n", ""))
-                texts.append(self.callout_text(q, sg, num, txt[:n], txt, alpha, cursor=n < len(txt)))
+                texts.append(self.callout_text(q, sg, num, txt[:n], txt, alpha, cursor=n < len(txt), f=fc))
         elif ty == "lock":
             it = self.items[m["target"]]; cs = [self.scr(p, C) for p in self.corners(it, 10)]
             x0, x1 = min(p[0] for p in cs), max(p[0] for p in cs); y0, y1 = min(p[1] for p in cs), max(p[1] for p in cs)
@@ -684,7 +908,7 @@ class Scene:
                 a, b = pts; bl = float(m["bulge"]); mx, my = (a[0] + b[0]) / 2 - (b[1] - a[1]) * bl, (a[1] + b[1]) / 2 + (b[0] - a[0]) * bl
                 pts = [((1 - s) ** 2 * a[0] + 2 * (1 - s) * s * mx + s * s * b[0], (1 - s) ** 2 * a[1] + 2 * (1 - s) * s * my + s * s * b[1]) for s in np.linspace(0, 1, 40)]
             dur = float(m.get("dur", 1.2)); u = ease((t - t0) / dur); pp = partial(pts, u)
-            dashed(L, pp, A, lw, alpha)
+            dashed(L, pp, A, lw, alpha, *self.dash)
             if len(pp) > 1: arrowhead(L, pp[-1], pp[-2] if math.dist(pp[-1], pp[-2]) > 2 else pts[0], A, 12 + 3 * lw, alpha)
             L.dot(pts[0], 5 + lw, A, alpha)
             if m.get("label") and u > .9: mp = pts[min(len(pts) - 1, int(len(pts) * float(m.get("label_at", .5))))]; texts.append(self.tag_box((mp[0], mp[1] - 40), m["label"], A, alpha, center=True))
@@ -714,7 +938,7 @@ class Scene:
         elif ty == "counter":
             p = self.scr(self.anchor(m["target"]), C); off = m.get("off", [0, -90]); q = (p[0] + off[0], p[1] + off[1])
             v = float(m["from"]) + (float(m["to"]) - float(m["from"])) * ease((t - t0) / float(m.get("dur", 1.6)))
-            s = f"{m.get('label', '')} {num_vi(v)} {m.get('unit', '')}".strip()
+            s = " ".join(str(x).strip() for x in (m.get("label", ""), num_vi(v), m.get("unit", "")) if str(x).strip())
             texts.append(self.tag_box(q, s, A, alpha, center=True, big=True))
 
     def _inv(self, it, p):
@@ -726,24 +950,37 @@ class Scene:
         return [self.local(it, p[0] + (ex if p[0] > cx else -ex), p[1] + (ex if p[1] > cy else -ex)) for p in loc]
 
     def tag_box(self, p, s, col, alpha, center=False, big=False):
-        P = self.pal
+        P = self.pal; W, H = self.W, self.H
         def fn(d):
-            f = font("mono", 34 if big else 26); w_ = tw(f, s); x = p[0] - w_ / 2 if center else p[0]; y = p[1] - (26 if center else 0)
-            al = int(240 * alpha)
-            d.rectangle([x - 12, y - 6, x + w_ + 12, y + (50 if big else 40)], fill=P["panel"] + (int(225 * alpha),), outline=col + (al,), width=2)
-            d.text((x, y), s, font=f, fill=col + (al,))
+            f = fit("mono", 34 if big else 26, s, W - 2 * SAFE - 30); w_ = tw(f, s); bh = 50 if big else 40
+            x = p[0] - w_ / 2 if center else p[0]; y = p[1] - (26 if center else 0)
+            x = clamp(x, SAFE + 12, W - SAFE - 12 - w_); y = clamp(y, SAFE + 6, H - SAFE - bh)
+            al = int(240 * alpha); tc = P["text"] if self.light else col  # accent on a dark panel is too dim on light sheets
+            d.rectangle([x - 12, y - 6, x + w_ + 12, y + bh], fill=P["panel"] + (int(225 * alpha),), outline=col + (al,), width=2)
+            d.text((x, y), s, font=f, fill=tc + (al,))
         return fn
 
-    def callout_text(self, q, sg, num, s, full, alpha, cursor):
-        P = self.pal
+    def callout_text(self, q, sg, num, s, full, alpha, cursor, f=None):
+        P = self.pal; st = self.style["callout"]
         def fn(d):
-            al = int(245 * alpha); f = font("mono", 27); fb = font("mono", 24); r = 22
-            cx = q[0] + sg * r; cy = q[1]
-            d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=P["panel"] + (al,), outline=P["accent"] + (al,), width=3)
-            if num: d.text((cx - tw(fb, num) / 2, cy - 17), num, font=fb, fill=P["accent"] + (al,))
-            wfull = tw(f, full + "_"); x = cx + r + 12 if sg > 0 else cx - r - 12 - wfull - 24
-            d.rectangle([x, cy - 24, x + wfull + 24, cy + 24], fill=P["panel"] + (int(225 * alpha),), outline=P["ink"] + (al,), width=2)
-            d.text((x + 12, cy - 19), s + ("_" if cursor else ""), font=f, fill=P["text"] + (al,))
+            al = int(245 * alpha); ff = f or font("mono", 27); fb = font("mono", 24); r = 22
+            cx = q[0] + sg * r; cy = q[1]; A = P["accent"] + (al,)
+            if st == "circle":
+                d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=P["panel"] + (al,), outline=A, width=3)
+            elif st == "square":
+                d.rectangle([cx - r, cy - r, cx + r, cy + r], fill=P["panel"] + (al,), outline=A, width=3)
+            else:  # bracket: solid accent tab
+                d.rectangle([cx - r, cy - r, cx + r, cy + r], fill=A)
+            if num: d.text((cx - tw(fb, num) / 2, cy - 17), num, font=fb, fill=(P["panel"] + (al,)) if st == "bracket" else A)
+            wfull = tw(ff, full + "_"); x = cx + r + 12 if sg > 0 else cx - r - 12 - wfull - 24
+            if st == "bracket":
+                d.rectangle([x, cy - 24, x + wfull + 24, cy + 24], fill=P["panel"] + (int(225 * alpha),))
+                bx = x if sg > 0 else x + wfull + 18; d.rectangle([bx, cy - 24, bx + 6, cy + 24], fill=A)
+                d.line([(x, cy + 24), (x + wfull + 24, cy + 24)], fill=A, width=2)
+            else:
+                d.rectangle([x, cy - 24, x + wfull + 24, cy + 24], fill=P["panel"] + (int(225 * alpha),),
+                            outline=(P["ink"] if st == "circle" else P["dim"]) + (al,), width=2)
+            d.text((x + 12, cy - 19), s + ("_" if cursor else ""), font=ff, fill=P["text"] + (al,))
         return fn
 
     def cameo(self, d, t):
@@ -756,6 +993,7 @@ class Scene:
             al = int(245 * a); fs = font("mono", 24); fq = font("body", 34 if W > H else 30)
             full = q.get("quote", ""); n = min(len(full), int(max(0, t - t0) * 30) + 3)
             bw = min(W - 160, max(tw(fs, q.get("speaker", "")) + 260, tw(fq, full) + 300)); bh = 120
+            fq = fit("body", 34 if W > H else 30, full, bw - 70)
             x0 = (W - bw) / 2; y0 = H - bh - 60 if W > H else H * .70
             d.rectangle([x0, y0, x0 + bw, y0 + bh], fill=P["panel"] + (int(232 * a),), outline=P["dim"] + (al,), width=2)
             d.rectangle([x0, y0, x0 + 10, y0 + bh], fill=P["accent"] + (al,))
@@ -769,27 +1007,39 @@ class Scene:
     def overlay(self, o, t, f, fi):
         P = self.pal; W, H = self.W, self.H; ty = o["type"]; t0, t1 = o["t0"], o["t1"]
         a = ss((t - t0) / .4) * (1 - ss((t - (t1 - .35)) / .35)) if ty != "end" else ss((t - t0) / .6)
-        f = f * (1 - (.82 if ty == "end" else .78 if ty == "title_block" else .6) * a)
+        f = f * (1 - (.86 if ty == "end" else .9 if ty == "title_block" else .62 if not self.light else .7) * a)
         img = Image.fromarray(np.clip(f, 0, 255).astype(np.uint8)); d = ImageDraw.Draw(img, "RGBA"); al = int(255 * a)
-        I, A = P["ink"], P["accent"]; big = min(W, H)
+        I, A = P["text"], P["accent"]; big = min(W, H)  # overlays sit on a darkened frame: light text reads on every palette
         if ty == "title_block":
             bw, bh = (W * .62, H * .48) if W > H else (W * .84, H * .3); x0, y0 = (W - bw) / 2, (H - bh) / 2
             pts = [(x0, y0), (x0 + bw, y0), (x0 + bw, y0 + bh), (x0, y0 + bh), (x0, y0)]
             d.line(partial(pts, ease((t - t0) / .7)), fill=I + (al,), width=4)
-            d.text((x0 + 40, y0 + 30), o.get("kicker", ""), font=font("mono", big * .04), fill=I + (al,))
-            fb = font("cond", big * .24); th_ = big * .27; gb = fb.getbbox("0"); s = str(o.get("big", "")); cw = tw(fb, "0") * 1.18; sx = W / 2 - cw * len(s) / 2
-            g = np.random.default_rng(fi)
-            for i, ch in enumerate(s):
-                settle = t0 + .35 + i * .16; shown = ch if t >= settle or not ch.isdigit() else str(int(g.integers(0, 10)))
-                cx = sx + i * cw; ty0 = y0 + big * .1
-                d.rectangle([cx + 6, ty0, cx + cw - 6, ty0 + th_], fill=P["panel"] + (int(220 * a),), outline=P["dim"] + (al,), width=2)
-                d.line([(cx + 6, ty0 + th_ / 2), (cx + cw - 6, ty0 + th_ / 2)], fill=P["bg2"] + (al,), width=3)
-                d.text((cx + (cw - tw(fb, shown)) / 2, ty0 + (th_ - gb[3] - gb[1]) / 2), shown, font=fb, fill=(A if t >= settle else I) + (al,))
+            kk = o.get("kicker", ""); d.text((x0 + 40, y0 + 30), kk, font=fit("mono", big * .04, kk, bw - 80), fill=I + (al,))
+            s = str(o.get("big", "")); ty0 = y0 + big * .1; th_ = big * .27
+            if self.style["title"] == "type":  # typewriter headline with a growing accent rule
+                fb = fit("cond", big * .24, s, bw * .86); n = min(len(s), int(max(0, t - t0 - .35) * 11) + 1)
+                gb = fb.getbbox(s or "0"); sx = (W - tw(fb, s)) / 2; yy = ty0 + (th_ - gb[3] - gb[1]) / 2
+                d.text((sx, yy), s[:n] + ("_" if n < len(s) else ""), font=fb, fill=A + (al,))
+                u = ease((t - t0 - .35 - len(s) / 11) / .5)
+                if u > 0: d.line([(W / 2 - bw * .4 * u, ty0 + th_ + 6), (W / 2 + bw * .4 * u, ty0 + th_ + 6)], fill=A + (al,), width=5)
+            else:  # split-flap cells
+                fsz = big * .24; fb = font("cond", fsz)
+                cw = max([tw(fb, c) for c in s] + [tw(fb, "0")]) * 1.18
+                if cw * len(s) > bw * .92:
+                    k = bw * .92 / (cw * len(s)); fb = font("cond", fsz * k); cw *= k; th_ *= max(.6, k)
+                gb = fb.getbbox("0"); sx = W / 2 - cw * len(s) / 2
+                g = np.random.default_rng(fi)
+                for i, ch in enumerate(s):
+                    settle = t0 + .35 + i * .16; shown = ch if t >= settle or not ch.isdigit() else str(int(g.integers(0, 10)))
+                    cx = sx + i * cw
+                    d.rectangle([cx + 6, ty0, cx + cw - 6, ty0 + th_], fill=P["panel"] + (int(220 * a),), outline=P["dim"] + (al,), width=2)
+                    d.line([(cx + 6, ty0 + th_ / 2), (cx + cw - 6, ty0 + th_ / 2)], fill=P["bg2"] + (al,), width=3)
+                    d.text((cx + (cw - tw(fb, shown)) / 2, ty0 + (th_ - gb[3] - gb[1]) / 2), shown, font=fb, fill=(A if t >= settle else I) + (al,))
             fl = o.get("fields", []); fy = y0 + bh - big * .075
             d.line([(x0, fy), (x0 + bw, fy)], fill=I + (al,), width=2); cw2 = bw / max(1, len(fl))
             for i, s2 in enumerate(fl):
                 if i: d.line([(x0 + cw2 * i, fy), (x0 + cw2 * i, y0 + bh)], fill=I + (al,), width=2)
-                d.text((x0 + cw2 * i + 22, fy + big * .02), s2, font=font("mono", big * .022), fill=I + (al,))
+                d.text((x0 + cw2 * i + 22, fy + big * .02), s2, font=fit("mono", big * .022, s2, cw2 - 40), fill=I + (al,))
         elif ty == "thesis":
             s1 = o.get("old", ""); f1 = fit("mono", big * .05, s1, W * .9); w1 = tw(f1, s1); x1 = (W - w1) / 2; y1 = H * .34
             n = min(len(s1), int(max(0, t - t0 - .3) * 18)); d.text((x1, y1), s1[:n], font=f1, fill=I + (al,))
@@ -809,7 +1059,7 @@ class Scene:
             s = o.get("title", ""); f1 = fit("cond", big * .2, s, W * .88); n = min(len(s), int(max(0, t - t0 - .3) * 16))
             d.text(((W - tw(f1, s)) / 2, H * .34), s[:n], font=f1, fill=A + (al,))
             if t > t0 + .3 + len(s) / 16:
-                f2 = font("mono", big * .04); s2 = o.get("sub", ""); d.text(((W - tw(f2, s2)) / 2, H * .6), s2, font=f2, fill=I + (al,))
+                s2 = o.get("sub", ""); f2 = fit("mono", big * .04, s2, W * .86); d.text(((W - tw(f2, s2)) / 2, H * .6), s2, font=f2, fill=I + (al,))
             out = np.asarray(img).astype(np.float32)
             tg = t0 + .3 + len(s) / 16
             if tg < t < tg + .35:
@@ -854,7 +1104,7 @@ class Scene:
         return ks[-1][1], ks[-1][2]
 
     def radar(self, o, t):
-        W, H = self.W, self.H; S = self.radar_static(o); ph = np.array(PHOSPHOR.get(o.get("phosphor", "green"), (90, 255, 150)), np.float32)
+        W, H = self.W, self.H; S = self.radar_static(o); ph = np.array(PHOSPHOR.get(o.get("phosphor", self.style["phosphor"]), (90, 255, 150)), np.float32)
         lt = t - o["t0"]; per = float(o.get("period", 2.4)); sweep = (lt / per * 360 + float(o.get("start_deg", 300))) % 360
         diff = (sweep - S["ang"]) % 360; inside = S["rr"] <= 1
         I = np.exp(-diff / 34.0) * .5 * inside + S["st"] * .75 + .035 * inside
@@ -882,7 +1132,7 @@ class Scene:
         img[::3] *= .78
         img = Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)); d = ImageDraw.Draw(img, "RGBA"); C = tuple(int(c) for c in ph)
         fm = font("mono", int(min(W, H) * .026)); fs = font("mono", int(min(W, H) * .021)); m = min(W, H) * .05
-        d.text((m, m), o.get("title", "RADAR"), font=fm, fill=C + (235,))
+        d.text((m, m), o.get("title", "RADAR"), font=fit("mono", int(min(W, H) * .026), o.get("title", "RADAR"), W * .55), fill=C + (235,))
         tc = f"T+{int(lt // 60):02d}:{lt % 60:04.1f}"; d.text((W - m - tw(fm, tc), m), tc, font=fm, fill=C + (235,))
         if o.get("range"): s = f"RNG {o['range']} NM"; d.text((W - m - tw(fs, s), m + min(W, H) * .045), s, font=fs, fill=C + (200,))
         for x, y, s, br in labels:
@@ -895,7 +1145,8 @@ class Scene:
             d.text((tx0 - 40 - tw(fm, s) - 15, ym - 20), s, font=fm, fill=C + (255,))
         cap = o.get("caption", "")
         if cap:
-            n = min(len(cap), int(max(0, lt - .5) * 26)); d.text((m, self.H - m - min(W, H) * .05), "> " + cap[:n] + ("_" if int(t * 3) % 2 else ""), font=fm, fill=C + (240,))
+            n = min(len(cap), int(max(0, lt - .5) * 26)); fcap = fit("mono", int(min(W, H) * .026), "> " + cap + "_", W - 2 * m)
+            d.text((m, self.H - m - min(W, H) * .05), "> " + cap[:n] + ("_" if int(t * 3) % 2 else ""), font=fcap, fill=C + (240,))
         f = np.asarray(img).astype(np.float32)
         Y, X = np.ogrid[:H, :W]; barrel = 1 - .55 * np.clip(((X - W / 2) / (W * .58)) ** 2 + ((Y - H / 2) / (H * .58)) ** 2, 0, 1) ** 1.4
         return f * barrel[..., None] * (1 + .03 * math.sin(t * 61))
@@ -931,7 +1182,10 @@ class Scene:
             elif ty == "counter": add(t0, "flap", dur=float(m.get("dur", 1.6)))
         for o in self.overlays:
             t0, t1 = o["t0"], o["t1"]
-            if o["type"] == "title_block": add(t0, "whoosh"); add(t0 + .35, "flap", dur=.2 + .16 * len(str(o.get("big", ""))))
+            if o["type"] == "title_block":
+                add(t0, "whoosh"); s_ = str(o.get("big", ""))
+                if self.style["title"] == "type": add(t0 + .35, "type", n=len(s_))
+                else: add(t0 + .35, "flap", dur=.2 + .16 * len(s_))
             elif o["type"] == "thesis":
                 s1 = o.get("old", ""); add(t0 + .3, "type", n=len(s1)); ts_ = t0 + .3 + len(s1) / 18 + .4; add(ts_, "swipe"); add(ts_ + .7, "thud")
             elif o["type"] == "end": add(t0, "boom")
@@ -944,7 +1198,26 @@ class Scene:
                         if t0 < pt < t1 and self.blip_at(b, pt) is not None: add(pt, "ping")
                 if "altitude" in o: add(o["altitude"]["_t0"], "flap", dur=o["altitude"]["_t1"] - o["altitude"]["_t0"])
         for q in self.cameos: add(q["start"] - .2, "crackle")
-        return dict(duration=self.DUR, bed=self.sb.get("bed", {}), cues=sorted(cs, key=lambda c: c["t"]))
+        g = bstyle._rng(self.style["palette"], self.style["camera"], self.seed)  # each video hums in its own key and tempo
+        bed = dict(root=g.choice([41.2, 46.2, 49.0, 55.0, 61.7, 65.4]), pulse_every=g.choice([1.6, 2.0, 2.4, 2.8]))
+        bed.update(self.sb.get("bed", {}))
+        return dict(duration=self.DUR, bed=bed, cues=sorted(cs, key=lambda c: c["t"]))
+
+    # ---------- QA: anything cut by the frame edge once the camera has landed
+    def check(self):
+        issues = []
+        for i, b in enumerate(self.beats):
+            mv = float(b.get("move", self.camstyle["move"])); ts = [b["_t"] + mv + .05, (b["_t"] + mv + b["_t1"]) / 2, b["_t1"] - .05]
+            for t in ts:
+                if t < b["_t"] + mv or t > self.DUR or any(o["type"] == "radar" and o["t0"] - .3 <= t < o["t1"] + .3 for o in self.overlays): continue
+                C = self.cam(t); vis = self.visibility(t)[0]
+                for it in self.order:
+                    if vis[it["id"]] < .5 or t < it["t0"] or t > it["t1"]: continue
+                    sp = [self.scr(p, C) for p in self.item_pts(it, 0)]
+                    xs, ys = [p[0] for p in sp], [p[1] for p in sp]
+                    if min(xs) < 0 or min(ys) < 0 or max(xs) > self.W or max(ys) > self.H:
+                        issues.append(f"t={t:6.2f}s shot {i + 1} ({b.get('at')}): '{it['id']}' is cut by the frame edge")
+        return sorted(set(issues))
 
     # ---------- world grid for authoring coordinates
     def world_grid(self, out, scale=.3):
@@ -1013,6 +1286,14 @@ def stills(sb_path, ts, outdir):
     sheet = Image.new("RGB", (cols * tw_ + (cols + 1) * 6, rows * th_ + (rows + 1) * 6), (0, 0, 0))
     for i, th in enumerate(thumbs): sheet.paste(th, (6 + (i % cols) * (tw_ + 6), 6 + (i // cols) * (th_ + 6)))
     sp = os.path.join(outdir, "contact_sheet.jpg"); sheet.save(sp, quality=88); print(f"[blueprint] {len(ts)} stills + {sp}")
+    report(sc)
+
+def report(sc):
+    st = sc.style; print("[blueprint] style: " + " · ".join(f"{k}={st[k]}" for k in bstyle.AXES))
+    issues = sc.check()
+    for s in issues: print("[blueprint] FRAME: " + s)
+    print(f"[blueprint] frame check: {'OK' if not issues else f'{len(issues)} problem(s) - fix coordinates/focus, then re-run'}")
+    return issues
 
 
 def main():
@@ -1022,6 +1303,8 @@ def main():
     base = os.path.dirname(os.path.abspath(sb))
     if mode == "stills":
         stills(sb, [float(x) for x in args[0].split(",")], opt("--out", os.path.join(base, "qa")))
+    elif mode == "check":
+        sys.exit(1 if report(Scene(sb)) else 0)
     elif mode == "grid":
         Scene(sb).world_grid(opt("--out", os.path.join(base, "world_grid.jpg")))
     elif mode == "cues":
@@ -1029,6 +1312,7 @@ def main():
         json.dump(Scene(sb).cues(), open(out, "w", encoding="utf-8"), ensure_ascii=False, indent=1); print(f"[blueprint] cues -> {out}")
     elif mode == "full":
         full(sb, opt("--out", os.path.join(base, "out", "video.mp4")), int(opt("--jobs", os.cpu_count() or 2)), int(opt("--crf", 23)))
+        bstyle.record(sb, Scene(sb).style)
     else: sys.exit(__doc__)
 
 if __name__ == "__main__":
