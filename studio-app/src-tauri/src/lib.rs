@@ -4,6 +4,7 @@ mod media;
 mod pipeline;
 mod protocol;
 mod server_client;
+mod watcher;
 pub mod story;
 
 use std::path::PathBuf;
@@ -219,6 +220,9 @@ async fn run_step(
     let rid = run_id.clone();
     std::thread::spawn(move || {
         for step in plan {
+            if step == "cards" && server_cards(&app2, &sa, &rid) {
+                continue;
+            }
             let inv = match pipeline::invocation(&p, &step, &sa) {
                 Ok(i) => i,
                 Err(e) => {
@@ -242,6 +246,142 @@ async fn run_step(
     });
 
     Ok(run_id)
+}
+
+/// Bước `cards`: ưu tiên biên dịch trên Thin Server (`POST /api/v1/compile`,
+/// plan Phase 3B mục 4). Trả `true` khi server đã lo xong bước này; trả
+/// `false` khi chưa cấu hình activation key, thiếu storyboard, hoặc server
+/// lỗi — pipeline khi đó chạy `cards.py` local như cũ và UI thấy lý do qua
+/// event `pipeline:line`.
+fn server_cards(app: &tauri::AppHandle, sa: &pipeline::StepArgs, run_id: &str) -> bool {
+    let emit_line = |text: String| {
+        let _ = app.emit(
+            "pipeline:line",
+            pipeline::LineEvent {
+                run_id: run_id.to_string(),
+                step: "cards".to_string(),
+                stream: "stdout".to_string(),
+                text,
+            },
+        );
+    };
+    let state = app.state::<server_client::ServerState>();
+    if !state.view().has_key {
+        return false;
+    }
+    let raw = match std::fs::read_to_string(sa.project.join("storyboard.json")) {
+        Ok(r) => r,
+        Err(_) => return false,
+    };
+    let storyboard: serde_json::Value = match serde_json::from_str(&raw) {
+        Ok(v) => v,
+        Err(_) => return false,
+    };
+    let preset = storyboard
+        .get("style")
+        .and_then(|v| v.as_str())
+        .unwrap_or("explained-vox-cards")
+        .to_string();
+    let theme = sa
+        .theme
+        .clone()
+        .filter(|t| !t.trim().is_empty())
+        .or_else(|| storyboard.get("theme").and_then(|v| v.as_str()).map(str::to_string));
+    let durations = beat_durations(&sa.project, &storyboard);
+    emit_line(format!("Biên dịch cards trên Thin Server (preset {preset})…"));
+    let started = std::time::Instant::now();
+    let result = tauri::async_runtime::block_on(server_client::compile(
+        state.inner(),
+        &preset,
+        theme.as_deref(),
+        &storyboard,
+        &durations,
+    ));
+    match result {
+        Ok((zip_bytes, engine)) => match extract_bundle(&zip_bytes, &sa.project) {
+            Ok(n) => {
+                emit_line(format!(
+                    "Server compile xong (engine {engine}) — {n} file vào thư mục dự án."
+                ));
+                let _ = app.emit(
+                    "pipeline:done",
+                    pipeline::DoneEvent {
+                        run_id: run_id.to_string(),
+                        step: "cards".to_string(),
+                        code: Some(0),
+                        cancelled: false,
+                        secs: started.elapsed().as_secs_f64(),
+                    },
+                );
+                true
+            }
+            Err(e) => {
+                emit_line(format!("Giải nén bundle server lỗi ({e}) — chuyển sang cards.py local."));
+                false
+            }
+        },
+        Err(e) => {
+            emit_line(format!("Thin Server không biên dịch được ({e}) — chuyển sang cards.py local."));
+            false
+        }
+    }
+}
+
+/// Độ dài audio theo từng beat, suy từ `assets/timing.json` (câu `from`..`to`
+/// của beat) để gửi kèm `/compile`. Thiếu timing thì trả object rỗng.
+fn beat_durations(project: &std::path::Path, storyboard: &serde_json::Value) -> serde_json::Value {
+    let empty = || serde_json::json!({});
+    let Ok(raw) = std::fs::read_to_string(project.join("assets").join("timing.json")) else {
+        return empty();
+    };
+    let Ok(timing) = serde_json::from_str::<serde_json::Value>(&raw) else {
+        return empty();
+    };
+    let Some(sentences) = timing.get("sentences").and_then(|v| v.as_array()) else {
+        return empty();
+    };
+    let mut map = serde_json::Map::new();
+    if let Some(beats) = storyboard.get("beats").and_then(|v| v.as_array()) {
+        for (i, beat) in beats.iter().enumerate() {
+            let from = beat.get("from").and_then(|v| v.as_u64()).unwrap_or(0) as usize;
+            let to = beat.get("to").and_then(|v| v.as_u64()).unwrap_or(0) as usize;
+            if from >= 1 && to >= from && to <= sentences.len() {
+                let start = sentences[from - 1].get("start").and_then(|v| v.as_f64()).unwrap_or(0.0);
+                let end = sentences[to - 1].get("end").and_then(|v| v.as_f64()).unwrap_or(0.0);
+                map.insert(i.to_string(), serde_json::json!((end - start).max(0.0)));
+            }
+        }
+    }
+    if let Some(total) = timing.get("total") {
+        map.insert("total".to_string(), total.clone());
+    }
+    serde_json::Value::Object(map)
+}
+
+/// Giải nén bundle HTML của server vào thư mục dự án (chặn path traversal
+/// bằng `enclosed_name` của crate zip).
+fn extract_bundle(zip_bytes: &[u8], dest: &std::path::Path) -> Result<usize, String> {
+    let mut archive = zip::ZipArchive::new(std::io::Cursor::new(zip_bytes.to_vec()))
+        .map_err(|e| format!("bundle không phải zip hợp lệ: {e}"))?;
+    let mut count = 0;
+    for i in 0..archive.len() {
+        let mut file = archive.by_index(i).map_err(|e| e.to_string())?;
+        let Some(rel) = file.enclosed_name().map(|p| p.to_path_buf()) else {
+            continue;
+        };
+        let out = dest.join(rel);
+        if file.is_dir() {
+            std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
+            continue;
+        }
+        if let Some(parent) = out.parent() {
+            std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+        let mut f = std::fs::File::create(&out).map_err(|e| e.to_string())?;
+        std::io::copy(&mut file, &mut f).map_err(|e| e.to_string())?;
+        count += 1;
+    }
+    Ok(count)
 }
 
 /// Huỷ tiến trình theo `run_id`.
@@ -645,6 +785,176 @@ fn read_script(
     Ok(story::read_script(&pipeline::project_dir(&p, &slug)))
 }
 
+/// Kết quả cầu AI cho luồng Create (Form).
+#[derive(Serialize)]
+struct AiDraftResult {
+    project: String,
+    script_path: String,
+    storyboard_path: String,
+    sentences: usize,
+    beats: usize,
+    notes: Vec<String>,
+    used_server_skill: bool,
+}
+
+/// Kết quả cầu AI cho luồng Edit (Chat): chỉ gồm các dòng tóm tắt diff do
+/// code tự sinh — ChatPanel không bao giờ hiện raw text của AI (plan §3 Lớp 1).
+#[derive(Serialize)]
+struct AiEditResult {
+    summary: Vec<String>,
+}
+
+/// Chạy `antigravity_runner.py` với request JSON qua stdin, đọc object JSON
+/// kết quả ở dòng cuối stdout. Skill (nếu có) chỉ nằm trong payload stdin.
+fn run_antigravity(p: &config::Paths, request: &serde_json::Value) -> Result<serde_json::Value, String> {
+    use std::io::Write;
+    let py = pipeline::python_for(p, "assets")?;
+    let script = pipeline::scripts_dir(p).join("antigravity_runner.py");
+    if !script.is_file() {
+        return Err(format!("Thiếu antigravity_runner.py tại {}", script.display()));
+    }
+    let mut child = std::process::Command::new(&py)
+        .arg(&script)
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("Không chạy được antigravity_runner.py: {e}"))?;
+    let payload = zeroize::Zeroizing::new(serde_json::to_string(request).map_err(|e| e.to_string())?);
+    if let Some(mut stdin) = child.stdin.take() {
+        stdin
+            .write_all(payload.as_bytes())
+            .map_err(|e| format!("Không ghi được stdin cho runner: {e}"))?;
+    }
+    let out = child.wait_with_output().map_err(|e| e.to_string())?;
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let last = stdout
+        .lines()
+        .rev()
+        .find(|l| !l.trim().is_empty())
+        .ok_or_else(|| {
+            format!(
+                "antigravity_runner.py không trả kết quả. stderr: {}",
+                String::from_utf8_lossy(&out.stderr)
+            )
+        })?;
+    serde_json::from_str(last).map_err(|e| format!("Kết quả runner không phải JSON: {e}"))
+}
+
+/// Create (Form): lấy skill tối giản của preset từ Thin Server (nếu đã cấu
+/// hình activation key), truyền qua stdin cho `antigravity_runner.py` sinh
+/// `script.json` + `storyboard.json`. Chưa cấu hình server thì runner chạy
+/// bản tất định và ghi rõ vào `notes`.
+#[tauri::command]
+async fn ai_draft_script(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, Mutex<config::Paths>>,
+    topic: String,
+    slug: String,
+    preset: String,
+    theme: Option<String>,
+    voice: Option<String>,
+    seconds: Option<u32>,
+) -> Result<AiDraftResult, String> {
+    let p = state.lock().map_err(|e| e.to_string())?.clone();
+    if !pipeline::valid_slug(&slug) {
+        return Err(format!("Slug không hợp lệ: “{slug}”."));
+    }
+    let topic = topic.trim();
+    if topic.is_empty() {
+        return Err("Chưa có chủ đề để soạn kịch bản.".into());
+    }
+    let project = pipeline::project_dir(&p, &slug);
+    std::fs::create_dir_all(&project).map_err(|e| e.to_string())?;
+
+    let server_state = app.state::<server_client::ServerState>();
+    let mut notes: Vec<String> = Vec::new();
+    let mut skill_text: Option<zeroize::Zeroizing<String>> = None;
+    if server_state.view().has_key {
+        match server_client::fetch_skill(server_state.inner(), &preset, theme.as_deref()).await {
+            Ok(s) => skill_text = Some(s),
+            Err(e) => notes.push(format!(
+                "Không lấy được skill từ Thin Server ({e}) — runner dùng bản tất định."
+            )),
+        }
+    }
+    let used_server_skill = skill_text.is_some();
+    let request = serde_json::json!({
+        "mode": "create",
+        "skill": skill_text.as_deref().map(|s| s.as_str()).unwrap_or(""),
+        "form": {
+            "topic": topic,
+            "preset_id": preset,
+            "theme": theme.clone().unwrap_or_default(),
+            "voice": voice.clone().unwrap_or_default(),
+            "seconds": seconds.unwrap_or(60),
+        },
+        "project_dir": project.display().to_string(),
+    });
+    drop(skill_text);
+    let result = run_antigravity(&p, &request)?;
+    if result["ok"].as_bool() != Some(true) {
+        return Err(result["error"]
+            .as_str()
+            .unwrap_or("antigravity_runner.py thất bại")
+            .to_string());
+    }
+    if let Some(ns) = result["notes"].as_array() {
+        notes.extend(ns.iter().filter_map(|n| n.as_str().map(str::to_string)));
+    }
+    Ok(AiDraftResult {
+        script_path: project.join("script.json").display().to_string(),
+        storyboard_path: project.join("storyboard.json").display().to_string(),
+        project: project.display().to_string(),
+        sentences: result["sentences"].as_u64().unwrap_or(0) as usize,
+        beats: result["beats"].as_u64().unwrap_or(0) as usize,
+        notes,
+        used_server_skill,
+    })
+}
+
+/// Edit (Chat): gửi storyboard + script hiện tại và yêu cầu sửa cho runner.
+/// Runner KHÔNG nhận skill ở luồng này (plan §3 Lớp 1).
+#[tauri::command]
+async fn ai_edit_project(
+    state: tauri::State<'_, Mutex<config::Paths>>,
+    slug: String,
+    instruction: String,
+) -> Result<AiEditResult, String> {
+    let p = state.lock().map_err(|e| e.to_string())?.clone();
+    if !pipeline::valid_slug(&slug) {
+        return Err(format!("Slug không hợp lệ: “{slug}”."));
+    }
+    if instruction.trim().is_empty() {
+        return Err("Chưa có yêu cầu chỉnh sửa.".into());
+    }
+    let project = pipeline::project_dir(&p, &slug);
+    let read_json = |name: &str| -> Result<serde_json::Value, String> {
+        let raw = std::fs::read_to_string(project.join(name))
+            .map_err(|_| format!("Dự án chưa có {name}"))?;
+        serde_json::from_str(&raw).map_err(|e| format!("{name} hỏng: {e}"))
+    };
+    let request = serde_json::json!({
+        "mode": "edit",
+        "instruction": instruction,
+        "project_dir": project.display().to_string(),
+        "script": read_json("script.json")?,
+        "storyboard": read_json("storyboard.json")?,
+    });
+    let result = run_antigravity(&p, &request)?;
+    if result["ok"].as_bool() != Some(true) {
+        return Err(result["error"]
+            .as_str()
+            .unwrap_or("Không thể xử lý yêu cầu, vui lòng thử lại")
+            .to_string());
+    }
+    let summary = result["summary"]
+        .as_array()
+        .map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect())
+        .unwrap_or_default();
+    Ok(AiEditResult { summary })
+}
+
 /// Xoá kết quả dựng lần trước (vo.wav, timing.json, mix.wav, compositions/, index.html)
 /// nhưng **giữ** ảnh/bản đồ/sfx/font để không phải tải lại.
 #[tauri::command]
@@ -682,6 +992,8 @@ pub fn run() {    let paths = config::detect();
                 .app_config_dir()
                 .unwrap_or_else(|_| std::path::PathBuf::from("."));
             app.manage(server_client::ServerState::load(dir.join("server.json")));
+            let paths = app.state::<Mutex<config::Paths>>().lock().unwrap().clone();
+            watcher::start(app.handle().clone(), paths);
             Ok(())
         })
         .register_uri_scheme_protocol("vidskill", |ctx, req| protocol::handle(&ctx, &req))
@@ -713,7 +1025,9 @@ pub fn run() {    let paths = config::detect();
             server_client::server_set_settings,
             server_client::server_activate,
             server_client::server_showreels,
-            server_client::server_runtime_manifest
+            server_client::server_runtime_manifest,
+            ai_draft_script,
+            ai_edit_project
         ])
         .build(tauri::generate_context!())
         .expect("error while building Vidskill Studio");
