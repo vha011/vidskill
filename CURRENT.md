@@ -1,6 +1,6 @@
 # CURRENT — Ảnh chụp trạng thái hiện tại
 
-> Cập nhật: **2026-12-02 12:21 (GMT+7)** · Nhánh: `studio-plan-v2` · Commit cuối: `1fb190a` (trước commit tài liệu này)
+> Cập nhật: **2026-12-02 16:03 (GMT+7)** · Nhánh: `studio-plan-v2` · Commit cuối: `da66528` (trước commit tài liệu này)
 > Chi tiết đầy đủ: xem `BACKLOG.md`
 
 ---
@@ -59,12 +59,15 @@ Test `ignored`: `ghi_kich_ban_vao_du_an_that_roi_python_doc_duoc` cần dự án
    qua SDK này; đường không-key chỉ còn Vertex / gateway `base_url` / LiteRT local.
    ĐÃ CHỐT (2026-12-02): dùng API key AI Studio của khách (BYOK) — máy hiện CHƯA
    có key, chờ người dùng `setx GEMINI_API_KEY` rồi chạy probe đo quota (BACKLOG).
-   KẾT QUẢ ĐO QUOTA (2026-12-02 ~12:21): lượt test 5 video kết thúc với 0 video —
-   cả 5 đều lỗi scaffold (driver cũ gọi nhầm đường dẫn `new-project.ps1`), chưa chạm
-   API; ma trận key 2 dừng ngay preset đầu với 429 (Free Tier giới hạn 20 lượt
-   `generate_content`/ngày cho `gemini-4-hydrogen`). Trần lý thuyết ≈ 10 video/ngày
-   trên key mới (mỗi video 2 lượt gọi AI) — chưa kiểm chứng bằng video thật, cần key
-   mới hoặc chờ reset quota rồi chạy lại. Chi tiết xem BACKLOG.
+   KẾT QUẢ ĐO QUOTA (2026-12-02): lượt test 5 video 0 video (lỗi scaffold, chưa
+   chạm API); ma trận key 2 dừng ngay preset đầu với 429 (Free Tier 20 lượt
+   `generate_content`/ngày cho `gemini-4-hydrogen`); ma trận key 3 (14:33–15:30)
+   chạy 5 preset rồi dừng vì 429 ở preset thứ 5 (lỗi ghi model `gemini-3.6-flash`,
+   thử lại sau ~23h11m) — 0 video hoàn chỉnh: 4 preset đầu lỗi bước cards
+   (`cards.py` chưa có style cho preset explained-*). Số video/giờ và video/ngày
+   VẪN CHƯA đo được bằng video thật; trần lý thuyết ≈ 10 video/ngày trên key mới
+   vẫn chỉ là ước tính. Cần key mới (hoặc chờ reset quota) + bổ sung style cards
+   rồi chạy lại. Chi tiết xem BACKLOG.
 4. **Deploy thường trực:** chốt VPS → `git init` cho `vidskill-server/` (allowlist AkiMCP
    chưa có `git init`) → docker compose + Caddy theo README → đồng bộ bản slim của
    herk-edit-kit vào `app/compiler/kit/` để bật engine cards thật (kit gốc ~7,5 GB).
