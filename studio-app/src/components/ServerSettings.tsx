@@ -30,6 +30,7 @@ export default function ServerSettings({ open, onClose, onToast, onLockDetected 
   const [aiKey, setAiKey] = useState("");
   const [aiModel, setAiModel] = useState("");
   const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -48,6 +49,19 @@ export default function ServerSettings({ open, onClose, onToast, onLockDetected 
   }, [open, load ]);
 
   if (!open) return null;
+
+  // Chép Device ID để user gửi admin cấp/gỡ binding key (cùng cơ chế
+  // navigator.clipboard như nút chép đường dẫn extension trong MuseConnect).
+  const copyDeviceId = async () => {
+    if (!view) return;
+    try {
+      await navigator.clipboard.writeText(view.device_id);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      onToast("Không chép được Device ID", "err");
+    }
+  };
 
   const save = async () => {
     setBusy(true);
@@ -117,7 +131,12 @@ export default function ServerSettings({ open, onClose, onToast, onLockDetected 
             <ul className="status-list">
               <li>Trạng thái: {view.connected ? `✓ đã kích hoạt (hết hạn ${view.expires_at ?? "?"})` : "chưa kích hoạt"}</li>
               <li>Activation key: {view.has_key ? "✓ đã cấu hình" : "✗ chưa có"}</li>
-              <li>Device ID: {view.device_id}</li>
+              <li>
+                Device ID: {view.device_id}{" "}
+                <button type="button" className="ghost" onClick={() => void copyDeviceId()} title="Chép Device ID">
+                  {copied ? "Đã chép ✓" : "📋 Chép"}
+                </button>
+              </li>
               <li>AI router: {view.ai_has_key ? "✓ đã có key" : "✗ chưa có key"}{view.ai_base_url ? ` — ${view.ai_base_url}` : ""}</li>
             </ul>
             <label className="field">
