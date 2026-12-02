@@ -130,3 +130,15 @@ cd studio-app && npm run build                    # typecheck + vite
 cd studio-app && npx tauri build                  # build release ĐÚNG cách
 cd studio-app && python tools/ui_test.py          # E2E qua CDP (cần app đang chạy)
 ```
+
+
+## Cap nhat 2026-12-02 (toi): Router OnlyDEVS chay that
+
+- Da co video hoan chinh dau tien qua router OnlyDEVS (pool Antigravity,
+  model gemini-4-hydrogen-medium): Create 21s, Edit 14s, tong chuoi ~6 phut,
+  file o Videos-da-lam\test-quota-api\router-explained-vox-cards.mp4.
+- Da sua goc re loi cards (runner ep style engine tu storyboard mau) - cac
+  preset explained-* khong con chet o buoc cards khi chay local.
+- ai_model trong cau hinh app = gemini-4-hydrogen-medium (router khong co id
+  Hydrogen tran). Buoc tiep: nghiem thu trong GUI app (dan key -> Kiem tra
+  router -> tao video), va giai quyet nguon skill cho app (Thin Server).

@@ -154,3 +154,23 @@ skill tối giản thật cho từng preset (đang là file mẫu), sinh presign
 | Snapshot backup sinh tự động trong `~/.workbuddy-ai/workspace/sessions/` | 🟡 TB | Không loại trừ `src-tauri/target` → mỗi lần sửa file lại backup cả GB |
 | `studio-app/` chưa commit | 🟢 Đã xử lý | đã tracked trong git; Phase 2 đã commit ở `2da6636` |
 | `catalog.ts` chép tay từ HTML | 🟢 Thấp | Sửa preset/giọng phải sửa 2 nơi |
+
+
+## 2026-12-02 (toi) - Router OnlyDEVS: video that dau tien + sua goc re loi style cards
+
+- Test router end-to-end (headless, skill local): Create 21s + Edit 14s bang
+  gemini-4-hydrogen-medium, voiceover/mix/assets OK -> VIDEO HOAN CHINH DAU
+  TIEN cua ca ngay: Videos-da-lam\test-quota-api\router-explained-vox-cards.mp4
+  (~122 MB, render 228s, tong chuoi ~6 phut). AI chay bang pool Antigravity,
+  KHONG ton quota AI Studio.
+- Router KHONG co id "gemini-4-hydrogen" tran - chi co -low/-medium/-high/
+  -xhigh/-sonar/-tiered-*. Da doi ai_model trong server.json cua app va mac
+  dinh cua runner sang gemini-4-hydrogen-medium (da kiem chung song).
+- GOC RE loi cards o ca ma tran key 3: CREATE_PROMPT ep storyboard.style =
+  preset id, trong khi cards.py can style cua engine (vox-explainer/kallaway)
+  von nam trong storyboard mau cua template. Da sua antigravity_runner:
+  Create doc style mau tu storyboard.json scaffold san va ep lai sau khi sinh
+  (ca duong AI lan stub); Edit giu nguyen style cu. Kiem chung: project
+  router-vox-2 Create qua router -> style vox-explainer, cards se chay.
+- Ton dong nho: 1 o anh o beat cuoi thieu file (cards canh bao, render co 1
+  media_load_failed); lint bao 1 loi logo SVG (khong chan render).

@@ -59,7 +59,7 @@ def _router_generate(system_instructions: str, prompt: str) -> str:
 
     base = os.environ["VIDSKILL_AI_BASE_URL"].rstrip("/")
     key = os.environ.get("VIDSKILL_AI_API_KEY", "")
-    model = os.environ.get("VIDSKILL_MODEL") or "gemini-4-hydrogen"
+    model = os.environ.get("VIDSKILL_MODEL") or "gemini-4-hydrogen-medium"
     payload = {
         "model": model,
         "messages": [
@@ -167,7 +167,7 @@ Preset: {preset_id} · Theme: {theme} · Giọng đọc: {voice} · Thời lư�
 Hãy viết kịch bản video giải thích và trả về DUY NHẤT một object JSON dạng:
 {{"script": {{"voice": "{voice}", "pauses": {{"sentence": 0.35, "scene": 0.9, "question": 1.4}},
 "lead": 0.4, "tail": 0.8, "sentences": [{{"text": "...", "pause": "sentence|scene|question"}}]}},
-"storyboard": {{"style": "{preset_id}", "theme": "{theme}", "lang": "vi",
+"storyboard": {{"style": "{style}", "theme": "{theme}", "lang": "vi",
 "beats": [{{"card": "<card id>", "from": 1, "to": 2, "slots": {{}}, "images": {{}}, "config": {{}}}}]}}}}
 Các beat phải phủ kín mọi câu theo thứ tự (from của beat sau = to của beat trước + 1),
 mỗi câu tối đa 500 ký tự. Không thêm bất kỳ chữ nào ngoài JSON."""
@@ -308,11 +308,22 @@ def do_create(req: dict) -> dict:
         return {"ok": False, "code": "bad_request", "error": "project_dir không tồn tại"}
     skill = req.get("skill") or ""
     notes: list[str] = []
+    # Style trong storyboard.json la style cua engine cards (vd vox-explainer),
+    # KHONG phai preset id: ban mau scaffold trong project_dir la nguon dung.
+    # Ban sinh (AI hoac stub) thuong tra style = preset id khien cards.py tu
+    # choi moi preset — doc style mau truoc va ep lai sau khi sinh.
+    tpl_style = ""
+    try:
+        with open(os.path.join(project_dir, "storyboard.json"), encoding="utf-8") as f:
+            tpl_style = (json.load(f).get("style") or "").strip()
+    except Exception:
+        tpl_style = ""
     try:
         if not skill:
             raise SdkUnavailable("Chưa nhận được skill từ server")
         raw = _sdk_generate(skill, CREATE_PROMPT.format(
             topic=form.get("topic", ""), preset_id=form.get("preset_id", ""),
+            style=tpl_style or form.get("preset_id", ""),
             theme=form.get("theme", ""), voice=form.get("voice", ""), seconds=form.get("seconds", 60)))
         data = _extract_json_object(raw)
         script, storyboard = data.get("script"), data.get("storyboard")
@@ -323,6 +334,8 @@ def do_create(req: dict) -> dict:
     except SdkUnavailable as e:
         script, storyboard = _stub_create(form)
         notes.append(f"DEV STUB: chưa dùng AI thật ({e}). Kịch bản dưới đây do bộ sinh tất định tạo để chạy thông chuỗi.")
+    if tpl_style:
+        storyboard["style"] = tpl_style
     errors = validator.validate(script, storyboard)
     if errors:
         return {"ok": False, "code": "validation", "error": "; ".join(errors)}
@@ -357,6 +370,8 @@ def do_edit(req: dict) -> dict:
         return {"ok": False, "code": "validation", "error": str(e)}
     new_script = data.get("script") or old_script
     new_sb = data.get("storyboard") or old_sb
+    if old_sb.get("style"):
+        new_sb["style"] = old_sb["style"]
     errors = validator.validate(new_script, new_sb)
     if errors:
         return {"ok": False, "code": "validation", "error": "; ".join(errors)}
