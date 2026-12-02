@@ -69,7 +69,8 @@ export default function App() {
   const [voiceCollapsed, setVoiceCollapsed] = useState(false);
   const [voiceHeight, setVoiceHeight] = useState<number>(() => {
     const v = Number(readLS(LS_VOICE_H));
-    return Number.isFinite(v) && v >= 120 && v <= 560 ? v : 240;
+    const cap = Math.max(140, Math.round(window.innerHeight * 0.4));
+    return Number.isFinite(v) && v >= 120 ? Math.min(v, 560, cap) : Math.min(240, cap);
   });
 
   useEffect(() => {

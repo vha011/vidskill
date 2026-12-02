@@ -118,19 +118,28 @@ export default function PresetCarousel({
   const [collapsed, setCollapsed] = useState<boolean>(() => readLS(LS_COLLAPSED) === "1");
   const [barHeight, setBarHeight] = useState<number | null>(() => {
     const v = Number(readLS(LS_HEIGHT));
-    return Number.isFinite(v) && v >= 130 && v <= 480 ? v : null;
+    const cap = Math.max(150, Math.round(window.innerHeight * 0.45));
+    return Number.isFinite(v) && v >= 130 ? Math.min(v, 480, cap) : null;
   });
   const barRef = useRef<HTMLElement>(null);
 
-  // Số card hiển thị co theo bề rộng cửa sổ (tối thiểu 1)
+  // Số card hiển thị theo bề rộng cửa sổ: mỗi card nhắm ~320px (bằng 1/2 bề rộng card cũ ở màn 1280), tối thiểu 2, tối đa 6
   useEffect(() => {
     const calc = () => {
       const w = window.innerWidth;
-      setCount(w < 1000 ? 1 : w < 1300 ? 2 : w < 1700 ? 3 : 4);
+      setCount(Math.max(2, Math.min(6, Math.round(w / 320))));
     };
     calc();
     window.addEventListener("resize", calc);
     return () => window.removeEventListener("resize", calc);
+  }, []);
+
+  // Màn hình thấp: chiều cao panel đã lưu không được chiếm quá 45% chiều cao cửa sổ
+  useEffect(() => {
+    const onResize = () =>
+      setBarHeight((h) => (h ? Math.min(h, Math.max(150, Math.round(window.innerHeight * 0.45))) : h));
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
   }, []);
 
   // Chuẩn hoá offset khi số preset thay đổi
@@ -181,7 +190,7 @@ export default function PresetCarousel({
     const startH = barHeight ?? barRef.current?.offsetHeight ?? 200;
     let last = startH;
     const onMove = (ev: MouseEvent) => {
-      last = Math.max(130, Math.min(480, startH + ev.clientY - startY));
+      last = Math.max(130, Math.min(480, Math.round(window.innerHeight * 0.5), startH + ev.clientY - startY));
       setBarHeight(last);
     };
     const onUp = () => {
