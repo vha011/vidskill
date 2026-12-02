@@ -67,10 +67,15 @@ def _sdk_generate(system_instructions: str, prompt: str) -> str:
         raise SdkUnavailable("Chưa có API key cho Antigravity (ANTIGRAVITY_API_KEY / GOOGLE_API_KEY / GEMINI_API_KEY)")
 
     async def _run() -> str:
+        kwargs = {}
+        model = os.environ.get("VIDSKILL_MODEL")
+        if model:
+            kwargs["model"] = model
         config = LocalAgentConfig(
             api_key=api_key,
             system_instructions=system_instructions,
             capabilities=CapabilitiesConfig(enabled_tools=[]),
+            **kwargs,
         )
         async with Agent(config) as agent:
             resp = await agent.chat(prompt)
