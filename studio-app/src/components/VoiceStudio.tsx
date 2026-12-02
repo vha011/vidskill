@@ -3,10 +3,11 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { VOICES, type Voice } from "../data/catalog";
 import { api, isTauri } from "../lib/api";
+import CloneVoicePage from "./CloneVoicePage";
 
 type ClonedVoice = { id: string; gender: string; description: string };
 
-/** Key bàn giao file kéo-thả sang cửa sổ clone giọng (CloneVoicePage đọc khi mở). */
+/** Key bàn giao file kéo-thả sang tab Clone giọng (CloneVoicePage đọc khi mount). */
 const LS_CLONE_DROP = "vidskill.cloneDropFiles";
 
 type Props = {
@@ -61,6 +62,22 @@ export default function VoiceStudio({
     }
   };
 
+  // Tab trong panel: "list" = lưới giọng, "clone" = form Upload Giọng Riêng.
+  const [tab, setTab] = useState<"list" | "clone">("list");
+  const tabRef = useRef(tab);
+  tabRef.current = tab;
+  const heightRef = useRef(height);
+  heightRef.current = height;
+  const collapsedRef = useRef(collapsed);
+  collapsedRef.current = collapsed;
+
+  /** Chuyển sang tab Clone giọng: mở panel nếu đang thu gọn và nới chiều cao cho vừa form. */
+  const enterClone = () => {
+    setTab("clone");
+    if (collapsedRef.current) onToggle();
+    if (heightRef.current < 500) onHeightChange(500);
+  };
+
   useEffect(() => {
     void loadClones();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -94,13 +111,15 @@ export default function VoiceStudio({
         if (ev.payload.type !== "drop") return;
         const audio = ev.payload.paths.filter((p) => /\.(wav|mp3|m4a|flac|ogg|webm)$/i.test(p));
         if (audio.length) {
+          // Tab Clone đang mở thì CloneVoicePage tự nhận file thả qua listener của nó.
+          if (tabRef.current === "clone") return;
           try {
             localStorage.setItem(LS_CLONE_DROP, JSON.stringify(audio));
           } catch {
             /* bỏ qua */
           }
-          void api.openCloneWindow().catch(() => {});
-          onToast(`Đã nhận ${audio.length} file audio mẫu — tiếp tục ở cửa sổ Upload Giọng.`);
+          enterClone();
+          onToast(`Đã nhận ${audio.length} file audio mẫu — tiếp tục ở tab Clone giọng.`);
         }
       })
       .then((u) => {
@@ -135,15 +154,6 @@ export default function VoiceStudio({
       }),
     [clones],
   );
-
-  /** Mở cửa sổ riêng chứa trang Upload Giọng Riêng (thay form clone inline cũ). */
-  const openClone = async () => {
-    try {
-      await api.openCloneWindow();
-    } catch (e) {
-      onToast(String(e), "err");
-    }
-  };
 
   /** Nghe thử giọng clone: sinh preview.wav bằng `say` rồi phát qua audio element. */
   const previewClone = async (v: Voice) => {
@@ -331,8 +341,8 @@ export default function VoiceStudio({
         </button>
         <button
           className="ghost"
-          onClick={() => void openClone()}
-          title="Mở trang Upload Giọng Riêng trong cửa sổ mới"
+          onClick={enterClone}
+          title="Chuyển sang tab Clone giọng (Upload Giọng Riêng)"
         >
           ＋ Clone giọng
         </button>
@@ -349,6 +359,36 @@ export default function VoiceStudio({
 
       {!collapsed ? (
         <>
+        <div className="voice-tabs" role="tablist" aria-label="Voice Studio">
+          <button
+            role="tab"
+            aria-selected={tab === "list"}
+            className={tab === "list" ? "active" : ""}
+            onClick={() => setTab("list")}
+          >
+            Danh sách giọng
+          </button>
+          <button
+            role="tab"
+            aria-selected={tab === "clone"}
+            className={tab === "clone" ? "active" : ""}
+            onClick={enterClone}
+          >
+            🎙 Clone giọng
+          </button>
+        </div>
+        {tab === "clone" ? (
+          <div className="voice-clone-wrap">
+            <CloneVoicePage
+              inPanel
+              onDone={(voiceName) => {
+                void loadClones();
+                setTab("list");
+                onToast(`Đã tạo giọng clone “${voiceName}” — đã có trong danh sách giọng.`);
+              }}
+            />
+          </div>
+        ) : (
         <div className="voice-grid">
           {list.length === 0 ? (
             <div className="dim" style={{ gridColumn: "1 / -1", padding: 14 }}>
@@ -401,6 +441,7 @@ export default function VoiceStudio({
             </div>
           ))}
         </div>
+        )}
         </>
       ) : null}
 

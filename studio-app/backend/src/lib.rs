@@ -607,28 +607,6 @@ async fn clone_voice(
     Ok(run_id)
 }
 
-/// Mở cửa sổ riêng chứa trang "Upload Giọng Riêng Của Bạn" (clone giọng).
-/// Nạp cùng frontend với cửa sổ chính, phân biệt bằng query `?view=clone-voice`
-/// (main.tsx render CloneVoicePage thay vì App). Đang mở rồi thì focus lại.
-#[tauri::command]
-fn open_clone_window(app: tauri::AppHandle) -> Result<(), String> {
-    use tauri::Manager;
-    if let Some(w) = app.get_webview_window("clone-voice") {
-        let _ = w.set_focus();
-        return Ok(());
-    }
-    tauri::WebviewWindowBuilder::new(
-        &app,
-        "clone-voice",
-        tauri::WebviewUrl::App("index.html?view=clone-voice".into()),
-    )
-    .title("Upload Giọng Riêng Của Bạn")
-    .inner_size(1180.0, 780.0)
-    .build()
-    .map_err(|e| format!("Không mở được cửa sổ clone giọng: {e}"))?;
-    Ok(())
-}
-
 /// Chạy tiến trình clone trong thread nền: bơm từng dòng log qua `clone:line`,
 /// đồng thời thu stdout để bóc dòng JSON kết quả cuối cùng (cách đọc như bản cũ).
 fn run_clone_process(
@@ -1130,7 +1108,6 @@ pub fn run() {    let paths = config::detect();
             make_slug,
             parse_command,
             clone_voice,
-            open_clone_window,
             pick_audio_files,
             pick_output_dir,
             set_output_dir,

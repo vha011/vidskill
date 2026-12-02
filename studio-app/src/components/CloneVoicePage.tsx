@@ -21,21 +21,28 @@ const LANGUAGES = [
 
 const SPEEDS = [0.9, 1.0, 1.1, 1.15, 1.25, 1.4];
 
-/** Key bàn giao file kéo-thả từ cửa sổ chính (VoiceStudio) sang cửa sổ này. */
+/** Key bàn giao file kéo-thả từ VoiceStudio sang tab clone (đọc khi mount). */
 const LS_DROP = "vidskill.cloneDropFiles";
 
 const baseName = (p: string) => p.split(/[\\/]/).pop() ?? p;
 const speedLabel = (s: number) => `${s.toFixed(2).replace(/0$/, "")}x`;
 
 /**
- * Trang "🎙 Upload Giọng Riêng Của Bạn" — render trong cửa sổ Tauri riêng
- * (label `clone-voice`, mở từ nút Clone giọng của Voice Studio).
+ * Trang "🎙 Upload Giọng Riêng Của Bạn" — render trong tab "Clone giọng" của
+ * panel Voice Studio (trước đây là cửa sổ Tauri riêng, đã gỡ bỏ).
  *
  * Nút Gen chạy action `gen` của clone_voice.py: convert mẫu về WAV 48 kHz mono
  * 16-bit PCM bằng ffmpeg → enroll vào kho giọng VieNeu (metadata nằm trong
  * description) → gen câu mẫu nghe thử ngay (tốc độ áp bằng atempo).
  */
-export default function CloneVoicePage() {
+export default function CloneVoicePage({
+  inPanel = false,
+  onDone,
+}: {
+  inPanel?: boolean;
+  /** Gọi khi gen thành công trong panel: VoiceStudio nạp lại danh sách + về tab giọng. */
+  onDone?: (name: string) => void;
+}) {
   const [files, setFiles] = useState<string[]>(() => {
     try {
       const raw = localStorage.getItem(LS_DROP);
@@ -153,6 +160,13 @@ export default function CloneVoicePage() {
         return;
       }
       const data = JSON.parse(r.raw) as { preview?: string; ref_seconds?: number };
+      if (onDone) {
+        // Trong panel: báo nạp lại danh sách giọng rồi nhường VoiceStudio
+        // chuyển về tab danh sách (toast của VoiceStudio xác nhận kết quả).
+        void emit("clone:changed", { name: voiceName }).catch(() => {});
+        onDone(voiceName);
+        return;
+      }
       setDone(
         `Đã tạo giọng “${voiceName}”${data.ref_seconds ? ` (mẫu ${data.ref_seconds}s sau convert)` : ""}. ` +
           "Nghe thử bản gen bên dưới — đóng cửa sổ này, giọng mới đã có trong Voice Studio để chọn dùng cho video.",
@@ -175,7 +189,7 @@ export default function CloneVoicePage() {
   };
 
   return (
-    <div className="clone-page">
+    <div className={inPanel ? "clone-page in-panel" : "clone-page"}>
       <header className="clone-head">
         <h1>🎙 Upload Giọng Riêng Của Bạn</h1>
         <div className="clone-badges">

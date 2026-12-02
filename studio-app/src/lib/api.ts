@@ -293,7 +293,6 @@ function demo<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
     case "ai_edit_project":
       return Promise.reject(new Error("Tính năng AI chỉ chạy trong app Tauri"));
     case "muse_open_dashboard":
-    case "open_clone_window":
       return Promise.resolve(undefined as unknown as T);
     case "muse_status":
       return Promise.resolve({
@@ -522,8 +521,6 @@ export const api = {
   },
   /** Mở hộp chọn file audio mẫu (plugin dialog phía Rust). */
   pickAudioFiles: () => call<string[]>("pick_audio_files"),
-  /** Mở cửa sổ riêng chứa trang Upload Giọng Riêng (clone giọng). */
-  openCloneWindow: () => call<void>("open_clone_window"),
   /** Mở hộp chọn thư mục lưu video; null khi người dùng huỷ chọn. */
   pickOutputDir: () => call<string | null>("pick_output_dir"),
   /** Áp dụng + lưu bền thư mục output mới, trả về đường dẫn đã chuẩn hoá. */
