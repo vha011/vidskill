@@ -9,11 +9,11 @@ type Props = {
   onLockDetected?: () => void;
 };
 
-/** Model AI qua router: nhãn hiển thị -> id thật router nhận. Hydrogen đã kiểm chứng trên máy; Neon/3.8 flash theo quy ước đặt tên của router. */
+/** Model AI qua router: nhãn hiển thị -> id thật router nhận. Cả 3 id đã đối chiếu danh sách GET /models thật của router (31 model, 2026-12-03): bản trần gemini-3.8-flash không tồn tại, chỉ có biến thể -medium/-high/-tiered. */
 const MODEL_OPTIONS = [
   { label: "Neon", id: "gemini-4-neon-medium" },
   { label: "Hydrogen", id: "gemini-4-hydrogen-medium" },
-  { label: "3.8 flash", id: "gemini-3.8-flash" },
+  { label: "3.8 flash", id: "gemini-3.8-flash-medium" },
 ];
 const DEFAULT_MODEL = MODEL_OPTIONS[1].id;
 
