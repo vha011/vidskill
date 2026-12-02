@@ -102,13 +102,14 @@ skill tối giản thật cho từng preset (đang là file mẫu), sinh presign
   `sdk_unavailable` — cài SDK là việc tiếp theo để có AI thật.
 - `watcher.rs` (crate `notify`, debounce 1,5s) → event `video-ready` → app tự mở video mới.
 - muse2api: `muse_connect.rs` + modal Kết nối Muse (WebView2 đăng nhập muse.ai → import
-  cookie; dự phòng extension Chrome). **Chưa verify với muse2api thật** (chưa có trên máy):
-  phải chốt lại định dạng `/admin/accounts/import` khi có bản thật.
+  cookie; dự phòng extension Chrome). **Đã verify với bản thật 0.4.0** tại
+  `D:\Downloads\git\muse2api` (2026-12-02): admin API bắt buộc Bearer key (đọc từ
+  `data/api_key`), payload import `{"accounts": [...]}` — app đã sửa theo, commit `66c05c7`.
 - Modal "Thin Server" ở header: nhập base_url + activation key + Kích hoạt.
 
 - [x] Cầu AI phía Python (`antigravity_runner.py`) + validator theo schema công khai.
 - [x] `src-tauri/src/watcher.rs` (crate `notify`) theo dõi `<ROOT>/output/` → event `video-ready`.
-- [ ] Cài **Antigravity Python SDK** (`google-antigravity`) + API key để Create/Edit dùng LLM thật.
+- [x] Cài **Antigravity Python SDK** (`google-antigravity` 0.1.24 vào venv VieNeu, 2026-12-02) + nối lại runner theo Agent API thật (commit `66c05c7`). Còn thiếu: API key Gemini của người dùng (`setx GEMINI_API_KEY`).
 - [ ] **Nghiệm thu 3B:** cấu hình key ở modal Thin Server → chọn preset → gửi chủ đề → cards
   compile trên server → video tự hiện; chat sửa → video cập nhật bản mới.
 

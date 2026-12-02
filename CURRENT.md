@@ -15,8 +15,8 @@ Còn thiếu: **nghiệm thu GUI của người dùng** (Phase 2). **Phase 3A đ
 (2026-12-02): app gọi được Thin Server (activate/showreels/skill/compile/manifest, giải mã
 trong RAM), bước cards compile trên server, cầu AI Create/Edit, watcher video-ready, modal
 Thin Server + Kết nối Muse. Đã deploy thử server lên Instabox (bản test, tự pause).
-Còn chờ: nghiệm thu GUI 3B, cài google-antigravity SDK để có AI thật, verify muse2api thật,
-chốt VPS deploy thường trực.
+Còn chờ: nghiệm thu GUI 3B, nhập API key Gemini để bật AI thật (SDK đã cài + nối
+xong 2026-12-02), chốt VPS deploy thường trực.
 
 | Phase | Trạng thái |
 |---|---|
@@ -50,8 +50,10 @@ Test `ignored`: `ghi_kich_ban_vao_du_an_that_roi_python_doc_duoc` cần dự án
 2. **Nghiệm thu Phase 3B (người dùng):** mở app → nút **Thin Server** → nhập địa chỉ
    bản test Instabox + activation key test → **Kích hoạt** → tạo 1 video (bước cards sẽ
    compile trên server, log pipeline ghi rõ) → thử sửa bằng chat (cần SDK, xem bước 3).
-3. **AI thật:** cài `google-antigravity` SDK + API key trên máy — hiện Create đang chạy
-   bộ sinh tất định (notes ghi DEV STUB), Edit báo `sdk_unavailable`.
+3. **AI thật:** SDK đã cài + runner đã nối đúng Agent API (2026-12-02) — chỉ còn nhập
+   API key Gemini: chạy `setx GEMINI_API_KEY "<key>"` trong terminal rồi mở lại app.
+   Chưa có key thì Create vẫn chạy bộ sinh tất định (notes ghi DEV STUB), Edit báo
+   `sdk_unavailable`.
 4. **Deploy thường trực:** chốt VPS → `git init` cho `vidskill-server/` (allowlist AkiMCP
    chưa có `git init`) → docker compose + Caddy theo README → đồng bộ bản slim của
    herk-edit-kit vào `app/compiler/kit/` để bật engine cards thật (kit gốc ~7,5 GB).
@@ -66,13 +68,21 @@ Test `ignored`: `ghi_kich_ban_vao_du_an_that_roi_python_doc_duoc` cần dự án
   (skill tối giản từ server → `antigravity_runner.py`); chưa cấu hình thì vẫn dùng
   `story.rs` tất định. Tin nhắn thường trên dự án đã có (không bắt đầu bằng `A,`) được
   coi là yêu cầu sửa → `ai_edit_project` (không nạp SKILL.md, chỉ hiện diff tóm tắt).
-  AI thật cần google-antigravity SDK + API key — chưa cài thì Create dùng bộ sinh
-  tất định của runner (notes ghi rõ DEV STUB), Edit báo `sdk_unavailable`.
+  SDK google-antigravity 0.1.24 đã cài vào venv VieNeu và runner đã nối Agent API
+  thật (commit `66c05c7`; test bằng key giả trả về API_KEY_INVALID từ Google) — chỉ
+  còn thiếu API key thật. Chưa có key thì Create dùng bộ sinh tất định của runner
+  (notes ghi rõ DEV STUB), Edit báo `sdk_unavailable`. Lưu ý: import lạnh của SDK
+  mất ~109 giây trên máy này, nên lần gọi AI đầu tiên của app sẽ chậm.
 - **Bản test Instabox:** `https://8642-agrdfc6wz4g2xvikbaqh2u5htq.instabox.tech`
   (máy `studioapp`, free sandbox — tự pause sau 30 phút, tối đa chạy 2 giờ; license
   test đã tạo sẵn trên máy đó). Chỉ để kiểm chứng, không phải deploy thường trực.
-- **muse2api chưa có trên máy:** code modal Kết nối Muse + import cookie đã xong
-  nhưng **chưa verify** được định dạng `/admin/accounts/import` với bản thật.
+- **muse2api ĐÃ verify thật (2026-12-02):** bản www222fff/muse2api 0.4.0 tại
+  `D:\Downloads\git\muse2api`, deps đã cài vào venv VieNeu (app khởi động muse2api
+  bằng chính venv python đó qua PYTHONPATH=src). `/admin/*` bắt buộc
+  `Authorization: Bearer <key trong data/api_key>`; import đúng dạng
+  `{"accounts": [...]}` — app đã sửa theo ở commit `66c05c7`, cargo test pass.
+  Pool hiện có 17 tài khoản nhưng available = 0 (2 invalid): kiểm tra lại tài
+  khoản Muse khi dùng thật.
 - **Media URL** phải là `http://vidskill.localhost/<path>`, không phải `vidskill://media/...`.
 - **Build release** phải bằng `npx tauri build`, không dùng `cargo build --release`.
 - `studio-app/` **đã nằm trong git** (kiểm chứng 2026-12-01); thay đổi Phase 2
