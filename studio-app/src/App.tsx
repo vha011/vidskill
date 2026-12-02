@@ -244,7 +244,7 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
         const segs = cur.split(", ");
         let i = 1;
         const isDuration = (s: string) => /^\d+\s*(giây|phút|s|min)$/.test(s);
-        if (i < segs.length && (presets.some((x) => x.name === segs[i]) || segs[i] === p?.name)) i++;
+        if (i < segs.length && presets.some((x) => x.name === segs[i])) i++;
         if (i + 1 < segs.length && isDuration(segs[i + 1])) i++; // đoạn giọng: đứng ngay trước thời lượng
         if (i < segs.length && isDuration(segs[i])) i++; // đoạn thời lượng
         // Mọi đoạn [theme] liên tiếp (kể cả bản sao do lỗi cũ, theme chứa ", " trong ngoặc)
