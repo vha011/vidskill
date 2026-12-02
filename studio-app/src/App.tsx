@@ -238,7 +238,22 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
     (next: { preset?: Preset | null; theme?: ThemeOption | null; voice?: Voice | null }) => {
       setDraft((cur) => {
         if (!cur.startsWith("A,")) return cur;
-        const topic = cur.split(", ").slice(4).join(", ");
+        // Tách chủ đề bằng cách NHẬN DIỆN các đoạn đầu theo cấu trúc, không đếm vị trí:
+        // bản cũ `slice(4)` tưởng đầu câu lệnh luôn có đúng 4 đoạn, nên khi có theme,
+        // đoạn `[theme]` bị tính là chủ đề và bị dán thêm một bản sao ở mỗi lần đồng bộ.
+        const segs = cur.split(", ");
+        let i = 1;
+        const isDuration = (s: string) => /^\d+\s*(giây|phút|s|min)$/.test(s);
+        if (i < segs.length && (presets.some((x) => x.name === segs[i]) || segs[i] === p?.name)) i++;
+        if (i + 1 < segs.length && isDuration(segs[i + 1])) i++; // đoạn giọng: đứng ngay trước thời lượng
+        if (i < segs.length && isDuration(segs[i])) i++; // đoạn thời lượng
+        // Mọi đoạn [theme] liên tiếp (kể cả bản sao do lỗi cũ, theme chứa ", " trong ngoặc)
+        // đều thuộc đầu câu lệnh — nuốt hết để dựng lại đúng một theme từ state.
+        while (i < segs.length && segs[i].startsWith("[")) {
+          while (i < segs.length && !segs[i].endsWith("]")) i++;
+          i++;
+        }
+        const topic = segs.slice(i).join(", ");
         const parts: string[] = ["A"];
         const p = next.preset !== undefined ? next.preset : preset;
         const t = next.theme !== undefined ? next.theme : theme;
@@ -251,7 +266,7 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
         return topic ? `${head}, ${topic}` : `${head}, `;
       });
     },
-    [preset, theme, voice],
+    [preset, theme, voice, presets],
   );
 
   const selectPreset = useCallback(
