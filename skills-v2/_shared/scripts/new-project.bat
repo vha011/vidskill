@@ -2,6 +2,8 @@
 rem Dung: new-project.bat <skill> <slug> [--theme=<ten>]   |   new-project.bat <skill> --theme=list
 rem Boc cho new-project.ps1, khong can Git Bash.
 setlocal
+rem Chot duong dan ps1 TRUOC khi shift: sau shift, %0 la tham so da dich nen %~dp0 khong con la thu muc cua file .bat nay.
+set "PS1=%~dp0new-project.ps1"
 set "SKILL=%~1"
 set "SLUG="
 set "THEME="
@@ -18,8 +20,8 @@ if "%SKILL%"=="" (
     exit /b 1
 )
 if defined THEME (
-    powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0new-project.ps1" "%SKILL%" "%SLUG%" -Theme "%THEME%"
+    powershell -NoProfile -ExecutionPolicy Bypass -File "%PS1%" "%SKILL%" "%SLUG%" -Theme "%THEME%"
 ) else (
-    powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0new-project.ps1" "%SKILL%" "%SLUG%"
+    powershell -NoProfile -ExecutionPolicy Bypass -File "%PS1%" "%SKILL%" "%SLUG%"
 )
 exit /b %ERRORLEVEL%
