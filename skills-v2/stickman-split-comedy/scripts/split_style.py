@@ -105,6 +105,54 @@ PALETTES = {
         "blanket": "#C47D89", "blanket_alt": "#F2DDE1", "sub_hi": "#FFD166", "banner_bg": "#1D1418",
         "banner_fg": "#FFFFFF", "ink": "#1E1518",
     },
+    "sunset_coral": {
+        "wall": "#F7C5A8", "wall_shadow": "#E5A584", "floor": "#9E5A49", "floor_dark": "#783E31",
+        "accent": "#1E6F78", "accent2": "#FF6B6B", "wood": "#844838", "bed": "#2A3D4D",
+        "blanket": "#F27D66", "blanket_alt": "#FFE4CF", "sub_hi": "#FFE64D", "banner_bg": "#1B1218",
+        "banner_fg": "#FFF8F2", "ink": "#1B1416",
+    },
+    "matcha_latte": {
+        "wall": "#D4E0B8", "wall_shadow": "#B7C894", "floor": "#B6885E", "floor_dark": "#8C6340",
+        "accent": "#3B6E52", "accent2": "#E79E52", "wood": "#8E603B", "bed": "#2E4037",
+        "blanket": "#6E9A68", "blanket_alt": "#EEF2DE", "sub_hi": "#FFB703", "banner_bg": "#152119",
+        "banner_fg": "#F7FAF0", "ink": "#162018",
+    },
+    "cyber_violet": {
+        "wall": "#382E5C", "wall_shadow": "#271F45", "floor": "#2E2538", "floor_dark": "#1E1726",
+        "accent": "#FF4D8D", "accent2": "#3CF2E0", "wood": "#533E68", "bed": "#1B1730",
+        "blanket": "#7B52C7", "blanket_alt": "#D9CEFF", "sub_hi": "#3CF2E0", "banner_bg": "#100B22",
+        "banner_fg": "#FFFFFF", "ink": "#120E20",
+    },
+    "ocean_breeze": {
+        "wall": "#BCE0EE", "wall_shadow": "#97C8DB", "floor": "#C49A6C", "floor_dark": "#9B744B",
+        "accent": "#1D5B79", "accent2": "#F28F3B", "wood": "#946A44", "bed": "#204054",
+        "blanket": "#3B8EA5", "blanket_alt": "#E2F4FA", "sub_hi": "#FFD13B", "banner_bg": "#0F2230",
+        "banner_fg": "#FFFFFF", "ink": "#13222E",
+    },
+    "honey_mustard": {
+        "wall": "#F2DC9B", "wall_shadow": "#DBC078", "floor": "#9E6642", "floor_dark": "#78492C",
+        "accent": "#2E5E59", "accent2": "#D95D39", "wood": "#7F4D2F", "bed": "#333A3F",
+        "blanket": "#D68A2E", "blanket_alt": "#FBF0CF", "sub_hi": "#FF6B35", "banner_bg": "#1E170F",
+        "banner_fg": "#FFF9EB", "ink": "#1D160E",
+    },
+    "sakura_milk": {
+        "wall": "#F7DCE2", "wall_shadow": "#E2BCC5", "floor": "#C4927B", "floor_dark": "#9C6E5A",
+        "accent": "#5B6D92", "accent2": "#F06E8B", "wood": "#9B6D5B", "bed": "#3B384D",
+        "blanket": "#EB8CA3", "blanket_alt": "#FFF0F4", "sub_hi": "#FFD447", "banner_bg": "#21141C",
+        "banner_fg": "#FFFFFF", "ink": "#20151B",
+    },
+    "retro_teal_pop": {
+        "wall": "#8FD3C9", "wall_shadow": "#6BB8AD", "floor": "#CC7D51", "floor_dark": "#A15C38",
+        "accent": "#E64C4C", "accent2": "#FFCA3A", "wood": "#9A5A3A", "bed": "#1E3F44",
+        "blanket": "#2A7F82", "blanket_alt": "#DFF6F2", "sub_hi": "#FFE14D", "banner_bg": "#122124",
+        "banner_fg": "#FFFFFF", "ink": "#132022",
+    },
+    "espresso_gold": {
+        "wall": "#4A3A32", "wall_shadow": "#362923", "floor": "#2E231E", "floor_dark": "#1E1613",
+        "accent": "#E0A646", "accent2": "#D96B43", "wood": "#6B4A35", "bed": "#251C19",
+        "blanket": "#A87438", "blanket_alt": "#EBD6B3", "sub_hi": "#FFD15C", "banner_bg": "#120D0A",
+        "banner_fg": "#FFF4E0", "ink": "#140E0C",
+    },
 }
 
 WALL_PATTERNS = [
@@ -187,6 +235,7 @@ def signature_of(plan: dict) -> str:
 
 
 def plan_style(storyboard: dict, history: list[dict], seed: int | None = None) -> dict:
+    forced_theme = storyboard.get("theme")
     if seed is None:
         seed = random.SystemRandom().randint(1, 2**31 - 1)
     rng = random.Random(seed)
@@ -240,7 +289,10 @@ def plan_style(storyboard: dict, history: list[dict], seed: int | None = None) -
             used_hp.add(hp)
             room_props_map[loc] = rng.sample(ROOM_PROPS, 3)
 
-        palette = _pick_least_used(list(PALETTES.keys()), counts["palette"], last.get("palette"), rng)
+        if forced_theme and forced_theme in PALETTES:
+            palette = forced_theme
+        else:
+            palette = _pick_least_used(list(PALETTES.keys()), counts["palette"], last.get("palette"), rng)
         wall_pattern = _pick_least_used(WALL_PATTERNS, counts["wall_pattern"], last.get("wall_pattern"), rng)
         day_mood = _pick_least_used(DAY_MOODS, counts["day_mood"], last.get("day_mood"), rng)
         banner_style = _pick_least_used(BANNER_STYLES, counts["banner_style"], last.get("banner_style"), rng)
@@ -318,6 +370,10 @@ def apply_plan_to_storyboard(sb: dict, plan: dict) -> dict:
 def cmd_plan(args):
     sb_path = Path(args.storyboard)
     sb = json.loads(sb_path.read_text(encoding="utf-8"))
+    if getattr(args, "theme", None):
+        if args.theme not in PALETTES:
+            raise SystemExit(f"Unknown theme '{args.theme}'. Available: {', '.join(PALETTES.keys())}")
+        sb["theme"] = args.theme
     hist_path = Path(args.history) if args.history else DEFAULT_HISTORY
     history = load_history(hist_path)
     plan = plan_style(sb, history, seed=args.seed)
@@ -412,9 +468,13 @@ def main():
     sp.add_argument("storyboard")
     sp.add_argument("--out")
     sp.add_argument("--seed", type=int, default=None)
+    sp.add_argument("--theme", help="Lock a specific color theme palette")
     sp.add_argument("--history")
     sp.add_argument("--no-record", action="store_true")
     sp.set_defaults(func=cmd_plan)
+
+    st = sub.add_parser("themes", help="List available color themes")
+    st.set_defaults(func=lambda _a: print("\n".join(PALETTES.keys())))
 
     ss = sub.add_parser("show")
     ss.add_argument("storyboard")

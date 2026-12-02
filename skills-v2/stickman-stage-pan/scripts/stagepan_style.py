@@ -31,6 +31,26 @@ VENUES = [
     "clinic_desk",
     "subway_bench",
     "bakery_counter",
+    "sushi_izakaya",
+    "street_pho_stall",
+    "beach_tiki_bar",
+    "podcast_studio",
+    "cinema_lounge",
+    "arcade_game_bar",
+    "art_gallery_cafe",
+    "train_dining_car",
+    "airplane_cabin",
+    "luxury_hotel_lobby",
+    "coworking_loft",
+    "vintage_vinyl_shop",
+    "botanical_greenhouse",
+    "camping_glamping",
+    "gym_juice_bar",
+    "boardgame_cafe",
+    "korean_bbq",
+    "paris_sidewalk",
+    "night_market_food",
+    "law_firm_meeting",
 ]
 
 TABLE_PROPS = [
@@ -97,6 +117,46 @@ PALETTES = {
         "wall": "#E8D7A8", "wall_sh": "#CDB886", "floor": "#A67752", "floor_d": "#825A3B",
         "wood": "#845B3E", "table": "#F0DEC0", "chair": "#634530", "head": "#E4E2DE",
         "head_sh": "#C6C2BC", "banner_bg": "#1C1810", "banner_fg": "#FFFFFF", "accent": "#FF9F1C", "ink": "#1E1912",
+    },
+    "sunset_coral": {
+        "wall": "#F4B89E", "wall_sh": "#DC9679", "floor": "#945746", "floor_d": "#6E3D30",
+        "wood": "#7C4535", "table": "#F6D4BE", "chair": "#5E342A", "head": "#E8E3E2",
+        "head_sh": "#CAC2C0", "banner_bg": "#1B1115", "banner_fg": "#FFF8F2", "accent": "#FFE047", "ink": "#1D1316",
+    },
+    "matcha_cream": {
+        "wall": "#CFE0B6", "wall_sh": "#B1C792", "floor": "#9C7552", "floor_d": "#78573A",
+        "wood": "#7A583B", "table": "#EFE7CE", "chair": "#4F4634", "head": "#E5E8E2",
+        "head_sh": "#C5CBC0", "banner_bg": "#142018", "banner_fg": "#F7FAF0", "accent": "#FFB703", "ink": "#162018",
+    },
+    "cyber_neon": {
+        "wall": "#2C244A", "wall_sh": "#1D1736", "floor": "#241E30", "floor_d": "#161220",
+        "wood": "#493866", "table": "#6A508C", "chair": "#312447", "head": "#E6E4F0",
+        "head_sh": "#C1BDD6", "banner_bg": "#0D091A", "banner_fg": "#FFFFFF", "accent": "#3CF2E0", "ink": "#100C1E",
+    },
+    "sakura_latte": {
+        "wall": "#F5D7DE", "wall_sh": "#DEB4BE", "floor": "#AC7B69", "floor_d": "#875C4C",
+        "wood": "#8C6050", "table": "#FAEBEE", "chair": "#694648", "head": "#EAE5E8",
+        "head_sh": "#CEC5CA", "banner_bg": "#21121A", "banner_fg": "#FFFFFF", "accent": "#FF85A1", "ink": "#21131A",
+    },
+    "ocean_mint": {
+        "wall": "#9FD8E2", "wall_sh": "#79BECC", "floor": "#B08A64", "floor_d": "#8A6847",
+        "wood": "#846242", "table": "#EAF4F4", "chair": "#3D5A66", "head": "#E4EAEB",
+        "head_sh": "#C2CED1", "banner_bg": "#0E222B", "banner_fg": "#FFFFFF", "accent": "#FFD147", "ink": "#11222A",
+    },
+    "velvet_cinema": {
+        "wall": "#5C2634", "wall_sh": "#421823", "floor": "#3B2428", "floor_d": "#261518",
+        "wood": "#6B3838", "table": "#9C6B5E", "chair": "#421E24", "head": "#EAE3E2",
+        "head_sh": "#C9BEBC", "banner_bg": "#140A0E", "banner_fg": "#FFF4E8", "accent": "#FFD15C", "ink": "#170B0E",
+    },
+    "terracotta_pop": {
+        "wall": "#E39F78", "wall_sh": "#C77E56", "floor": "#8C543A", "floor_d": "#693B26",
+        "wood": "#70422B", "table": "#F2D4B6", "chair": "#4F3124", "head": "#E6E2DC",
+        "head_sh": "#C7C0B8", "banner_bg": "#1E120D", "banner_fg": "#FFF8F0", "accent": "#4ECDC4", "ink": "#1D120D",
+    },
+    "espresso_warm": {
+        "wall": "#524036", "wall_sh": "#3B2D25", "floor": "#362822", "floor_d": "#241915",
+        "wood": "#70503A", "table": "#BA926A", "chair": "#422E22", "head": "#E8E3DC",
+        "head_sh": "#C8C0B6", "banner_bg": "#120D0A", "banner_fg": "#FFF6E8", "accent": "#F4B942", "ink": "#140E0A",
     },
 }
 
@@ -193,6 +253,8 @@ def signature_of(plan: dict) -> str:
 
 
 def plan_style(storyboard: dict, history: list[dict], seed: int | None = None) -> dict:
+    forced_theme = storyboard.get("theme")
+    forced_venue = storyboard.get("venue")
     if seed is None:
         seed = random.SystemRandom().randint(1, 2**31 - 1)
     rng = random.Random(seed)
@@ -208,11 +270,11 @@ def plan_style(storyboard: dict, history: list[dict], seed: int | None = None) -
                 counts[k][v] = counts[k].get(v, 0) + 1
 
     for _attempt in range(400):
-        venue = _pick_least_used(VENUES, counts["venue"], last.get("venue"), rng)
+        venue = forced_venue if (forced_venue and forced_venue in VENUES) else _pick_least_used(VENUES, counts["venue"], last.get("venue"), rng)
         table_prop = _pick_least_used(TABLE_PROPS, counts["table_prop"], last.get("table_prop"), rng)
         left_prop = _pick_least_used(HAND_PROPS, counts["left_prop"], last.get("left_prop"), rng)
         right_prop = _pick_least_used(HAND_PROPS, counts["right_prop"], last.get("right_prop"), rng, exclude={left_prop})
-        palette = _pick_least_used(list(PALETTES.keys()), counts["palette"], last.get("palette"), rng)
+        palette = forced_theme if (forced_theme and forced_theme in PALETTES) else _pick_least_used(list(PALETTES.keys()), counts["palette"], last.get("palette"), rng)
         window_view = _pick_least_used(WINDOW_VIEWS, counts["window_view"], last.get("window_view"), rng)
         wall_finish = _pick_least_used(WALL_FINISHES, counts["wall_finish"], last.get("wall_finish"), rng)
         header_style = _pick_least_used(HEADER_STYLES, counts["header_style"], last.get("header_style"), rng)
@@ -258,6 +320,14 @@ def apply_plan_to_storyboard(sb: dict, plan: dict) -> dict:
 def cmd_plan(args):
     sb_path = Path(args.storyboard)
     sb = json.loads(sb_path.read_text(encoding="utf-8"))
+    if getattr(args, "theme", None):
+        if args.theme not in PALETTES:
+            raise SystemExit(f"Unknown theme '{args.theme}'. Available: {', '.join(PALETTES.keys())}")
+        sb["theme"] = args.theme
+    if getattr(args, "venue", None):
+        if args.venue not in VENUES:
+            raise SystemExit(f"Unknown venue '{args.venue}'. Available: {', '.join(VENUES)}")
+        sb["venue"] = args.venue
     hist_path = Path(args.history) if args.history else DEFAULT_HISTORY
     history = load_history(hist_path)
     plan = plan_style(sb, history, seed=args.seed)
@@ -326,9 +396,15 @@ def main():
     sp.add_argument("storyboard")
     sp.add_argument("--out")
     sp.add_argument("--seed", type=int, default=None)
+    sp.add_argument("--theme", help="Lock a specific color theme palette")
+    sp.add_argument("--venue", help="Lock a specific stage venue")
     sp.add_argument("--history")
     sp.add_argument("--no-record", action="store_true")
     sp.set_defaults(func=cmd_plan)
+    st = sub.add_parser("themes", help="List available color themes")
+    st.set_defaults(func=lambda _a: print("\n".join(PALETTES.keys())))
+    sv2 = sub.add_parser("venues", help="List all 32 available venues")
+    sv2.set_defaults(func=lambda _a: print("\n".join(VENUES)))
     ss = sub.add_parser("show")
     ss.add_argument("storyboard")
     ss.set_defaults(func=cmd_show)
