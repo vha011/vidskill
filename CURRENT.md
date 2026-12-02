@@ -57,7 +57,8 @@ Test `ignored`: `ghi_kich_ban_vao_du_an_that_roi_python_doc_duoc` cần dự án
    Đã kiểm chứng chế độ không-key (2026-12-02): SDK lẫn harness đều bắt buộc Gemini
    API key trên đường mặc định — đăng nhập Antigravity của máy không thay được key
    qua SDK này; đường không-key chỉ còn Vertex / gateway `base_url` / LiteRT local.
-   Chờ người dùng chốt 1 trong 3 đường (chi tiết ở BACKLOG).
+   ĐÃ CHỐT (2026-12-02): dùng API key AI Studio của khách (BYOK) — máy hiện CHƯA
+   có key, chờ người dùng `setx GEMINI_API_KEY` rồi chạy probe đo quota (BACKLOG).
 4. **Deploy thường trực:** chốt VPS → `git init` cho `vidskill-server/` (allowlist AkiMCP
    chưa có `git init`) → docker compose + Caddy theo README → đồng bộ bản slim của
    herk-edit-kit vào `app/compiler/kit/` để bật engine cards thật (kit gốc ~7,5 GB).
