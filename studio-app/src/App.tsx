@@ -16,7 +16,10 @@ const LS_SWAP = "vidskill.swapped";
 const LS_PRESET = "vidskill.preset";
 const LS_VOICE = "vidskill.voice";
 const LS_THEME = "vidskill.theme";
-const LS_PRESETS_CACHE = "vidskill.presetsCache";
+// v2: cache lưu RESPONSE THÔ của server (không lưu kết quả đã gộp) để mỗi lần
+// mở app merge lại từ catalog đóng gói — cache cũ lưu danh sách đã gộp (tụt còn
+// 3 preset + chip theme rỗng) không khóa được danh mục nữa.
+const LS_PRESETS_CACHE = "vidskill.presetsCache.v2";
 // v2: đổi key để chiều cao lớn đã lưu ở bản cũ không áp sang mặc định mới (chỉ hiện 1 dòng giọng)
 const LS_VOICE_H = "vidskill.voiceHeight.v2";
 /** Chiều cao mặc định của Voice Studio: header/lọc (~46) + padding lưới (10+14) + đúng 1 dòng card giọng (~52) + biên. */
@@ -49,8 +52,12 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
   const [presets, setPresets] = useState<Preset[]>(() => {
     try {
       const raw = readLS(LS_PRESETS_CACHE);
-      const parsed = raw ? (JSON.parse(raw) as Preset[]) : null;
-      return Array.isArray(parsed) && parsed.length ? parsed : PRESETS;
+      const parsed = raw
+        ? (JSON.parse(raw) as { presets?: unknown; baseUrl?: string })
+        : null;
+      return parsed && Array.isArray(parsed.presets)
+        ? mergeServerPresets(parsed.presets, parsed.baseUrl)
+        : PRESETS;
     } catch {
       return PRESETS;
     }
@@ -148,9 +155,12 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
       try {
         const data = await api.serverShowreels();
         if (!alive || !data) return;
-        const merged = mergeServerPresets(data.presets);
+        const settings = await api.serverGetSettings().catch(() => null);
+        if (!alive) return;
+        const baseUrl = settings?.base_url || undefined;
+        const merged = mergeServerPresets(data.presets, baseUrl);
         setPresets(merged);
-        writeLS(LS_PRESETS_CACHE, JSON.stringify(merged));
+        writeLS(LS_PRESETS_CACHE, JSON.stringify({ presets: data.presets, baseUrl }));
       } catch {
         /* offline hoặc chưa cấu hình server — giữ danh sách hiện tại */
         try {

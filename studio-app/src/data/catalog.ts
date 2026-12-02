@@ -235,47 +235,140 @@ export const PRESETS: Preset[] = [
   },
 ];
 
+/** Kho theme dùng chung: id theme -> ThemeOption đầy đủ, gom từ mọi preset local. */
+const THEME_POOL = new Map<string, ThemeOption>();
+for (const p of PRESETS) {
+  for (const t of p.themes ?? []) {
+    if (!THEME_POOL.has(t.id)) THEME_POOL.set(t.id, t);
+  }
+}
+
+const FALLBACK_THEME: Omit<ThemeOption, "id" | "name"> = {
+  bg: "#1c1f26",
+  ink: "#f2f2f2",
+  accent: "#cbf73e",
+  accentInk: "#111418",
+  red: "#e5484d",
+  note: "",
+};
+
+function strField(v: unknown): string | undefined {
+  return typeof v === "string" && v.trim() ? v : undefined;
+}
+
 /**
- * Gộp danh sách preset từ Thin Server (`GET /api/v1/showreels`) với catalog
- * local: server quyết định preset nào hiện và các trường name/desc/badge/
- * ratio/themes; catalog local bổ sung img/bestFor/fixedColors khi server
- * không gửi. Server không có preset nào hợp lệ thì giữ nguyên catalog local.
+ * Chuẩn hoá 1 theme từ server về ThemeOption đầy đủ chữ + màu. Server gửi
+ * theme dạng chuỗi (chỉ id, ví dụ "vox-blue") hoặc object thiếu trường;
+ * phần thiếu bổ sung từ catalog local (theme của chính preset đó trước,
+ * rồi kho theme dùng chung), cuối cùng lùi về name = id + màu mặc định —
+ * chip theme không bao giờ rỗng chữ như bản cũ (cast thẳng chuỗi sang
+ * ThemeOption khiến name/accent đều undefined).
  */
-export function mergeServerPresets(serverList: unknown): Preset[] {
+function normalizeTheme(raw: unknown, localThemes?: ThemeOption[]): ThemeOption | null {
+  if (typeof raw === "string") {
+    const id = raw.trim();
+    if (!id) return null;
+    const known = localThemes?.find((t) => t.id === id) ?? THEME_POOL.get(id);
+    return known ?? { id, name: id, ...FALLBACK_THEME };
+  }
+  if (raw && typeof raw === "object") {
+    const o = raw as Record<string, unknown>;
+    const id = strField(o.id);
+    if (!id) return null;
+    const known = localThemes?.find((t) => t.id === id) ?? THEME_POOL.get(id);
+    return {
+      id,
+      name: strField(o.name) ?? known?.name ?? id,
+      bg: strField(o.bg) ?? known?.bg ?? FALLBACK_THEME.bg,
+      ink: strField(o.ink) ?? known?.ink ?? FALLBACK_THEME.ink,
+      accent: strField(o.accent) ?? known?.accent ?? FALLBACK_THEME.accent,
+      accentInk: strField(o.accentInk) ?? known?.accentInk ?? FALLBACK_THEME.accentInk,
+      red: strField(o.red) ?? known?.red ?? FALLBACK_THEME.red,
+      note: strField(o.note) ?? known?.note ?? "",
+    };
+  }
+  return null;
+}
+
+function normalizeThemes(raw: unknown, local?: Preset): ThemeOption[] | undefined {
+  if (!Array.isArray(raw) || !raw.length) return undefined;
+  const out = raw
+    .map((r) => normalizeTheme(r, local?.themes))
+    .filter((t): t is ThemeOption => !!t);
+  return out.length ? out : undefined;
+}
+
+/**
+ * URL hình do Media Server phục vụ: tuyệt đối http(s) thì dùng thẳng;
+ * đường dẫn tương đối ("/showreel-images/x.jpg") thì nối với base_url
+ * của server. Trống hoặc không nối được thì undefined để lùi về hình local.
+ */
+function resolveServerImg(value: unknown, baseUrl?: string): string | undefined {
+  const v = strField(value);
+  if (!v) return undefined;
+  if (/^https?:\/\//i.test(v)) return v;
+  if (!baseUrl) return undefined;
+  const base = baseUrl.replace(/\/+$/, "");
+  return v.startsWith("/") ? `${base}${v}` : `${base}/${v}`;
+}
+
+/**
+ * Gộp danh sách preset từ Media Server (`GET /api/v1/showreels`) với
+ * catalog local: catalog local là khung — giữ đủ 11 preset theo thứ tự
+ * gốc; preset server trùng id thì phủ các trường server quản (title/name,
+ * desc, badge, ratio, themes đã chuẩn hoá, img/img2 của server khi có);
+ * preset server mới thì nối thêm ở cuối. Server không gửi gì hợp lệ thì
+ * giữ nguyên catalog local.
+ */
+export function mergeServerPresets(serverList: unknown, baseUrl?: string): Preset[] {
   if (!Array.isArray(serverList)) return PRESETS;
-  const byId = new Map(PRESETS.map((p) => [p.id, p]));
-  const out: Preset[] = [];
+  const serverById = new Map<string, Record<string, unknown>>();
   for (const raw of serverList) {
     if (!raw || typeof raw !== "object") continue;
     const sp = raw as Record<string, unknown>;
-    const id = typeof sp.id === "string" ? sp.id : "";
-    if (!id) continue;
-    const local = byId.get(id);
-    const serverThemes = Array.isArray(sp.themes) && sp.themes.length ? (sp.themes as ThemeOption[]) : undefined;
-    if (local) {
-      out.push({
-        ...local,
-        name: typeof sp.name === "string" && sp.name ? sp.name : local.name,
-        desc: typeof sp.desc === "string" && sp.desc ? sp.desc : local.desc,
-        badge: typeof sp.badge === "string" ? sp.badge : local.badge,
-        ratio: typeof sp.ratio === "string" && sp.ratio ? sp.ratio : local.ratio,
-        themes: serverThemes ?? local.themes,
-      });
-    } else if (typeof sp.name === "string" && sp.name) {
-      out.push({
-        id,
-        name: sp.name,
-        ratio: typeof sp.ratio === "string" ? sp.ratio : "16:9",
-        category: Array.isArray(sp.category) ? (sp.category as string[]) : [],
-        badge: typeof sp.badge === "string" ? sp.badge : "",
-        img: typeof sp.img === "string" ? sp.img : "",
-        desc: typeof sp.desc === "string" ? sp.desc : "",
-        bestFor: typeof sp.bestFor === "string" ? sp.bestFor : "",
-        themes: serverThemes,
-      });
-    }
+    const id = strField(sp.id);
+    if (id && !serverById.has(id)) serverById.set(id, sp);
   }
-  return out.length ? out : PRESETS;
+  if (!serverById.size) return PRESETS;
+
+  const localIds = new Set(PRESETS.map((p) => p.id));
+  const merged = PRESETS.map((local) => {
+    const sp = serverById.get(local.id);
+    if (!sp) return local;
+    return {
+      ...local,
+      name: strField(sp.name) ?? strField(sp.title) ?? local.name,
+      desc: strField(sp.desc) ?? strField(sp.description) ?? local.desc,
+      badge: typeof sp.badge === "string" ? sp.badge : local.badge,
+      ratio: strField(sp.ratio) ?? local.ratio,
+      themes: normalizeThemes(sp.themes, local) ?? local.themes,
+      img:
+        resolveServerImg(sp.img, baseUrl) ??
+        resolveServerImg(sp.preview_url, baseUrl) ??
+        local.img,
+      img2: resolveServerImg(sp.img2, baseUrl) ?? local.img2,
+    };
+  });
+
+  const extras: Preset[] = [];
+  for (const [id, sp] of serverById) {
+    if (localIds.has(id)) continue;
+    const name = strField(sp.name) ?? strField(sp.title);
+    if (!name) continue;
+    extras.push({
+      id,
+      name,
+      ratio: strField(sp.ratio) ?? "16:9",
+      category: Array.isArray(sp.category) ? (sp.category as string[]) : [],
+      badge: typeof sp.badge === "string" ? sp.badge : "",
+      img: resolveServerImg(sp.img, baseUrl) ?? resolveServerImg(sp.preview_url, baseUrl) ?? "",
+      img2: resolveServerImg(sp.img2, baseUrl),
+      desc: strField(sp.desc) ?? "",
+      bestFor: strField(sp.bestFor) ?? "",
+      themes: normalizeThemes(sp.themes),
+    });
+  }
+  return [...merged, ...extras];
 }
 
 /** 25 giọng VieNeu-TTS, tách từ nghe_thu_giong.html. */

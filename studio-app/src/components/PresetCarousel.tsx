@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { type Preset, type ThemeOption } from "../data/catalog";
+import { PRESETS, type Preset, type ThemeOption } from "../data/catalog";
 import { api } from "../lib/api";
 
 export type PresetSelection = {
@@ -42,24 +42,36 @@ const writeLS = (k: string, v: string) => {
 
 /**
  * Ảnh của card: khung cao nên xếp 2 screenshot dọc (mỗi ảnh 16:9 lấp nửa khung).
- * Preset có `img2` thì dùng 2 ảnh thật khác nhau; chỉ có 1 ảnh thì lặp chính ảnh
- * đó với 2 điểm crop khác nhau (trên/dưới) để khung không trống phía dưới.
- * Nạp ảnh qua lệnh `image_url` (dùng Paths đã dò lúc app khởi động, tương đối
- * theo repo); lỗi thì lùi về `video_url` theo đường dẫn tuyệt đối; cả hai đều
- * lỗi mới hiện placeholder chữ tắt.
+ * Mỗi slot có danh sách ứng viên theo thứ tự ưu tiên: hình hiệu lực của preset
+ * (URL từ Media Server khi server có hình — nạp thẳng, không qua lệnh local)
+ * trước, hình local của chính preset đó sau. Hình local nạp qua `image_url`
+ * (Paths đã dò lúc app khởi động), lỗi thì lùi về `video_url` theo đường dẫn
+ * tuyệt đối. Ảnh lỗi lúc hiển thị thì slot tự lùi xuống ứng viên kế; hết ứng
+ * viên mới hiện placeholder. Chỉ có 1 ảnh duy nhất thì lặp ở 2 slot với 2
+ * điểm crop khác nhau (trên/dưới) để khung không trống phía dưới.
  */
 function PresetThumb({ preset, repoPath }: { preset: Preset; repoPath: string | null }) {
-  const [urls, setUrls] = useState<string[]>([]);
+  const local = PRESETS.find((p) => p.id === preset.id);
+  const slotSources = useMemo(() => {
+    const uniq = (xs: (string | undefined)[]) =>
+      [...new Set(xs.map((s) => s?.trim()).filter((s): s is string => !!s))];
+    return [
+      uniq([preset.img, local?.img]),
+      uniq([preset.img2 ?? preset.img, local?.img2 ?? local?.img]),
+    ] as [string[], string[]];
+  }, [preset.id, preset.img, preset.img2, local?.img, local?.img2]);
+  const counts: [number, number] = [slotSources[0].length, slotSources[1].length];
+  const rels = [...slotSources[0], ...slotSources[1]];
+  const [slotUrls, setSlotUrls] = useState<string[][]>([[], []]);
+  const [slotIdx, setSlotIdx] = useState<[number, number]>([0, 0]);
 
   useEffect(() => {
     let cancelled = false;
-    setUrls([]);
-    const rels = [preset.img, preset.img2]
-      .map((s) => s?.trim())
-      .filter((s): s is string => !!s);
+    setSlotUrls([[], []]);
+    setSlotIdx([0, 0]);
     if (!rels.length) return;
     void (async () => {
-      const out: string[] = [];
+      const out: (string | null)[] = [];
       for (const rel of rels) {
         let u: string | null = null;
         if (/^https?:\/\//i.test(rel)) {
@@ -82,14 +94,17 @@ function PresetThumb({ preset, repoPath }: { preset: Preset; repoPath: string | 
             }
           }
         }
-        if (u) out.push(u);
+        out.push(u);
       }
-      if (!cancelled && out.length) setUrls(out);
+      if (!cancelled) {
+        const per = (list: (string | null)[]) => list.filter((u): u is string => !!u);
+        setSlotUrls([per(out.slice(0, counts[0])), per(out.slice(counts[0]))]);
+      }
     })();
     return () => {
       cancelled = true;
     };
-  }, [preset.img, preset.img2, repoPath]);
+  }, [slotSources, repoPath]);
 
   const accent = preset.themes?.[0]?.accent ?? preset.fixedColors?.[0]?.hex ?? "#cbf73e";
   const initials =
@@ -102,36 +117,56 @@ function PresetThumb({ preset, repoPath }: { preset: Preset; repoPath: string | 
       .join("")
       .toUpperCase() || "◆";
 
-  const repeated = urls.length === 1;
-  return (
-    <div className="preset-thumb" aria-hidden>
-      {urls.length ? (
-        <>
-          <div className="thumb-slot">
-            <img
-              src={urls[0]}
-              alt=""
-              className={repeated ? "pos-top" : undefined}
-              onError={() => setUrls([])}
-            />
-          </div>
-          <div className="thumb-slot">
-            <img
-              src={urls[1] ?? urls[0]}
-              alt=""
-              className={repeated ? "pos-bottom" : undefined}
-              onError={() => setUrls([])}
-            />
-          </div>
-        </>
-      ) : (
+  const singleImage = new Set(slotSources.flat()).size === 1;
+  const renderSlot = (slot: 0 | 1) => {
+    const url = slotUrls[slot][slotIdx[slot]];
+    return (
+      <div className="thumb-slot">
+        {url ? (
+          <img
+            src={url}
+            alt=""
+            className={singleImage ? (slot === 0 ? "pos-top" : "pos-bottom") : undefined}
+            onError={() =>
+              setSlotIdx((cur) => {
+                const next: [number, number] = [...cur];
+                next[slot] += 1;
+                return next;
+              })
+            }
+          />
+        ) : (
+          <span
+            className="thumb-fallback"
+            style={{
+              height: "100%",
+              background: `linear-gradient(135deg, ${accent}40, ${accent}12)`,
+              color: accent,
+            }}
+          >
+            {initials}
+          </span>
+        )}
+      </div>
+    );
+  };
+
+  if (!rels.length) {
+    return (
+      <div className="preset-thumb" aria-hidden>
         <span
           className="thumb-fallback"
           style={{ background: `linear-gradient(135deg, ${accent}40, ${accent}12)`, color: accent }}
         >
           {initials}
         </span>
-      )}
+      </div>
+    );
+  }
+  return (
+    <div className="preset-thumb" aria-hidden>
+      {renderSlot(0)}
+      {renderSlot(1)}
     </div>
   );
 }
@@ -312,7 +347,7 @@ export default function PresetCarousel({
                     }
                   }}
                 >
-                  <PresetThumb preset={p} repoPath={repoPath} />
+                  <PresetThumb key={`${p.id}|${p.img}|${p.img2 ?? ""}`} preset={p} repoPath={repoPath} />
                   <div className="preset-main">
                     <div className="row-1">
                       <span className="name" title={p.name}>
@@ -346,14 +381,14 @@ export default function PresetCarousel({
                             <button
                               key={t.id}
                               className={`chip${active && (themeId ?? p.themes?.[0]?.id) === t.id ? " active" : ""}`}
-                              title={`${t.name} — ${t.note}`}
+                              title={t.note ? `${t.name || t.id} — ${t.note}` : t.name || t.id}
                               onClick={() => {
                                 onSelect(p, t);
                                 onThemeChange(t);
                               }}
                             >
-                              <span className="sw" style={{ background: t.accent }} />
-                              {t.name}
+                              <span className="sw" style={{ background: t.accent || t.bg || "#8a8f98" }} />
+                              {t.name || t.id}
                             </button>
                           ))}
                         </div>
