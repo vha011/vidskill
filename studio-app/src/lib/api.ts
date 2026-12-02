@@ -157,6 +157,9 @@ export type ServerSettingsView = {
   device_id: string;
   connected: boolean;
   expires_at: string | null;
+  ai_base_url: string;
+  ai_has_key: boolean;
+  ai_model: string;
 };
 
 export type ShowreelsData = { version: number; presets: Record<string, unknown>[] };
@@ -417,6 +420,17 @@ export const api = {
       activationKey: activationKey ?? null,
     }),
   serverActivate: () => call<ServerSettingsView>("server_activate"),
+  serverSetAiSettings: (
+    aiBaseUrl?: string | null,
+    aiApiKey?: string | null,
+    aiModel?: string | null,
+  ) =>
+    call<ServerSettingsView>("server_set_ai_settings", {
+      aiBaseUrl: aiBaseUrl ?? null,
+      aiApiKey: aiApiKey ?? null,
+      aiModel: aiModel ?? null,
+    }),
+  serverAiTest: () => call<{ data?: { id: string }[] }>("server_ai_test"),
   serverShowreels: () => call<ShowreelsData | null>("server_showreels"),
   aiDraftScript: (
     topic: string,

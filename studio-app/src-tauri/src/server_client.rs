@@ -30,6 +30,15 @@ pub struct ServerSettings {
     pub activation_key: Option<String>,
     #[serde(default)]
     pub device_id: Option<String>,
+    /// AI router cục bộ (OnlyDEVS Antigravity): địa chỉ kiểu OpenAI
+    /// `http://127.0.0.1:57120/v1`. Có giá trị thì runner gọi router này
+    /// thay cho Gemini API key (quota theo pool tài khoản Antigravity).
+    #[serde(default)]
+    pub ai_base_url: Option<String>,
+    #[serde(default)]
+    pub ai_api_key: Option<String>,
+    #[serde(default)]
+    pub ai_model: Option<String>,
 }
 
 impl Default for ServerSettings {
@@ -38,6 +47,9 @@ impl Default for ServerSettings {
             base_url: std::env::var("VIDSKILL_SERVER_URL").unwrap_or_else(|_| DEFAULT_BASE_URL.to_string()),
             activation_key: None,
             device_id: None,
+            ai_base_url: None,
+            ai_api_key: None,
+            ai_model: None,
         }
     }
 }
@@ -62,6 +74,9 @@ pub struct ServerSettingsView {
     pub device_id: String,
     pub connected: bool,
     pub expires_at: Option<String>,
+    pub ai_base_url: String,
+    pub ai_has_key: bool,
+    pub ai_model: String,
 }
 
 impl ServerState {
@@ -114,6 +129,9 @@ impl ServerState {
             device_id: settings.device_id.clone().unwrap_or_default(),
             connected: session.is_some(),
             expires_at: session.as_ref().map(|s| s.expires_at.clone()),
+            ai_base_url: settings.ai_base_url.clone().unwrap_or_default(),
+            ai_has_key: settings.ai_api_key.as_deref().is_some_and(|k| !k.trim().is_empty()),
+            ai_model: settings.ai_model.clone().unwrap_or_default(),
         }
     }
 
@@ -132,6 +150,41 @@ impl ServerState {
         // Đổi server hoặc key thì phiên cũ không còn ý nghĩa.
         *self.session.lock().unwrap() = None;
         self.persist();
+    }
+
+    /// Cấu hình AI router cục bộ: None = giữ nguyên, Some("") = xoá,
+    /// Some(v) = đặt mới. Không đụng phiên Thin Server.
+    pub fn set_ai_settings(&self, ai_base_url: Option<String>, ai_api_key: Option<String>, ai_model: Option<String>) {
+        fn apply(slot: &mut Option<String>, value: Option<String>) {
+            if let Some(v) = value {
+                let v = v.trim().to_string();
+                *slot = if v.is_empty() { None } else { Some(v) };
+            }
+        }
+        {
+            let mut settings = self.settings.lock().unwrap();
+            apply(&mut settings.ai_base_url, ai_base_url);
+            apply(&mut settings.ai_api_key, ai_api_key);
+            apply(&mut settings.ai_model, ai_model);
+        }
+        self.persist();
+    }
+
+    /// Env truyền cho `antigravity_runner.py`: có VIDSKILL_AI_BASE_URL thì
+    /// runner gọi router cục bộ thay cho Gemini API key.
+    pub fn ai_env(&self) -> Vec<(String, String)> {
+        let settings = self.settings.lock().unwrap();
+        let mut out = Vec::new();
+        for (name, value) in [
+            ("VIDSKILL_AI_BASE_URL", &settings.ai_base_url),
+            ("VIDSKILL_AI_API_KEY", &settings.ai_api_key),
+            ("VIDSKILL_MODEL", &settings.ai_model),
+        ] {
+            if let Some(v) = value.as_deref().map(str::trim).filter(|v| !v.is_empty()) {
+                out.push((name.to_string(), v.to_string()));
+            }
+        }
+        out
     }
 
     fn base_url(&self) -> String {
@@ -361,6 +414,39 @@ pub async fn compile(
         .and_then(|r| r)
 }
 
+/// Kiểm tra router AI cục bộ (OnlyDEVS): GET {ai_base_url}/models với
+/// Bearer key đã cấu hình; trả JSON gốc để frontend liệt kê model.
+pub async fn ai_test(state: &ServerState) -> Result<Value, String> {
+    let (base, key) = {
+        let settings = state.settings.lock().unwrap();
+        (
+            settings.ai_base_url.clone().unwrap_or_default(),
+            settings.ai_api_key.clone().unwrap_or_default(),
+        )
+    };
+    let base = base.trim().trim_end_matches('/').to_string();
+    if base.is_empty() {
+        return Err("Chưa cấu hình địa chỉ AI router".into());
+    }
+    let resp = state
+        .http
+        .get(format!("{base}/models"))
+        .bearer_auth(key.trim())
+        .send()
+        .await
+        .map_err(|e| format!("Không gọi được AI router: {e}"))?;
+    let status = resp.status();
+    let text = resp
+        .text()
+        .await
+        .map_err(|e| format!("Không đọc được phản hồi AI router: {e}"))?;
+    if !status.is_success() {
+        let detail: String = text.chars().take(300).collect();
+        return Err(format!("AI router trả lỗi {status}: {detail}"));
+    }
+    serde_json::from_str(&text).map_err(|e| format!("Phản hồi AI router không phải JSON: {e}"))
+}
+
 // ---------------------------------------------------------------------------
 // Tauri commands
 // ---------------------------------------------------------------------------
@@ -395,4 +481,20 @@ pub async fn server_showreels(state: tauri::State<'_, ServerState>) -> Result<Va
 #[tauri::command]
 pub async fn server_runtime_manifest(state: tauri::State<'_, ServerState>) -> Result<Value, String> {
     runtime_manifest(&state).await
+}
+
+#[tauri::command]
+pub fn server_set_ai_settings(
+    state: tauri::State<'_, ServerState>,
+    ai_base_url: Option<String>,
+    ai_api_key: Option<String>,
+    ai_model: Option<String>,
+) -> ServerSettingsView {
+    state.set_ai_settings(ai_base_url, ai_api_key, ai_model);
+    state.view()
+}
+
+#[tauri::command]
+pub async fn server_ai_test(state: tauri::State<'_, ServerState>) -> Result<Value, String> {
+    ai_test(&state).await
 }

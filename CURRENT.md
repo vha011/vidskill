@@ -1,6 +1,6 @@
 # CURRENT — Ảnh chụp trạng thái hiện tại
 
-> Cập nhật: **2026-12-02 16:03 (GMT+7)** · Nhánh: `studio-plan-v2` · Commit cuối: `da66528` (trước commit tài liệu này)
+> Cập nhật: **2026-12-02 17:05 (GMT+7)** · Nhánh: `studio-plan-v2` · Commit cuối: `13ff8bc` (trước commit tài liệu này)
 > Chi tiết đầy đủ: xem `BACKLOG.md`
 
 ---
@@ -16,7 +16,11 @@ Còn thiếu: **nghiệm thu GUI của người dùng** (Phase 2). **Phase 3A đ
 trong RAM), bước cards compile trên server, cầu AI Create/Edit, watcher video-ready, modal
 Thin Server + Kết nối Muse. Đã deploy thử server lên Instabox (bản test, tự pause).
 Còn chờ: nghiệm thu GUI 3B, nhập API key Gemini để bật AI thật (SDK đã cài + nối
-xong 2026-12-02), chốt VPS deploy thường trực.
+xong 2026-12-02), chốt VPS deploy thường trực. **AI qua router cục bộ OnlyDEVS
+(2026-12-02 chiều):** app đã hỗ trợ gọi router Antigravity tại 127.0.0.1:57120/v1
+(pool tài khoản của khách) thay cho Gemini API key — cấu hình trong modal Thin
+Server (địa chỉ + key + model + nút Kiểm tra), đã điền sẵn địa chỉ và model vào
+server.json; còn chờ người dùng dán API key của router rồi nghiệm thu tạo video thật.
 
 | Phase | Trạng thái |
 |---|---|

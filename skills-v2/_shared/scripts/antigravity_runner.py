@@ -48,11 +48,53 @@ class SdkError(Exception):
     """SDK đã cài + đã có key nhưng lần gọi thật thất bại (auth/mạng/harness)."""
 
 
+def _router_generate(system_instructions: str, prompt: str) -> str:
+    # Router AI cục bộ (OnlyDEVS Antigravity) — API kiểu OpenAI tại
+    # VIDSKILL_AI_BASE_URL (vd http://127.0.0.1:57120/v1), khoá Bearer
+    # VIDSKILL_AI_API_KEY, model VIDSKILL_MODEL. Quota tính theo pool tài
+    # khoản Antigravity của khách, không cần Gemini API key. Mở kết nối
+    # KHÔNG qua proxy (router là localhost, proxy hệ thống sẽ chặn nhầm).
+    import urllib.error
+    import urllib.request
+
+    base = os.environ["VIDSKILL_AI_BASE_URL"].rstrip("/")
+    key = os.environ.get("VIDSKILL_AI_API_KEY", "")
+    model = os.environ.get("VIDSKILL_MODEL") or "gemini-3.8-flash"
+    payload = {
+        "model": model,
+        "messages": [
+            {"role": "system", "content": system_instructions},
+            {"role": "user", "content": prompt},
+        ],
+    }
+    req = urllib.request.Request(
+        base + "/chat/completions",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"},
+    )
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        with opener.open(req, timeout=1200) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode("utf-8", "replace")[:300]
+        raise SdkError(f"AI router HTTP {e.code}: {detail}") from e
+    except Exception as e:
+        raise SdkError(f"Không gọi được AI router {base}: {type(e).__name__}: {e}") from e
+    try:
+        return data["choices"][0]["message"]["content"] or ""
+    except Exception:
+        raise SdkError(f"AI router trả phản hồi lạ: {json.dumps(data)[:300]}")
+
+
 def _sdk_generate(system_instructions: str, prompt: str) -> str:
     # google-antigravity 0.1.x không có hàm generate() rời: bề mặt thật là
     # Agent + LocalAgentConfig (harness local đóng gói sẵn localharness.exe),
     # chat() trả ChatResponse dạng stream — lấy toàn văn bằng await resp.text().
     # enabled_tools=[] để agent chỉ sinh văn bản, không chạm file/lệnh nào.
+    if os.environ.get("VIDSKILL_AI_BASE_URL"):
+        return _router_generate(system_instructions, prompt)
+
     try:
         from google.antigravity import Agent, LocalAgentConfig
         from google.antigravity.types import CapabilitiesConfig

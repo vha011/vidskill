@@ -809,17 +809,21 @@ struct AiEditResult {
 
 /// Chạy `antigravity_runner.py` với request JSON qua stdin, đọc object JSON
 /// kết quả ở dòng cuối stdout. Skill (nếu có) chỉ nằm trong payload stdin.
-fn run_antigravity(p: &config::Paths, request: &serde_json::Value) -> Result<serde_json::Value, String> {
+fn run_antigravity(p: &config::Paths, request: &serde_json::Value, ai_env: &[(String, String)]) -> Result<serde_json::Value, String> {
     use std::io::Write;
     let py = pipeline::python_for(p, "assets")?;
     let script = pipeline::scripts_dir(p).join("antigravity_runner.py");
     if !script.is_file() {
         return Err(format!("Thiếu antigravity_runner.py tại {}", script.display()));
     }
-    let mut child = std::process::Command::new(&py)
-        .arg(&script)
+    let mut cmd = std::process::Command::new(&py);
+    cmd.arg(&script)
         .env("PYTHONUTF8", "1")
-        .env("PYTHONIOENCODING", "utf-8")
+        .env("PYTHONIOENCODING", "utf-8");
+    for (k, v) in ai_env {
+        cmd.env(k, v);
+    }
+    let mut child = cmd
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped())
@@ -897,7 +901,8 @@ async fn ai_draft_script(
         "project_dir": project.display().to_string(),
     });
     drop(skill_text);
-    let result = run_antigravity(&p, &request)?;
+    let ai_env = server_state.ai_env();
+    let result = run_antigravity(&p, &request, &ai_env)?;
     if result["ok"].as_bool() != Some(true) {
         return Err(result["error"]
             .as_str()
@@ -922,6 +927,7 @@ async fn ai_draft_script(
 /// Runner KHÔNG nhận skill ở luồng này (plan §3 Lớp 1).
 #[tauri::command]
 async fn ai_edit_project(
+    app: tauri::AppHandle,
     state: tauri::State<'_, Mutex<config::Paths>>,
     slug: String,
     instruction: String,
@@ -946,7 +952,8 @@ async fn ai_edit_project(
         "script": read_json("script.json")?,
         "storyboard": read_json("storyboard.json")?,
     });
-    let result = run_antigravity(&p, &request)?;
+    let ai_env = app.state::<server_client::ServerState>().ai_env();
+    let result = run_antigravity(&p, &request, &ai_env)?;
     if result["ok"].as_bool() != Some(true) {
         return Err(result["error"]
             .as_str()
@@ -1031,6 +1038,8 @@ pub fn run() {    let paths = config::detect();
             server_client::server_activate,
             server_client::server_showreels,
             server_client::server_runtime_manifest,
+            server_client::server_set_ai_settings,
+            server_client::server_ai_test,
             ai_draft_script,
             ai_edit_project,
             muse_connect::muse_status,
