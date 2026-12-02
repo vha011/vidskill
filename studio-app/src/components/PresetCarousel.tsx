@@ -40,34 +40,56 @@ const writeLS = (k: string, v: string) => {
   }
 };
 
-/** Ảnh trái của card: dùng `preset.img` trong repo; lỗi/thiếu thì placeholder gradient + chữ tắt. */
+/**
+ * Ảnh của card: khung cao nên xếp 2 screenshot dọc (mỗi ảnh 16:9 lấp nửa khung).
+ * Preset có `img2` thì dùng 2 ảnh thật khác nhau; chỉ có 1 ảnh thì lặp chính ảnh
+ * đó với 2 điểm crop khác nhau (trên/dưới) để khung không trống phía dưới.
+ * Nạp ảnh qua lệnh `image_url` (dùng Paths đã dò lúc app khởi động, tương đối
+ * theo repo); lỗi thì lùi về `video_url` theo đường dẫn tuyệt đối; cả hai đều
+ * lỗi mới hiện placeholder chữ tắt.
+ */
 function PresetThumb({ preset, repoPath }: { preset: Preset; repoPath: string | null }) {
-  const [url, setUrl] = useState<string | null>(null);
+  const [urls, setUrls] = useState<string[]>([]);
 
   useEffect(() => {
     let cancelled = false;
-    setUrl(null);
-    const img = preset.img?.trim();
-    if (!img) return;
-    if (/^https?:\/\//i.test(img)) {
-      setUrl(img);
-      return;
-    }
-    if (!repoPath) return;
-    const abs =
-      /^[a-zA-Z]:[\\/]/.test(img) || img.startsWith("\\\\")
-        ? img
-        : `${repoPath}\\${img.replace(/\//g, "\\")}`;
-    void api
-      .videoUrl(abs)
-      .then((u) => {
-        if (!cancelled && u) setUrl(u);
-      })
-      .catch(() => {});
+    setUrls([]);
+    const rels = [preset.img, preset.img2]
+      .map((s) => s?.trim())
+      .filter((s): s is string => !!s);
+    if (!rels.length) return;
+    void (async () => {
+      const out: string[] = [];
+      for (const rel of rels) {
+        let u: string | null = null;
+        if (/^https?:\/\//i.test(rel)) {
+          u = rel;
+        } else {
+          try {
+            u = await api.imageUrl(rel);
+          } catch {
+            u = null;
+          }
+          if (!u && repoPath) {
+            const abs =
+              /^[a-zA-Z]:[\\/]/.test(rel) || rel.startsWith("\\\\")
+                ? rel
+                : `${repoPath}\\${rel.replace(/\//g, "\\")}`;
+            try {
+              u = await api.videoUrl(abs);
+            } catch {
+              u = null;
+            }
+          }
+        }
+        if (u) out.push(u);
+      }
+      if (!cancelled && out.length) setUrls(out);
+    })();
     return () => {
       cancelled = true;
     };
-  }, [preset.img, repoPath]);
+  }, [preset.img, preset.img2, repoPath]);
 
   const accent = preset.themes?.[0]?.accent ?? preset.fixedColors?.[0]?.hex ?? "#cbf73e";
   const initials =
@@ -80,10 +102,28 @@ function PresetThumb({ preset, repoPath }: { preset: Preset; repoPath: string | 
       .join("")
       .toUpperCase() || "◆";
 
+  const repeated = urls.length === 1;
   return (
     <div className="preset-thumb" aria-hidden>
-      {url ? (
-        <img src={url} alt="" onError={() => setUrl(null)} />
+      {urls.length ? (
+        <>
+          <div className="thumb-slot">
+            <img
+              src={urls[0]}
+              alt=""
+              className={repeated ? "pos-top" : undefined}
+              onError={() => setUrls([])}
+            />
+          </div>
+          <div className="thumb-slot">
+            <img
+              src={urls[1] ?? urls[0]}
+              alt=""
+              className={repeated ? "pos-bottom" : undefined}
+              onError={() => setUrls([])}
+            />
+          </div>
+        </>
       ) : (
         <span
           className="thumb-fallback"
@@ -117,8 +157,8 @@ export default function PresetCarousel({
   const [offset, setOffset] = useState(0);
   const [count, setCount] = useState<number>(() => {
     const v = Number(readLS(LS_VISIBLE));
-    // Mức hợp lệ 3–6; giá trị lưu cũ ngoài dãy (ví dụ 2 của bản trước) kẹp về mặc định 3.
-    return [3, 4, 5, 6].includes(v) ? v : 3;
+    // Mức hợp lệ 2–6; chưa có lựa chọn đã lưu thì mặc định 2.
+    return [2, 3, 4, 5, 6].includes(v) ? v : 2;
   });
   const [collapsed, setCollapsed] = useState<boolean>(() => readLS(LS_COLLAPSED) === "1");
   const [barHeight, setBarHeight] = useState<number | null>(() => {
@@ -130,7 +170,7 @@ export default function PresetCarousel({
   });
   const barRef = useRef<HTMLElement>(null);
 
-  // Số card hiển thị do user chọn ở header panel (3–6, mặc định 3), nhớ vào localStorage;
+  // Số card hiển thị do user chọn ở header panel (2–6, mặc định 2), nhớ vào localStorage;
   // bề rộng mỗi card = bề rộng panel / số card (flex: 1 1 0 ở .preset-card)
   const changeVisible = (n: number) => {
     setCount(n);
@@ -220,7 +260,7 @@ export default function PresetCarousel({
         <span className="spacer" />
         <span className="count-picker" role="group" aria-label="Số card hiển thị cùng lúc">
           <span className="hint">Số card:</span>
-          {[3, 4, 5, 6].map((n) => (
+          {[2, 3, 4, 5, 6].map((n) => (
             <button
               key={n}
               className={`count-frame${n === count ? " active" : ""}`}

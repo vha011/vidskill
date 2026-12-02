@@ -29,6 +29,7 @@ export type Preset = {
   category: string[];
   badge: string;
   img: string;
+  img2?: string;
   desc: string;
   bestFor: string;
   themes?: ThemeOption[];
@@ -62,6 +63,7 @@ export const PRESETS: Preset[] = [
     category: ["16:9", "themed"],
     badge: "V2 CHỐNG LẶP · HỖ TRỢ VIDEO",
     img: "skills-v2/explained-history-chronicle/reference/themes-compare.jpg",
+    img2: "skills-v2/explained-history-chronicle/reference/hc-sheet_01.jpg",
     desc: "Biên niên sử trên giấy (kiểu Chiến tranh Triều Tiên): 22 layout đa dạng (Filmstrip, Đa ảnh Polaroid, Video B-roll, Bản đồ Natural Earth, Biểu đồ đường/cột, Đối đầu chéo, Lưới Bento), chữ Barlow Condensed + IBM Plex Mono.",
     bestFor: "Lịch sử dài · Chiến tranh · Địa chính trị · Kinh tế vĩ mô",
     themes: [
@@ -81,6 +83,7 @@ export const PRESETS: Preset[] = [
     category: ["16:9", "themed"],
     badge: "12 BẢNG MÀU · DATA-DRIVEN",
     img: "skills-v2/explained-history-dossier/reference/ls-sheet_01.jpg",
+    img2: "skills-v2/explained-history-dossier/reference/ls-sheet_02.jpg",
     desc: "Hồ sơ tư liệu mật chuyên sâu: 20 layout theo intent, 4 kiểu khung chrome, 12 bảng màu (7 nền tối quân sự/tình báo + 5 nền giấy sáng tạp chí/kỹ thuật), xoay vòng tự động qua build_dossier.py.",
     bestFor: "Hồ sơ mật · Chiến dịch quân sự · Phân tích chuyên sâu",
     themes: [
@@ -105,6 +108,7 @@ export const PRESETS: Preset[] = [
     category: ["9:16"],
     badge: "DỌC 9:16 · KARAOKE",
     img: "skills-v2/explained-fdi-timeline/reference/template-snapshot.jpg",
+    img2: "skills-v2/explained-fdi-timeline/reference/fdi-sheet_01.jpg",
     desc: "Thước TimelineRunner chạy trên đỉnh, thùng hàng xếp tầng, sơ đồ phát sáng, con dấu đỏ và phụ đề Karaoke nhảy từng từ màu Lime cực bắt mắt cho Shorts/TikTok/Reels.",
     bestFor: "Kinh tế vĩ mô · Chính sách theo năm · Chuỗi cung ứng",
     fixedColors: [
@@ -121,6 +125,7 @@ export const PRESETS: Preset[] = [
     category: ["9:16"],
     badge: "DỌC 9:16 · BIỂU ĐỒ",
     img: "skills-v2/explained-data-finance/reference/template-snapshot.jpg",
+    img2: "skills-v2/explained-data-finance/reference/pnj-sheet-01.jpg",
     desc: "Chuyên báo cáo tài chính, doanh thu & cổ phiếu (kiểu PNJ): biểu đồ đường/cột phát sáng, thẻ báo khoanh đỏ, con dấu kiểm toán, phụ đề Karaoke.",
     bestFor: "Báo cáo tài chính · Cổ phiếu · Doanh nghiệp niêm yết",
     fixedColors: [
@@ -137,6 +142,7 @@ export const PRESETS: Preset[] = [
     category: ["9:16"],
     badge: "DỌC 9:16 · BẢN ĐỒ",
     img: "skills-v2/explained-geo-map/reference/template-snapshot.jpg",
+    img2: "skills-v2/explained-geo-map/reference/singapore-sheet-01-0-60s.jpg",
     desc: "Bản đồ phẳng màu kết hợp ảnh vệ tinh (kiểu Singapore): vòng tròn tiêu điểm, năm, đường tuyến tàu/bay màu vàng rực, nhãn pop-up và phụ đề từ khóa vàng.",
     bestFor: "Địa chính trị · Hạ tầng đô thị · Tuyến hàng hải",
     fixedColors: [
@@ -152,6 +158,7 @@ export const PRESETS: Preset[] = [
     category: ["9:16"],
     badge: "DỌC 9:16 · ĐIỀU TRA",
     img: "skills-v2/explained-investigative/reference/template-snapshot.jpg",
+    img2: "skills-v2/explained-investigative/reference/vj-sheet_01.jpg",
     desc: "Nền xám than có lưới, nhãn giấy kraft + lime xé mép, băng giấy rách, dây nối lime nét đứt và dấu mộc tòa án/nợ (kiểu Vietjet).",
     bestFor: "Phóng sự điều tra · Kiện tụng · Nợ doanh nghiệp",
     fixedColors: [
@@ -168,6 +175,7 @@ export const PRESETS: Preset[] = [
     category: ["9:16"],
     badge: "DỌC 9:16 · KINH DOANH",
     img: "skills-v2/explained-gym-business/reference/template-snapshot.jpg",
+    img2: "skills-v2/explained-gym-business/reference/gym-sheet_01.jpg",
     desc: "Nền ảnh vệ tinh tối, bảng giá viền trắng, thẻ báo highlight lime, biểu đồ cột điểm hòa vốn và chú giải bản đồ địa điểm.",
     bestFor: "Mô hình kinh doanh · Điểm hòa vốn · Chiến lược giá",
     fixedColors: [
@@ -200,6 +208,7 @@ export const PRESETS: Preset[] = [
     category: ["16:9", "special"],
     badge: "HOẠT HÌNH 3D · CLIP AI",
     img: "skills-v2/animated-story-ai/reference/am-sheet-2s.jpg",
+    img2: "skills-v2/animated-story-ai/reference/am13.jpg",
     desc: "Sản xuất truyện hoạt hình nhân vật 3D dài bằng quy trình ảnh khóa nhất quán nhân vật → sinh clip video AI 2–5s → HyperFrames ghép clip + thuyết minh + nhạc.",
     bestFor: "Truyện kể dài · Phim hoạt hình 3D nhân vật AI",
     fixedColors: [
@@ -215,6 +224,7 @@ export const PRESETS: Preset[] = [
     category: ["9:16", "16:9", "special"],
     badge: "QUAY THẬT · TỰ CẮT LẶNG",
     img: "skills-v2/explained-fdi-timeline/reference/fdi-sheet_01.jpg",
+    img2: "skills-v2/explained-fdi-timeline/reference/fdi-sheet_02.jpg",
     desc: "Chép lời tiếng Việt offline trên máy (transcribe_vi.py), tự động bỏ khoảng lặng, cắt câu vấp, thêm phụ đề động, card chữ/số Kallaway, cảnh chèn B-roll và SFX.",
     bestFor: "YouTuber · Chuyên gia nói trước ống kính · Podcast cắt ngắn",
     fixedColors: [

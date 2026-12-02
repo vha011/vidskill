@@ -340,6 +340,8 @@ textarea:focus {
   background: var(--bg-soft);
   border: 1px solid var(--border-soft);
   display: flex;
+  flex-direction: column;
+  gap: 3px;
 }
 
 .preset-thumb img {
@@ -347,6 +349,22 @@ textarea:focus {
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+/* K5: 2 screenshot xếp dọc trong khung ảnh cao — mỗi slot lấp nửa khung. */
+.preset-thumb .thumb-slot {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 3px;
+}
+
+.preset-thumb .thumb-slot img.pos-top {
+  object-position: center top;
+}
+
+.preset-thumb .thumb-slot img.pos-bottom {
+  object-position: center bottom;
 }
 
 .preset-thumb .thumb-fallback {
@@ -438,7 +456,9 @@ textarea:focus {
   color: var(--ink-2);
   line-height: 1.42;
   max-height: 62px;
-  overflow: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding-right: 3px;
 }
 
 .preset-card .meta {
@@ -486,12 +506,14 @@ textarea:focus {
 }
 
 .theme-row .chips {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  align-content: start;
   min-height: 0;
   overflow-y: auto;
+  padding: 1px 2px 3px 0;
+  scrollbar-width: thin;
 }
 
 .theme-row .chip {
@@ -499,7 +521,8 @@ textarea:focus {
   align-items: center;
   gap: 5px;
   font-size: 11px;
-  padding: 2px 8px;
+  padding: 5px 9px;
+  min-height: 26px;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--bg-soft);
@@ -523,12 +546,14 @@ textarea:focus {
 }
 
 .fixed-colors {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  align-content: start;
   min-height: 0;
   overflow-y: auto;
+  padding: 1px 2px 3px 0;
+  scrollbar-width: thin;
 }
 
 .fixed-colors .fc {
@@ -536,7 +561,8 @@ textarea:focus {
   align-items: center;
   gap: 5px;
   font-size: 10.5px;
-  padding: 2px 8px;
+  padding: 5px 9px;
+  min-height: 26px;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--bg-soft);
@@ -1538,7 +1564,58 @@ kbd {
   min-height: 0;
 }
 
-/* ---------- Trang Upload Giọng Riêng (cửa sổ clone-voice) ---------- */
+/* ---------- K1: tab trong panel Voice Studio + form clone trong panel ---------- */
+.voice-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 8px 12px 0;
+  flex-shrink: 0;
+}
+.voice-tabs button {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-soft);
+  color: var(--ink-2);
+  font-size: 12px;
+  cursor: pointer;
+}
+.voice-tabs button.active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(203, 247, 62, 0.09);
+  font-weight: 600;
+}
+.voice-clone-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.clone-page.in-panel {
+  padding: 12px 14px 18px;
+  max-width: none;
+  margin: 0;
+}
+@media (max-width: 900px) {
+  .clone-cols {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Thanh scroll nhỏ riêng cho ô mô tả / vùng theme-màu trong card preset */
+.preset-card .desc::-webkit-scrollbar,
+.theme-row .chips::-webkit-scrollbar,
+.fixed-colors::-webkit-scrollbar {
+  width: 5px;
+}
+.preset-card .desc::-webkit-scrollbar-thumb,
+.theme-row .chips::-webkit-scrollbar-thumb,
+.fixed-colors::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 3px;
+}
+
+/* ---------- Trang Upload Giọng Riêng (tab Clone giọng trong Voice Studio) ---------- */
 .clone-page {
   padding: 18px 22px 26px;
   max-width: 1180px;
