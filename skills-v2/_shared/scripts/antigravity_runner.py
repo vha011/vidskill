@@ -59,7 +59,7 @@ def _router_generate(system_instructions: str, prompt: str) -> str:
 
     base = os.environ["VIDSKILL_AI_BASE_URL"].rstrip("/")
     key = os.environ.get("VIDSKILL_AI_API_KEY", "")
-    model = os.environ.get("VIDSKILL_MODEL") or "gemini-3.8-flash"
+    model = os.environ.get("VIDSKILL_MODEL") or "gemini-4-hydrogen"
     payload = {
         "model": model,
         "messages": [

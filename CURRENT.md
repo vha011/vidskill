@@ -19,7 +19,7 @@ Còn chờ: nghiệm thu GUI 3B, nhập API key Gemini để bật AI thật (SD
 xong 2026-12-02), chốt VPS deploy thường trực. **AI qua router cục bộ OnlyDEVS
 (2026-12-02 chiều):** app đã hỗ trợ gọi router Antigravity tại 127.0.0.1:57120/v1
 (pool tài khoản của khách) thay cho Gemini API key — cấu hình trong modal Thin
-Server (địa chỉ + key + model + nút Kiểm tra), đã điền sẵn địa chỉ và model vào
+Server (địa chỉ + key + model + nút Kiểm tra), đã điền sẵn địa chỉ và model ưu tiên gemini-4-hydrogen vào
 server.json; còn chờ người dùng dán API key của router rồi nghiệm thu tạo video thật.
 
 | Phase | Trạng thái |
