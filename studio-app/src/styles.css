@@ -1475,3 +1475,16 @@ kbd {
     display: none;
   }
 }
+
+/* Màn hình khóa key kích hoạt (key đã được sử dụng trên máy khác) */
+.key-lock-screen {
+  z-index: 60;
+}
+
+.key-lock-screen .modal-card {
+  max-width: 540px;
+}
+
+.key-lock-screen p {
+  line-height: 1.55;
+}

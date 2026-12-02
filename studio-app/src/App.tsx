@@ -37,7 +37,7 @@ const writeLS = (k: string, v: string) => {
   }
 };
 
-export default function App() {
+function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
   // ---------- trạng thái dữ liệu ----------
   const [paths, setPaths] = useState<PathsInfo | null>(null);
   const [pendingOutput, setPendingOutput] = useState<string | null>(null);
@@ -153,6 +153,12 @@ export default function App() {
         writeLS(LS_PRESETS_CACHE, JSON.stringify(merged));
       } catch {
         /* offline hoặc chưa cấu hình server — giữ danh sách hiện tại */
+        try {
+          const lock = await api.serverKeyLock();
+          if (lock.locked) onKeyLock();
+        } catch {
+          /* bỏ qua */
+        }
       }
     })();
     return () => {
@@ -663,7 +669,7 @@ export default function App() {
       </footer>
 
       <MuseConnect open={showMuse} onClose={() => setShowMuse(false)} onToast={toast} />
-      <ServerSettings open={showServer} onClose={() => setShowServer(false)} onToast={toast} />
+      <ServerSettings open={showServer} onClose={() => setShowServer(false)} onToast={toast} onLockDetected={onKeyLock} />
 
       <div className="toast-wrap">
         {toasts.map((t) => (
@@ -675,3 +681,113 @@ export default function App() {
     </div>
   );
 }
+
+// ---------------------------------------------------------------------------
+// Màn hình khóa key kích hoạt: key đang dùng đã được dùng trên một máy khác
+// (server trả 403 bound, phía Rust đã ghi key-lock.json). Lối thoát duy
+// nhất là kích hoạt thành công — bằng key chính chủ mới, hoặc bằng key cũ
+// sau khi Admin gỡ binding phía server.
+// ---------------------------------------------------------------------------
+
+function KeyLockScreen({ onUnlocked }: { onUnlocked: () => void }) {
+  const [seconds, setSeconds] = useState(20);
+  const [showServer, setShowServer] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+
+  // Không thao tác gì → tự đóng app sau 20 giây; đứng yên khi đang mở cửa sổ nhập key.
+  useEffect(() => {
+    if (showServer) return;
+    const t = setInterval(() => setSeconds((s) => Math.max(0, s - 1)), 1000);
+    return () => clearInterval(t);
+  }, [showServer]);
+  useEffect(() => {
+    if (seconds === 0) void api.appExit();
+  }, [seconds]);
+
+  const attemptActivate = useCallback(async () => {
+    setBusy(true);
+    try {
+      await api.serverActivate();
+      onUnlocked();
+    } catch (e) {
+      setNote(`Kích hoạt chưa thành công: ${e}`);
+      setSeconds(20);
+    } finally {
+      setBusy(false);
+    }
+  }, [onUnlocked]);
+
+  return (
+    <div className="modal-backdrop key-lock-screen">
+      <div className="modal-card" role="alertdialog" aria-label="Key kích hoạt đã được sử dụng trên máy khác">
+        <div className="modal-head">
+          <h3>Key kích hoạt đã được sử dụng trên máy khác</h3>
+        </div>
+        <p>
+          Key kích hoạt này đã được sử dụng trên một máy khác. Vui lòng liên hệ Admin để được cấp
+          key kích hoạt chính chủ. Hãy sử dụng sản phẩm chính chủ để ủng hộ nhà phát triển.
+        </p>
+        {note ? <p className="hint">{note}</p> : null}
+        <div className="modal-actions">
+          <button className="primary" disabled={busy} onClick={() => setShowServer(true)}>
+            Nhập key kích hoạt khác
+          </button>
+          <button disabled={busy} onClick={() => void attemptActivate()}>
+            Thử kích hoạt lại
+          </button>
+          <button className="ghost" onClick={() => void api.appExit()}>
+            Đóng app
+          </button>
+        </div>
+        <p className="hint">App sẽ tự đóng sau {seconds} giây nếu không thao tác.</p>
+      </div>
+      <ServerSettings
+        open={showServer}
+        onClose={() => {
+          setShowServer(false);
+          // Đóng cửa sổ nhập key là thử kích hoạt luôn: chỉ kích hoạt thành
+          // công mới gỡ được khóa (đúng thiết kế phía Rust).
+          void attemptActivate();
+        }}
+        onToast={(msg) => setNote(msg)}
+      />
+    </div>
+  );
+}
+
+export default function App() {
+  const [gate, setGate] = useState<"checking" | "locked" | "open">("checking");
+
+  // Cổng khởi động: còn file khóa key phía Rust thì không vào giao diện
+  // chính và không gọi tài nguyên server — hiện màn hình khóa trước.
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      try {
+        const v = await api.serverKeyLock();
+        if (alive) setGate(v.locked ? "locked" : "open");
+      } catch {
+        if (alive) setGate("open");
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  if (gate === "checking") {
+    return (
+      <div className="app-shell">
+        <p className="hint" style={{ padding: 24 }}>
+          Đang kiểm tra key kích hoạt…
+        </p>
+      </div>
+    );
+  }
+  if (gate === "locked") {
+    return <KeyLockScreen onUnlocked={() => setGate("open")} />;
+  }
+  return <StudioShell onKeyLock={() => setGate("locked")} />;
+}
+

@@ -39,6 +39,11 @@ fn get_paths(state: tauri::State<Mutex<config::Paths>>) -> Result<PathsInfo, Str
 }
 
 #[tauri::command]
+fn app_exit(app: tauri::AppHandle) {
+    app.exit(0);
+}
+
+#[tauri::command]
 fn list_videos(state: tauri::State<Mutex<config::Paths>>) -> Result<Vec<media::VideoItem>, String> {
     let p = state.lock().map_err(|e| e.to_string())?.clone();
     Ok(media::list_videos(&p))
@@ -1077,6 +1082,7 @@ pub fn run() {    let paths = config::detect();
         .register_uri_scheme_protocol("vidskill", |ctx, req| protocol::handle(&ctx, &req))
         .invoke_handler(tauri::generate_handler![
             get_paths,
+            app_exit,
             list_videos,
             video_url,
             qa_url,
@@ -1104,6 +1110,7 @@ pub fn run() {    let paths = config::detect();
             server_client::server_get_settings,
             server_client::server_set_settings,
             server_client::server_activate,
+            server_client::server_key_lock,
             server_client::server_showreels,
             server_client::server_runtime_manifest,
             server_client::server_set_ai_settings,

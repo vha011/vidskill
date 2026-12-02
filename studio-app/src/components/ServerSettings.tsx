@@ -5,6 +5,8 @@ type Props = {
   open: boolean;
   onClose: () => void;
   onToast: (msg: string, kind?: "ok" | "err") => void;
+  /** Báo lên App khi lần kích hoạt vừa rồi chạm khóa key (key đã dùng trên máy khác). */
+  onLockDetected?: () => void;
 };
 
 /** Model AI qua router: nhãn hiển thị -> id thật router nhận. Hydrogen đã kiểm chứng trên máy; Neon/3.8 flash theo quy ước đặt tên của router. */
@@ -20,7 +22,7 @@ const DEFAULT_MODEL = MODEL_OPTIONS[1].id;
  * kích hoạt để app lấy skill/showreels/compile từ server. Token + session
  * key chỉ ở RAM phía Rust; file cấu hình chỉ giữ base_url + key + device_id.
  */
-export default function ServerSettings({ open, onClose, onToast }: Props) {
+export default function ServerSettings({ open, onClose, onToast, onLockDetected }: Props) {
   const [view, setView] = useState<ServerSettingsView | null>(null);
   const [baseUrl, setBaseUrl] = useState("");
   const [key, setKey] = useState("");
@@ -88,6 +90,13 @@ export default function ServerSettings({ open, onClose, onToast }: Props) {
       onToast("Đã kích hoạt Media Server");
     } catch (e) {
       onToast(String(e), "err");
+      // Nếu lỗi vừa rồi là khóa key (403 bound) thì App chuyển sang màn hình khóa.
+      try {
+        const lock = await api.serverKeyLock();
+        if (lock.locked) onLockDetected?.();
+      } catch {
+        /* bỏ qua */
+      }
     } finally {
       setBusy(false);
     }

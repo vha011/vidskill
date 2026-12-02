@@ -162,6 +162,8 @@ export type ServerSettingsView = {
   ai_model: string;
 };
 
+export type KeyLockView = { locked: boolean; locked_at: number | null };
+
 export type ShowreelsData = { version: number; presets: Record<string, unknown>[] };
 
 export type AiDraftResult = {
@@ -275,6 +277,10 @@ function demo<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
       } as unknown as T);
     case "server_showreels":
       return Promise.resolve(null as unknown as T);
+    case "server_key_lock":
+      return Promise.resolve({ locked: false, locked_at: null } as unknown as T);
+    case "app_exit":
+      return Promise.resolve(undefined as unknown as T);
     case "ai_draft_script":
     case "ai_edit_project":
       return Promise.reject(new Error("Tính năng AI chỉ chạy trong app Tauri"));
@@ -426,6 +432,8 @@ export const api = {
       activationKey: activationKey ?? null,
     }),
   serverActivate: () => call<ServerSettingsView>("server_activate"),
+  serverKeyLock: () => call<KeyLockView>("server_key_lock"),
+  appExit: () => call<void>("app_exit"),
   serverSetAiSettings: (
     aiBaseUrl?: string | null,
     aiApiKey?: string | null,

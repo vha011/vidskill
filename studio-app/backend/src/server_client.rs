@@ -191,6 +191,54 @@ impl ServerState {
         self.settings.lock().unwrap().base_url.clone()
     }
 
+    /// File khóa key: cùng thư mục app config với `server.json`.
+    fn key_lock_path(&self) -> PathBuf {
+        self.settings_file.with_file_name("key-lock.json")
+    }
+
+    /// Ghi trạng thái khóa khi server báo key đã được绑定 trên máy khác.
+    /// Chỉ lưu fingerprint SHA-256 của key + lý do + thời điểm — không lưu
+    /// thêm bản sao key thô.
+    fn record_key_lock(&self) {
+        let key = self.settings.lock().unwrap().activation_key.clone();
+        let Some(key) = key.filter(|k| !k.trim().is_empty()) else { return };
+        let rec = KeyLockFile {
+            fingerprint: key_fingerprint(&key),
+            reason: "bound-to-another-machine".to_string(),
+            locked_at: SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0),
+        };
+        let path = self.key_lock_path();
+        if let Some(parent) = path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        if let Ok(text) = serde_json::to_string_pretty(&rec) {
+            let _ = std::fs::write(path, text);
+        }
+    }
+
+    fn clear_key_lock(&self) {
+        let _ = std::fs::remove_file(self.key_lock_path());
+    }
+
+    /// Còn file khóa là còn khóa: file chỉ bị xoá khi một lần kích hoạt
+    /// thành công (key chính chủ mới, hoặc Admin đã gỡ binding phía server
+    /// và kích hoạt lại) — đổi key trong cấu hình không tự gỡ khóa.
+    pub fn key_lock_view(&self) -> KeyLockView {
+        let rec: Option<KeyLockFile> = std::fs::read_to_string(self.key_lock_path())
+            .ok()
+            .and_then(|t| serde_json::from_str(&t).ok());
+        match rec {
+            Some(rec) => KeyLockView { locked: true, locked_at: Some(rec.locked_at) },
+            None => KeyLockView { locked: false, locked_at: None },
+        }
+    }
+
+    fn note_bound_error(&self, err: &str) {
+        if is_bound_machine_error(err) {
+            self.record_key_lock();
+        }
+    }
+
     async fn activate(&self) -> Result<(), String> {
         let (base_url, key, device_id) = {
             let settings = self.settings.lock().unwrap();
@@ -209,12 +257,17 @@ impl ServerState {
             .send()
             .await
             .map_err(|e| format!("Không gọi được Thin Server: {e}"))?;
-        let body = read_json(resp).await?;
+        let body = read_json(resp).await.map_err(|e| {
+            self.note_bound_error(&e);
+            e
+        })?;
         let access_token = body["access_token"].as_str().ok_or("Server không trả access_token")?.to_string();
         let wrapped = body["session_key_wrapped"].as_str().ok_or("Server không trả session_key_wrapped")?;
         let session_key = crypto::unwrap_session_key(&key, wrapped)?;
         let expires_at = body["expires_at"].as_str().unwrap_or_default().to_string();
         *self.session.lock().unwrap() = Some(Session { access_token, session_key, expires_at });
+        // Kích hoạt thành công = key chính chủ trên máy này: gỡ khóa (nếu có).
+        self.clear_key_lock();
         Ok(())
     }
 
@@ -260,7 +313,10 @@ impl ServerState {
         Fut: std::future::Future<Output = Result<(u16, T), String>>,
     {
         let (token, key) = self.ensure_session().await?;
-        let (status, out) = call(token, key).await?;
+        let (status, out) = call(token, key).await.map_err(|e| {
+            self.note_bound_error(&e);
+            e
+        })?;
         if status != 401 {
             return Ok(out);
         }
@@ -270,7 +326,10 @@ impl ServerState {
             self.activate().await?;
         }
         let (token, key) = self.ensure_session().await?;
-        let (status, out) = call(token, key).await?;
+        let (status, out) = call(token, key).await.map_err(|e| {
+            self.note_bound_error(&e);
+            e
+        })?;
         if status == 401 {
             return Err("Thin Server từ chối phiên đăng nhập (401)".to_string());
         }
@@ -289,6 +348,34 @@ fn new_device_id() -> String {
     let nanos = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
     let mixed = nanos ^ ((std::process::id() as u128) << 64) ^ 0x9E3779B97F4A7C15u128;
     format!("dev-{:032x}", mixed)
+}
+
+/// Nhận diện đúng lỗi "key đã được dùng trên máy khác" trong chuỗi lỗi đã
+/// làm phẳng (`Thin Server trả lỗi 403 Forbidden: <detail>`). Chỉ khớp khi
+/// đồng thời có 403 và detail binding của server — 401, mất mạng, key sai
+/// hay 403 vì lý do khác đều không khóa app.
+pub fn is_bound_machine_error(err: &str) -> bool {
+    err.contains("403") && err.contains("bound to another machine")
+}
+
+/// SHA-256 hex của activation key — fingerprint lưu trong file khóa thay
+/// cho key thô.
+pub fn key_fingerprint(key: &str) -> String {
+    use sha2::{Digest, Sha256};
+    format!("{:x}", Sha256::digest(key.trim().as_bytes()))
+}
+
+#[derive(Serialize, Deserialize)]
+struct KeyLockFile {
+    fingerprint: String,
+    reason: String,
+    locked_at: u64,
+}
+
+#[derive(Serialize)]
+pub struct KeyLockView {
+    pub locked: bool,
+    pub locked_at: Option<u64>,
 }
 
 async fn read_json(resp: reqwest::Response) -> Result<Value, String> {
@@ -474,6 +561,11 @@ pub async fn server_activate(state: tauri::State<'_, ServerState>) -> Result<Ser
 }
 
 #[tauri::command]
+pub fn server_key_lock(state: tauri::State<'_, ServerState>) -> KeyLockView {
+    state.key_lock_view()
+}
+
+#[tauri::command]
 pub async fn server_showreels(state: tauri::State<'_, ServerState>) -> Result<Value, String> {
     showreels(&state).await
 }
@@ -497,4 +589,33 @@ pub fn server_set_ai_settings(
 #[tauri::command]
 pub async fn server_ai_test(state: tauri::State<'_, ServerState>) -> Result<Value, String> {
     ai_test(&state).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{is_bound_machine_error, key_fingerprint};
+
+    #[test]
+    fn bound_machine_403_is_detected() {
+        let err = "Thin Server trả lỗi 403 Forbidden: activation key is bound to another machine; contact admin to reset the binding";
+        assert!(is_bound_machine_error(err));
+        // compile trả body thô dạng JSON — detail binding vẫn nằm trong chuỗi
+        let raw = "Thin Server trả lỗi 403 Forbidden: {\"detail\":\"activation key is bound to another machine; contact admin to reset the binding\"}";
+        assert!(is_bound_machine_error(raw));
+    }
+
+    #[test]
+    fn other_errors_do_not_lock() {
+        assert!(!is_bound_machine_error("Thin Server trả lỗi 401 Unauthorized: invalid activation key"));
+        assert!(!is_bound_machine_error("Thin Server trả lỗi 403 Forbidden: license disabled"));
+        assert!(!is_bound_machine_error("Không gọi được Thin Server: error sending request"));
+        assert!(!is_bound_machine_error("Chưa cấu hình activation key cho Thin Server"));
+    }
+
+    #[test]
+    fn fingerprint_is_sha256_hex_and_trims() {
+        assert_eq!(key_fingerprint("abc").len(), 64);
+        assert_eq!(key_fingerprint(" abc "), key_fingerprint("abc"));
+        assert_ne!(key_fingerprint("abc"), key_fingerprint("abd"));
+    }
 }
