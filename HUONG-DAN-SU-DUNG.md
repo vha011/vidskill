@@ -25,8 +25,9 @@
 
 ## 2. Kết nối Thin Server — và cách biết app đã nối thật
 
-- Bấm **Thin Server** trên header -> nhập **Địa chỉ server** (base_url) và
-  **Activation key** -> bấm **Kích hoạt**. App gọi `POST /api/v1/auth/activate`,
+- Bấm **Thin Server** trên header: **Địa chỉ server** đã fix sẵn trong app là
+  `https://motion.aimain.io.vn` (domain của chủ dự án, chốt 2026-12-02) -> chỉ
+  cần nhập **Activation key** -> bấm **Kích hoạt**. App gọi `POST /api/v1/auth/activate`,
   nhận access token + session key (chỉ giữ trong RAM, tắt app là mất).
 - Dấu hiệu đã nối thật: kích hoạt báo thành công; danh sách preset nạp từ server
   (không phải preset cứng trong app); khi tạo video, log pipeline ghi bước cards

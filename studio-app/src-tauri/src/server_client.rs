@@ -18,7 +18,10 @@ use zeroize::Zeroizing;
 
 use crate::crypto;
 
-const DEFAULT_BASE_URL: &str = "http://127.0.0.1:8642";
+/// Domain server cố định do chủ dự án chốt 2026-12-02.
+const DEFAULT_BASE_URL: &str = "https://motion.aimain.io.vn";
+/// Mặc định cũ (server local) — gặp giá trị này trong `server.json` thì tự nâng cấp.
+const LEGACY_DEFAULT_BASE_URL: &str = "http://127.0.0.1:8642";
 
 #[derive(Clone, Serialize, Deserialize)]
 pub struct ServerSettings {
@@ -67,7 +70,9 @@ impl ServerState {
             .ok()
             .and_then(|text| serde_json::from_str(&text).ok())
             .unwrap_or_default();
-        if settings.base_url.trim().is_empty() {
+        if settings.base_url.trim().is_empty()
+            || settings.base_url.trim() == LEGACY_DEFAULT_BASE_URL
+        {
             settings.base_url = DEFAULT_BASE_URL.to_string();
         }
         if settings.device_id.is_none() {
