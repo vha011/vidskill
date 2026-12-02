@@ -1,6 +1,6 @@
 # CURRENT — Ảnh chụp trạng thái hiện tại
 
-> Cập nhật: **2026-12-02 01:05 (GMT+7)** · Nhánh: `studio-plan-v2` · Commit cuối: `b008fcc`
+> Cập nhật: **2026-12-02 08:20 (GMT+7)** · Nhánh: `studio-plan-v2` · Commit cuối: `1fb190a` (trước commit tài liệu này)
 > Chi tiết đầy đủ: xem `BACKLOG.md`
 
 ---
@@ -54,6 +54,10 @@ Test `ignored`: `ghi_kich_ban_vao_du_an_that_roi_python_doc_duoc` cần dự án
    API key Gemini: chạy `setx GEMINI_API_KEY "<key>"` trong terminal rồi mở lại app.
    Chưa có key thì Create vẫn chạy bộ sinh tất định (notes ghi DEV STUB), Edit báo
    `sdk_unavailable`.
+   Đã kiểm chứng chế độ không-key (2026-12-02): SDK lẫn harness đều bắt buộc Gemini
+   API key trên đường mặc định — đăng nhập Antigravity của máy không thay được key
+   qua SDK này; đường không-key chỉ còn Vertex / gateway `base_url` / LiteRT local.
+   Chờ người dùng chốt 1 trong 3 đường (chi tiết ở BACKLOG).
 4. **Deploy thường trực:** chốt VPS → `git init` cho `vidskill-server/` (allowlist AkiMCP
    chưa có `git init`) → docker compose + Caddy theo README → đồng bộ bản slim của
    herk-edit-kit vào `app/compiler/kit/` để bật engine cards thật (kit gốc ~7,5 GB).

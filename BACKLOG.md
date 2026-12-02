@@ -110,6 +110,8 @@ skill tối giản thật cho từng preset (đang là file mẫu), sinh presign
 - [x] Cầu AI phía Python (`antigravity_runner.py`) + validator theo schema công khai.
 - [x] `src-tauri/src/watcher.rs` (crate `notify`) theo dõi `<ROOT>/output/` → event `video-ready`.
 - [x] Cài **Antigravity Python SDK** (`google-antigravity` 0.1.24 vào venv VieNeu, 2026-12-02) + nối lại runner theo Agent API thật (commit `66c05c7`). Còn thiếu: API key Gemini của người dùng (`setx GEMINI_API_KEY`).
+- [x] Kiểm chứng chế độ KHÔNG dùng Gemini API key (2026-12-02, theo yêu cầu người dùng): chạy thử `LocalAgentConfig` không key trên máy thật — SDK chặn ngay (`ValueError: A Gemini API key is required`); bỏ qua lớp chặn của SDK thì chính `localharness.exe` cũng từ chối (`Failed to create model API: a Gemini API key is required`). Kết luận: SDK 0.1.24 KHÔNG có chế độ dùng đăng nhập Google của app Antigravity để thay key. Đường không-key duy nhất: Vertex (cần GCP project + ADC), `base_url` trỏ gateway ngoài, hoặc LiteRT model local.
+- [ ] **Chốt đường AI thật:** (a) API key Gemini từ AI Studio (`setx GEMINI_API_KEY` rồi mở lại app) — đường đã nối sẵn; (b) Vertex nếu có GCP project; (c) LiteRT local (chất lượng cần đánh giá). Chờ người dùng chọn.
 - [ ] **Nghiệm thu 3B:** cấu hình key ở modal Thin Server → chọn preset → gửi chủ đề → cards
   compile trên server → video tự hiện; chat sửa → video cập nhật bản mới.
 
