@@ -175,13 +175,19 @@ export default function ChatPanel({
           disabled={busy}
         />
         <button
-          className="primary composer-send"
+          className="composer-send"
           onClick={onSend}
           disabled={busy || !draft.trim()}
           aria-label="Gửi"
           title="Gửi"
         >
-          {busy ? "…" : "↗"}
+          {busy ? (
+            <span className="composer-send-busy">…</span>
+          ) : (
+            <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false">
+              <path d="M4 28 L28 4 L15 28 L12.5 17.5 Z" fill="currentColor" />
+            </svg>
+          )}
         </button>
       </div>
     </section>

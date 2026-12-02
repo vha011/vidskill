@@ -950,18 +950,36 @@ textarea:focus {
 
 .composer .composer-send {
   position: absolute;
-  right: 21px;
-  bottom: 20px;
-  width: 36px;
-  height: 36px;
+  right: 15px;
+  bottom: 14px;
+  width: 46px;
+  height: 46px;
   padding: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 18px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: var(--accent);
+  cursor: pointer;
+  transition: filter 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
+}
+
+.composer .composer-send:hover:not(:disabled) {
+  filter: brightness(1.2) drop-shadow(0 0 6px rgba(203, 247, 62, 0.45));
+  transform: scale(1.07);
+}
+
+.composer .composer-send:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.composer .composer-send-busy {
+  font-size: 22px;
   font-weight: 700;
   line-height: 1;
-  border-radius: 9px;
 }
 
 kbd {
@@ -1586,6 +1604,20 @@ kbd {
   background: rgba(203, 247, 62, 0.09);
   font-weight: 600;
 }
+.voice-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.clone-busy-dot {
+  color: var(--accent);
+  margin-left: 5px;
+  font-size: 9px;
+  vertical-align: middle;
+}
+
 .voice-clone-wrap {
   flex: 1;
   min-height: 0;
