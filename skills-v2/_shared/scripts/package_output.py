@@ -103,7 +103,11 @@ def main():
                         copied_files.append((sub, fn))
 
     # 2b. Copy toàn bộ file dự án liên quan (kịch bản, timing, broll_plan, mã nguồn, âm thanh gốc) vào thư mục riêng của video
-    proj_copy_files = ["storyboard.json", "script.json", "index.html", "meta.json", "hyperframes.json", "broll_snippets.html"]
+    proj_copy_files = [
+        "storyboard.json", "script.json", "index.html", "meta.json",
+        "hyperframes.json", "broll_snippets.html", "assets.json",
+        "ASSET-GUIDE.md", "lookcheck-sheet.jpg",
+    ]
     for fn in proj_copy_files:
         sp = os.path.join(proj, fn)
         if os.path.isfile(sp):
@@ -118,6 +122,18 @@ def main():
 
     # 3. Ghi ASSETS.md hướng dẫn thay ảnh/clip trực tiếp không cần phần mềm dựng phim
     usage = collect_asset_usage(proj)
+    asset_guides = {}
+    aj_path = os.path.join(proj, "assets.json")
+    if os.path.isfile(aj_path):
+        try:
+            for it in json.load(open(aj_path, encoding="utf-8")):
+                aid = it.get("id", "")
+                if aid:
+                    asset_guides[f"{aid}.jpg"] = it
+                    asset_guides[f"{aid}.png"] = it
+                    asset_guides[f"{aid}.svg"] = it
+        except Exception:
+            pass
     # Bổ sung thông tin slot B-roll từ broll_plan.json nếu có
     bp_path = os.path.join(proj, "assets", "broll_plan.json")
     if os.path.isfile(bp_path):
@@ -141,14 +157,17 @@ def main():
         "   - **Đồng bộ & render lại** file `" + f"{slug}.mp4" + "` hoàn chỉnh.",
         "",
         "## Danh sách file ảnh & clip đang dùng trong video",
-        "| File trong `assets/` | Xuất hiện ở |",
-        "|---|---|",
+        "| File trong `assets/` | Xuất hiện ở | Ưu tiên | Hướng dẫn lấy tài liệu thay thế (v2) |",
+        "|---|---|---|---|",
     ]
     for sub, fn in copied_files:
         used_at = "; ".join(usage.get(fn, ["(xem trong index.html / storyboard.json)"]))
-        lines.append(f"| `assets/{sub}/{fn}` | {used_at} |")
+        meta = asset_guides.get(fn, {})
+        prio = "CAO" if meta.get("priority") == "high" else "Thường"
+        guide = meta.get("guide") or meta.get("why") or meta.get("query") or "Chép đè file chất lượng cao cùng tên để thay"
+        lines.append(f"| `assets/{sub}/{fn}` | {used_at} | {prio} | {guide} |")
     if not copied_files:
-        lines.append("| *(chưa có file ảnh/clip)* | — |")
+        lines.append("| *(chưa có file ảnh/clip)* | — | — | — |")
     open(os.path.join(bundle, "ASSETS.md"), "w", encoding="utf-8").write("\n".join(lines) + "\n")
 
     # 4. Tạo script rerender.bat 1-click thông minh (gọi sync_assets.py tự cắt/crop không méo trước khi render)

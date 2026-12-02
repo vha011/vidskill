@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><title>motion-graphics reel</title>
+<script src="assets/gsap.min.js"></script>
+<style>
+@font-face{font-family:"Inter";font-weight:400 800;src:url(assets/fonts/Inter.ttf)}
+:root{--bg:#080F0D;--lime:#ADF400;--ink:#FFFFFF;--mut:rgba(255,255,255,.72)}
+*{box-sizing:border-box}
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#000;font-family:"Inter",Arial,sans-serif;color:var(--ink)}
+#root{position:relative;width:1080px;height:1920px;overflow:hidden;background:var(--bg)}
+#grid{position:absolute;inset:-80px;background-image:linear-gradient(rgba(173,244,0,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(173,244,0,.07) 1px,transparent 1px);background-size:72px 72px}
+#glow{position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,rgba(173,244,0,.18),transparent 58%)}
+.beat{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:80px;text-align:center}
+.kicker{font-size:40px;font-weight:700;letter-spacing:6px;text-transform:uppercase;color:var(--lime);margin-bottom:28px}
+.hero{font-size:116px;font-weight:800;line-height:1.04;margin:0}
+.hero .l{color:var(--lime)}
+.stat{font-size:180px;font-weight:800;line-height:1;color:var(--lime);margin:0}
+.label{font-size:46px;font-weight:600;color:var(--mut);margin-top:26px}
+.pill{border:6px solid var(--lime);border-radius:28px;padding:28px 54px;font-size:64px;font-weight:800;background:rgba(8,15,13,.85)}
+</style></head><body>
+<div id="root" data-composition-id="root" data-start="0" data-duration="15" data-width="1080" data-height="1920">
+  <div id="grid" class="clip" data-start="0" data-duration="15" data-track-index="0"></div>
+  <div id="glow" class="clip" data-start="0" data-duration="15" data-track-index="1"></div>
+
+  <div id="b1" class="beat clip" data-start="0" data-duration="5" data-track-index="2">
+    <div class="kicker">BRAND REEL</div>
+    <h1 class="hero">Ý TƯỞNG <span class="l">BỨT PHÁ</span></h1>
+  </div>
+
+  <div id="b2" class="beat clip" data-start="5" data-duration="5" data-track-index="2">
+    <div class="kicker">TỐC ĐỘ</div>
+    <p class="stat">10×<span style="font-size:96px"></span></p>
+    <div class="label">NHANH HƠN QUY TRÌNH CŨ</div>
+  </div>
+
+  <div id="b3" class="beat clip" data-start="10" data-duration="5" data-track-index="2">
+    <div class="kicker">BẮT ĐẦU NGAY</div>
+    <div class="pill">TÊN THƯƠNG HIỆU</div>
+  </div>
+
+  <audio id="sfx1" src="assets/sfx_whoosh.wav" data-start="0.1" data-duration="0.6" data-track-index="10" data-volume="0.5"></audio>
+  <audio id="sfx2" src="assets/sfx_whoosh.wav" data-start="5.0" data-duration="0.6" data-track-index="10" data-volume="0.5"></audio>
+  <audio id="sfx3" src="assets/sfx_hit.wav" data-start="10.0" data-duration="1.2" data-track-index="11" data-volume="0.65"></audio>
+</div>
+<script>
+const tl = gsap.timeline({ paused: true });
+tl.to("#grid", { x: 72, y: 72, duration: 15, ease: "none" }, 0);
+tl.from("#b1 .kicker", { y: 40, opacity: 0, duration: 0.45, ease: "power3.out" }, 0.1);
+tl.from("#b1 .hero", { scale: 0.85, opacity: 0, duration: 0.55, ease: "back.out(2)" }, 0.25);
+tl.from("#b2 .kicker", { y: 30, opacity: 0, duration: 0.4, ease: "power3.out" }, 5.05);
+tl.from("#b2 .stat", { scale: 0.7, opacity: 0, duration: 0.55, ease: "back.out(2)" }, 5.2);
+tl.from("#b2 .label", { y: 30, opacity: 0, duration: 0.45, ease: "power3.out" }, 5.5);
+tl.from("#b3 .kicker", { y: 30, opacity: 0, duration: 0.4, ease: "power3.out" }, 10.05);
+tl.from("#b3 .pill", { scale: 0.8, opacity: 0, duration: 0.55, ease: "back.out(2)" }, 10.2);
+window.__hf = { seek: (t) => tl.time(t) };
+</script>
+</body></html>

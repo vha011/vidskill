@@ -1,0 +1,50 @@
+{
+  "title": "Mẫu phim ngắn kể chuyện (Cinematic Movie)",
+  "aspect": "16:9",
+  "fps": 30,
+  "voice": "Minh Đức",
+  "motif": "Ánh đèn vàng trong mưa đêm — máy quay tiến chậm xuyên suốt",
+  "logline": "Một quyết định nhỏ trong đêm mưa đã thay đổi toàn bộ hành trình của nhân vật chính.",
+  "scenes": [
+    {
+      "id": "s1",
+      "act": "mở",
+      "duration": 6,
+      "camera": "slow-push-in",
+      "title": "KHỞI ĐẦU",
+      "narration": "Mọi câu chuyện lớn đều bắt đầu từ một khoảnh khắc tưởng chừng rất bình thường."
+    },
+    {
+      "id": "s2",
+      "act": "đẩy",
+      "duration": 6,
+      "camera": "pan-right-continuous",
+      "title": "",
+      "narration": "Áp lực tăng dần khi thời gian cạn kiệt và mọi lựa chọn an toàn đều khép lại."
+    },
+    {
+      "id": "s3",
+      "act": "điểm ngoặt",
+      "duration": 6,
+      "camera": "zoom-focus",
+      "title": "BƯỚC NGOẶT",
+      "narration": "Đúng lúc tưởng như không còn lối thoát, một chi tiết nhỏ đã xoay chuyển tất cả."
+    },
+    {
+      "id": "s4",
+      "act": "cao trào",
+      "duration": 6,
+      "camera": "push-in-dramatic",
+      "title": "",
+      "narration": "Đây là khoảnh khắc quyết định: đánh cược tất cả hoặc dừng lại mãi mãi."
+    },
+    {
+      "id": "s5",
+      "act": "kết",
+      "duration": 6,
+      "camera": "slow-pull-out",
+      "title": "KẾT",
+      "narration": "Khi cơn mưa tạnh, thế giới nhìn lại không còn giống như trước nữa."
+    }
+  ]
+}

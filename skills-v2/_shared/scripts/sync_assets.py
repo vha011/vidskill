@@ -109,9 +109,18 @@ def sync_image(src, dst, max_dim=1920):
     """Chuẩn hóa ảnh người dùng chép đè: giữ đúng tỉ lệ gốc (không méo), tối ưu độ phân giải <= 1920px."""
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     ext = os.path.splitext(dst)[1].lower()
-    if ext in (".svg",):
-        shutil.copy2(src, dst)
-        print(f"  [IMG]   {os.path.basename(src)}: copy SVG")
+    if ext in (".svg", ".png"):
+        if ext == ".svg":
+            shutil.copy2(src, dst)
+            print(f"  [IMG]   {os.path.basename(src)}: copy SVG")
+            return
+        # Preserve alpha channel for PNG cutouts/stickers
+        vf = f"scale='min({max_dim},iw)':'min({max_dim},ih)':force_original_aspect_ratio=decrease"
+        cmd = ["ffmpeg", "-v", "error", "-y", "-i", src, "-vf", vf, "-frames:v", "1", dst]
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        if r.returncode != 0:
+            shutil.copy2(src, dst)
+        print(f"  [IMG]   {os.path.basename(src)}: đã đồng bộ PNG (giữ nền trong suốt)")
         return
     # Scale giảm nếu ảnh quá lớn (>1920px), giữ nguyên tỉ lệ tự nhiên (object-fit:cover trong HTML sẽ crop giữa không méo)
     vf = f"scale='min({max_dim},iw)':'min({max_dim},ih)':force_original_aspect_ratio=decrease"

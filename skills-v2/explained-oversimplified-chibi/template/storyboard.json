@@ -1,0 +1,51 @@
+{
+  "title": "Mẫu giải thích OverSimplified Chibi",
+  "aspect": "9:16",
+  "fps": 30,
+  "voice": "Adam bựa",
+  "lead": 0.35,
+  "tail": 0.9,
+  "scenes": [
+    {
+      "bg": "map-usa",
+      "cattle_belt": true,
+      "chars": [
+        { "key": "prof", "role": "professor", "x": 300, "expr": "neutral", "hold": "pointer" },
+        { "key": "cit", "role": "citizen", "x": 780, "expr": "neutral" }
+      ],
+      "props": ["easel-board"],
+      "beats": [
+        {
+          "text": "Bạn có bao giờ tự hỏi vì sao chuyện tưởng đơn giản này lại thay đổi cả thị trường không?",
+          "speaker": "prof",
+          "expr": "smug",
+          "sfx": "sfx_whoosh.wav"
+        },
+        {
+          "text": "Gì cơ, con số thật sự lớn đến mức đó á?!",
+          "speaker": "cit",
+          "cameo": true,
+          "expr": "shock_jaw",
+          "bubble": "Thật á?!",
+          "sfx": "sfx_hit.wav",
+          "shake": true
+        }
+      ]
+    },
+    {
+      "bg": "ranch-texas",
+      "chars": [
+        { "key": "ceo", "role": "ceo", "x": 540, "expr": "happy", "hold": "cash" }
+      ],
+      "props": ["stat-bars"],
+      "beats": [
+        {
+          "text": "Bí mật nằm ở ba bước tối ưu chuỗi cung ứng mà ít ai để ý tới.",
+          "speaker": "ceo",
+          "expr": "happy",
+          "sfx": "sfx_ping.wav"
+        }
+      ]
+    }
+  ]
+}

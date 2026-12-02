@@ -161,7 +161,7 @@ def main():
         script = tf.name
     out = P(a.out)
     try:
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", raw, "-filter_complex_script", script,
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", raw, "-/filter_complex", script,
                         "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "fast", "-crf", "18",
                         "-pix_fmt", "yuv420p", "-g", str(FPS), "-keyint_min", str(FPS),
                         "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", out], check=True)

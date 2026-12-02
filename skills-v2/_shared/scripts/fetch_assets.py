@@ -91,6 +91,46 @@ def landscape_first(cands):
     return sorted(cands, key=lambda c: 0 if (c["w"] == 0 or c["w"] >= c["h"]) else 1)
 
 
+def fetch_satellite(item, proj):
+    """Fetch real Esri World Imagery satellite raster for a geographic bbox [minLon, minLat, maxLon, maxLat]."""
+    os.makedirs(os.path.join(proj, "assets", "img"), exist_ok=True)
+    dest = os.path.join(proj, "assets", "img", f"{item['id']}.jpg")
+    if item.get("file"):
+        shutil.copyfile(item["file"], dest)
+        return {"status": "USER", "file": dest, "license": "của người dùng", "source": item["file"], "author": ""}
+    bbox = item.get("bbox")
+    if not bbox or len(bbox) != 4:
+        return {"status": "PLACEHOLDER", "file": "", "license": "", "source": "", "author": ""}
+    w = int(item.get("width", 1920))
+    h = int(item.get("height", 1080))
+    params = urllib.parse.urlencode({
+        "bbox": ",".join(str(x) for x in bbox),
+        "bboxSR": "4326",
+        "imageSR": "3857",
+        "size": f"{w},{h}",
+        "format": "jpg",
+        "f": "image",
+    })
+    url = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?" + params
+    try:
+        data = get(url, binary=True)
+        if len(data) < 15000:
+            raise ValueError("Satellite image too small")
+        open(dest, "wb").write(data)
+        return {
+            "status": "OK",
+            "file": dest,
+            "license": "Esri, Maxar, Earthstar Geographics",
+            "author": "Esri World Imagery",
+            "source": "Esri World Imagery",
+            "page": url,
+            "title": item.get("caption") or f"Satellite {bbox}",
+        }
+    except Exception as e:
+        print(f"  {item['id']}: lỗi tải ảnh vệ tinh ({e})")
+        return {"status": "PLACEHOLDER", "file": "", "license": "", "source": "", "author": ""}
+
+
 def fetch_photo(item, proj):
     os.makedirs(os.path.join(proj, "assets", "img"), exist_ok=True)
     dest = os.path.join(proj, "assets", "img", f"{item['id']}.jpg")
@@ -284,6 +324,14 @@ def main():
         if it["kind"] == "map":
             frag, r = build_map(it, proj)
             page, placed = patch(page, it["id"], frag)
+        elif it["kind"] == "satellite":
+            r = fetch_satellite(it, proj)
+            if r["status"] == "PLACEHOLDER":
+                placed = False
+            else:
+                img = (f'<img src="assets/img/{it["id"]}.jpg" alt="">'
+                       f'<div class="cr mono">ẢNH VỆ TINH: ESRI, MAXAR, EARTHSTAR GEOGRAPHICS</div>')
+                page, placed = patch(page, it["id"], img)
         else:
             r = fetch_photo(it, proj)
             if r["status"] == "PLACEHOLDER":
@@ -301,17 +349,18 @@ def main():
     if page is not None:
         open(idx_path, "w", encoding="utf-8").write(page)
 
-    md = ["# Danh sách asset hình ảnh", "",
-          "Thay ảnh: chép file mới đè lên đúng tên trong cột *File* (giữ tên), hoặc sửa `assets.json` thêm "
-          '`"file": "đường/dẫn.jpg"` rồi chạy lại `fetch_assets.py`. Ảnh AI phải ghi caption "ẢNH MINH HOẠ · TẠO BẰNG AI".', "",
-          "| ID | Trang / thời điểm | Loại | Trạng thái | File | Nguồn · giấy phép | Gợi ý tìm / thay |",
+    md = ["# Danh sách asset hình ảnh & Hướng dẫn nâng cấp bản v2", "",
+          "**Quy trình 2 bước:** Bản v1 dùng ảnh/bản đồ AI tự tải sẵn để anh xem tổng thể. Muốn nâng chất lượng lên 90% như video mẫu, anh chỉ cần thay các file đánh dấu **ƯU TIÊN CAO** bên dưới bằng ảnh chụp báo/tư liệu thật, chép đè đúng tên trong cột *File* rồi chạy `rerender.bat`.", "",
+          "| ID | Cảnh / thời điểm | Vai trò | Ưu tiên | Trạng thái v1 | File | Hướng dẫn lấy tài liệu đúng chuẩn |",
           "|---|---|---|---|---|---|---|"]
     for it, r in rows:
         f = os.path.relpath(r["file"], proj) if r.get("file") and os.path.isabs(r["file"]) else r.get("file", "")
         status = r["status"] + ("" if r.get("placed") else " (chưa gắn)")
-        src = f'{r.get("source", "")} · {r.get("license", "")}' if r["status"] != "PLACEHOLDER" else "—"
-        hint = it.get("query", "") if it["kind"] != "map" else "bản đồ vẽ từ dữ liệu thật; sửa pins/highlight trong assets.json"
-        md.append(f"| {it['id']} | {it.get('page', '')} | {it['kind']} | {status} | `{f}` | {src} | {hint} |")
+        role = it.get("role") or it["kind"]
+        prio = "CAO" if it.get("priority") == "high" else "Thường"
+        default_hint = it.get("query", "") if it["kind"] != "map" else "Bản đồ vẽ từ dữ liệu thật; sửa pins/highlight trong assets.json"
+        guide = it.get("guide") or it.get("why") or default_hint
+        md.append(f"| {it['id']} | {it.get('page', '')} | {role} | {prio} | {status} | `{f}` | {guide} |")
     md += ["", "## Ghi công (đưa vào mô tả video)", ""] + [f"- {c}" for c in credits]
     open(os.path.join(proj, "ASSETS.md"), "w", encoding="utf-8").write("\n".join(md) + "\n")
     open(os.path.join(proj, "credits.txt"), "w", encoding="utf-8").write("\n".join(credits) + "\n")

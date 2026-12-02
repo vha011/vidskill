@@ -165,6 +165,24 @@ def write_credits_report(project_dir, assets_dir, entries, lib):
             f.write(content)
 
 
+def parse_twist_drops(spec, timing):
+    if not spec:
+        return []
+    drops = []
+    for raw in spec.split(","):
+        tok = raw.strip()
+        if not tok:
+            continue
+        if tok.startswith("s") and tok[1:].isdigit():
+            idx = int(tok[1:]) - 1
+            sents = timing.get("sentences", [])
+            if 0 <= idx < len(sents):
+                drops.append(max(0.0, float(sents[idx]["start"]) - 0.15))
+        else:
+            drops.append(max(0.0, float(tok)))
+    return sorted(drops)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("project")
@@ -174,6 +192,8 @@ def main():
     ap.add_argument("--seed", default="", help="chuỗi định danh để xoay vòng nhạc chống lặp (mặc định: tên thư mục dự án)")
     ap.add_argument("--pick", type=int, default=-1, help=">=0 để ép chọn chỉ số bài cố định; -1 để xoay vòng theo --seed")
     ap.add_argument("--gap", type=float, default=9.0)
+    ap.add_argument("--twist-drops", default="", help="mốc cắt nhạc im bặt trước câu twist, cách nhau bằng dấu phẩy (vd: 18.5,42.0 hoặc s6,s14)")
+    ap.add_argument("--twist-dur", type=float, default=0.95, help="độ dài khoảng lặng nhạc trước câu twist (giây, mặc định 0.95)")
     ap.add_argument("--no-music", action="store_true")
     ap.add_argument("--duration", type=float, help="chỉ nhạc khi chưa có assets/vo.wav (giây)")
     a = ap.parse_args()
@@ -242,6 +262,19 @@ def main():
        ";".join(filters) + ";" + "".join(f"[m{k}]" for k in range(n)) +
        f"amix=inputs={n}:normalize=0:duration=longest,atrim=duration={total:.3f}[out]",
        "-map", "[out]", "-ar", "48000", "-ac", "2", music)
+
+    twist_drops = parse_twist_drops(a.twist_drops, timing)
+    if twist_drops:
+        drop_expr = "1.0"
+        for t_drop in reversed(twist_drops):
+            t0 = max(0.0, t_drop - a.twist_dur)
+            t1 = t_drop
+            drop_expr = f"if(between(t,{t0:.2f},{t1:.2f}),0.02,{drop_expr})"
+        music_dropped = os.path.join(tmp, "music_drop.wav")
+        ff("-i", music, "-af", f"volume='{drop_expr}':eval=frame", "-ar", "48000", "-ac", "2", music_dropped)
+        music = music_dropped
+        print(f"  twist-drop: cắt nhạc im bặt {a.twist_dur:.2f}s trước mốc {', '.join(f'{t:.1f}s' for t in twist_drops)}")
+
     raw = os.path.join(tmp, "raw.wav")
     ff("-i", music, "-i", vo_n, "-filter_complex",
        "[1:a]asplit=2[sc][v];[0:a][sc]sidechaincompress=threshold=0.03:ratio=5:attack=15:release=280:makeup=1[d];"

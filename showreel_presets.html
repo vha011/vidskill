@@ -305,6 +305,7 @@
       margin-top: auto; padding-top: 8px; border-top: 1px solid var(--border);
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
+    .card-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
     .copy-btn {
       background: #222a36; color: var(--text); border: 1px solid var(--border);
       padding: 7px 12px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 700;
@@ -313,6 +314,13 @@
     }
     .copy-btn:hover { background: var(--accent); color: #0c0f14; border-color: var(--accent); }
     .copy-btn.copied { background: var(--emerald); color: #fff; border-color: var(--emerald); }
+    .video-btn {
+      background: rgba(203, 247, 62, 0.14); color: var(--accent); border: 1px solid rgba(203, 247, 62, 0.45);
+      padding: 7px 12px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 700;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+      white-space: nowrap;
+    }
+    .video-btn:hover { background: var(--accent); color: #0c0f14; border-color: var(--accent); }
 
     /* Lightbox */
     .lightbox {
@@ -338,6 +346,20 @@
       font-size: 13.5px; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600;
     }
     .lightbox-close:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Video Modal */
+    .video-modal {
+      position: fixed; inset: 0; z-index: 110;
+      background: rgba(5, 7, 10, 0.94); backdrop-filter: blur(10px);
+      display: none; align-items: center; justify-content: center; flex-direction: column; gap: 14px;
+      padding: 24px;
+    }
+    .video-modal.open { display: flex; }
+    .video-modal video {
+      max-width: 88vw; max-height: 78vh; border-radius: 12px;
+      border: 1px solid var(--border); background: #000;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.7);
+    }
   </style>
 </head>
 <body>
@@ -381,6 +403,7 @@
               <button class="ctrl-btn" id="btn-prev">← Trước</button>
               <button class="ctrl-btn" id="btn-play">⏸ Tạm dừng</button>
               <button class="ctrl-btn" id="btn-next">Tiếp →</button>
+              <button class="video-btn" id="btn-reel-video" style="display:none">▶ Xem video</button>
             </div>
             <span class="count-note" id="reel-counter">1 / 14</span>
           </div>
@@ -441,6 +464,12 @@
     <div class="lightbox-cap" id="lb-cap"></div>
   </div>
 
+  <div class="video-modal" id="video-modal" role="dialog" aria-modal="true" aria-label="Xem video mẫu">
+    <button class="lightbox-close" id="vm-close">✕ Đóng (ESC)</button>
+    <video id="vm-video" controls playsinline></video>
+    <div class="lightbox-cap" id="vm-cap"></div>
+  </div>
+
   <script>
     const PRESETS = [
       {
@@ -451,6 +480,7 @@
         supportsB: true,
         category: ["16:9", "themed"],
         badge: "KHUYÊN DÙNG · 114 CARD",
+        video: "video-reference/elon-vox.mp4",
         frames: [
           { src: "showreel_thumbs/explained-vox-cards-1.jpg", label: "Timeline 3 ảnh (Elon Musk)" },
           { src: "showreel_thumbs/explained-vox-cards-2.jpg", label: "Hồ sơ mật Đại bản doanh TX" },
@@ -475,10 +505,11 @@
         supportsB: true,
         category: ["16:9", "themed"],
         badge: "22 LAYOUT · HỖ TRỢ B-ROLL",
+        video: "video-reference/elon-chronicle.mp4",
         frames: [
-          { src: "showreel_thumbs/explained-history-chronicle-1.jpg", label: "Đa ảnh Polaroid (Sage Graph)" },
-          { src: "showreel_thumbs/explained-history-chronicle-2.jpg", label: "Polaroid Starbase & Số liệu 0%" },
-          { src: "showreel_thumbs/explained-history-chronicle-3.jpg", label: "Ảnh tư liệu toàn khung" }
+          { src: "showreel_thumbs/explained-history-chronicle-1.jpg", label: "Filmstrip 35mm · 3 góc nhìn (Ocean Chart)" },
+          { src: "showreel_thumbs/explained-history-chronicle-2.jpg", label: "Bản đồ Natural Earth & Tuyến phóng" },
+          { src: "showreel_thumbs/explained-history-chronicle-3.jpg", label: "Hồ sơ báo chí & Polaroid (Midnight Atlas)" }
         ],
         desc: "Biên niên sử trên giấy (kiểu Chiến tranh Triều Tiên): 22 layout đa dạng (Filmstrip, Đa ảnh Polaroid nối mũi tên, Video B-roll, Bản đồ Natural Earth, Biểu đồ đường/cột, Đối đầu chéo), chữ Barlow Condensed + IBM Plex Mono.",
         bestFor: "Lịch sử dài · Chiến tranh · Địa chính trị · Kinh tế vĩ mô",
@@ -500,6 +531,7 @@
         supportsB: true,
         category: ["16:9", "themed"],
         badge: "V3 · 5.760 TỔ HỢP VỎ",
+        video: "video-reference/elon-dossier.mp4",
         frames: [
           { src: "showreel_thumbs/explained-history-dossier-1.jpg", label: "Số liệu & Lưới đơn vị (Slate Intel)" },
           { src: "showreel_thumbs/explained-history-dossier-2.jpg", label: "Chuỗi dịch chuyển chiến lược" },
@@ -530,6 +562,7 @@
         supportsB: false,
         category: ["16:9", "themed", "special"],
         badge: "80 BỐI CẢNH · ĐA GIỌNG",
+        video: "video-reference/elon-cartoon-hyd.mp4",
         frames: [
           { src: "showreel_thumbs/explained-cartoon-story-hyd-1.jpg", label: "Bối cảnh Showroom + Tên lửa SpaceX" },
           { src: "showreel_thumbs/explained-cartoon-story-hyd-2.jpg", label: "Gigafactory & Thoại 0% thuế" },
@@ -552,6 +585,7 @@
         supportsB: false,
         category: ["16:9", "special"],
         badge: "MỚI · BẢNG CHỨNG CỨ",
+        video: "video-reference/demo-aigeek-sarajevo.mp4",
         frames: [
           { src: "showreel_thumbs/aigeek-documentary-1.jpg", label: "Mở bài Sarajevo 1914 (Evidence Board)" },
           { src: "showreel_thumbs/aigeek-documentary-2.jpg", label: "Bản đồ dây đỏ & Thời Báo Viên" },
@@ -592,6 +626,7 @@
         supportsB: false,
         category: ["9:16", "themed"],
         badge: "DỌC 9:16 · 6 THEME",
+        video: "video-reference/fdi-my-vn-2027.mp4",
         frames: [
           { src: "showreel_thumbs/explained-fdi-timeline-1.jpg", label: "TMĐT VN 2026 (Amber Industrial)" },
           { src: "showreel_thumbs/explained-fdi-timeline-2.jpg", label: "FDI Mỹ 2027 (Emerald Grid)" }
@@ -614,6 +649,7 @@
         supportsB: false,
         category: ["9:16", "themed"],
         badge: "DỌC 9:16 · TERMINAL",
+        video: "video-reference/pnj-khung-hoang-tai-chinh.mp4",
         frames: [
           { src: "showreel_thumbs/explained-data-finance-1.jpg", label: "PNJ Khủng hoảng & LNST 2025 (Midnight Bloomberg)" }
         ],
@@ -633,6 +669,7 @@
         supportsB: false,
         category: ["9:16", "themed"],
         badge: "DỌC 9:16 · BẢN ĐỒ",
+        video: "video-reference/cang-bien-viet-nam.mp4",
         frames: [
           { src: "showreel_thumbs/explained-geo-map-1.jpg", label: "Cảng biển Việt Nam (Tactical Radar)" }
         ],
@@ -654,6 +691,7 @@
         supportsB: false,
         category: ["9:16", "themed"],
         badge: "DỌC 9:16 · ĐIỀU TRA",
+        video: "video-reference/gdp-viet-nam-2026.mp4",
         frames: [
           { src: "showreel_thumbs/explained-investigative-1.jpg", label: "Hồ sơ GDP Việt Nam 2026 (Kraft Archive)" }
         ],
@@ -675,6 +713,7 @@
         supportsB: false,
         category: ["9:16", "themed"],
         badge: "DỌC 9:16 · KINH DOANH",
+        video: "video-reference/california-vo-tran.mp4",
         frames: [
           { src: "showreel_thumbs/explained-gym-business-1.jpg", label: "California Fitness vỡ trận (Asphalt Lime)" }
         ],
@@ -696,6 +735,7 @@
         supportsB: false,
         category: ["9:16", "16:9", "special"],
         badge: "MỚI · 18 NGÀNH NGHỀ CHIBI",
+        video: "video-reference/usa-meat-demo.mp4",
         frames: [
           { src: "showreel_thumbs/explained-oversimplified-chibi-1.jpg", label: "Ẩm thực Mỹ · 3 cảnh Chibi (Bản đồ · Trang trại · BBQ)" }
         ],
@@ -715,6 +755,7 @@
         category: ["16:9", "special"],
         badge: "HOẠT HÌNH 3D · CLIP AI",
         promptKind: "animated3d",
+        video: "video-reference/mario-animation-ai.mp4",
         frames: [
           { src: "showreel_thumbs/animated-story-ai-1.jpg", label: "Cảnh bếp 3D Pixar" },
           { src: "showreel_thumbs/animated-story-ai-2.jpg", label: "Nhân vật đồng nhất" },
@@ -736,10 +777,11 @@
         category: ["9:16", "16:9", "special"],
         badge: "CHẾ ĐỘ C · QUAY THẬT",
         promptKind: "talking-head",
+        video: "video-reference/taylor-swift-stories-2m.mp4",
         frames: [
-          { src: "showreel_thumbs/talking-head-edit-1.jpg", label: "Bản dọc 9:16 TikTok/Reels (Taylor Swift)" },
+          { src: "showreel_thumbs/talking-head-edit-1.jpg", label: "Bản dọc 9:16 · Split trên-dưới & Kinetic" },
           { src: "showreel_thumbs/talking-head-edit-2.jpg", label: "Bản ngang 16:9 · Split-screen & Thẻ nguồn" },
-          { src: "showreel_thumbs/talking-head-edit-3.jpg", label: "Bản ngang 16:9 · Card số liệu 17–22" }
+          { src: "showreel_thumbs/talking-head-edit-3.jpg", label: "Bản ngang 16:9 · Nhạc Emo & Trích dẫn" }
         ],
         desc: "Chép lời tiếng Việt offline trên máy (transcribe_vi.py), tự động bỏ khoảng lặng, cắt câu vấp (retake), thêm phụ đề động, split-screen, card số liệu aurora, cảnh chèn B-roll và SFX.",
         bestFor: "YouTuber · Chuyên gia nói trước ống kính · Podcast cắt ngắn",
@@ -796,6 +838,9 @@
       document.getElementById("reel-desc").textContent = p.desc;
       document.getElementById("reel-counter").textContent = `${reelIdx + 1} / ${PRESETS.length}`;
       document.getElementById("reel-prompt-code").textContent = buildPrompt(p);
+      const reelVideoBtn = document.getElementById("btn-reel-video");
+      reelVideoBtn.style.display = p.video ? "inline-flex" : "none";
+      reelVideoBtn.onclick = () => p.video && openVideoModal(p.id);
 
       const dotsEl = document.getElementById("reel-frame-dots");
       if (p.frames.length > 1) {
@@ -831,7 +876,7 @@
     };
 
     setInterval(() => {
-      if (!reelPlaying) return;
+      if (!reelPlaying || videoOpen) return;
       reelTick += 100;
       document.getElementById("reel-bar").style.width = Math.min(100, (reelTick / REEL_MS) * 100) + "%";
       if (reelTick >= REEL_MS) {
@@ -936,7 +981,10 @@
               <div class="cmd-preview" title="${cmd}">${cmd}</div>
               <div class="card-foot">
                 <span class="count-note">${p.promptKind === 'talking-head' ? 'Thay đường dẫn file quay của anh' : 'Dán thẳng vào chat AI để chạy'}</span>
-                <button class="copy-btn" onclick="copyPrompt(this, '${p.id}')">📋 Copy lệnh</button>
+                <div class="card-actions">
+                  ${p.video ? `<button class="video-btn" onclick="event.stopPropagation(); openVideoModal('${p.id}')">▶ Xem video</button>` : ""}
+                  <button class="copy-btn" onclick="copyPrompt(this, '${p.id}')">📋 Copy lệnh</button>
+                </div>
               </div>
             </div>
           </article>`;
@@ -986,6 +1034,31 @@
     // Lightbox with gallery navigation
     let lbPreset = null;
     let lbIdx = 0;
+    let videoOpen = false;
+
+    window.openVideoModal = (pid) => {
+      const p = PRESETS.find(x => x.id === pid);
+      if (!p || !p.video) return;
+      const modal = document.getElementById("video-modal");
+      const video = document.getElementById("vm-video");
+      video.src = p.video;
+      document.getElementById("vm-cap").textContent = `${p.name} (${p.ratio})`;
+      videoOpen = true;
+      modal.classList.add("open");
+      video.play().catch(() => {});
+    };
+
+    const closeVideoModal = () => {
+      const modal = document.getElementById("video-modal");
+      const video = document.getElementById("vm-video");
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+      modal.classList.remove("open");
+      videoOpen = false;
+    };
+    document.getElementById("vm-close").onclick = closeVideoModal;
+    document.getElementById("video-modal").onclick = (e) => { if (e.target.id === "video-modal") closeVideoModal(); };
 
     function renderLightbox() {
       if (!lbPreset) return;
@@ -1025,6 +1098,10 @@
       renderLightbox();
     };
     document.addEventListener("keydown", (e) => {
+      if (videoOpen) {
+        if (e.key === "Escape") closeVideoModal();
+        return;
+      }
       if (!lbPreset) return;
       if (e.key === "Escape") closeLb();
       if (e.key === "ArrowLeft" && lbPreset.frames.length > 1) {
