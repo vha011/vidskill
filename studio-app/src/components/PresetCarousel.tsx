@@ -23,6 +23,7 @@ type Props = {
 
 const LS_COLLAPSED = "vidskill.presetCollapsed";
 const LS_HEIGHT = "vidskill.presetHeight";
+const LS_VISIBLE = "vidskill.presetVisibleCount";
 
 const readLS = (k: string): string | null => {
   try {
@@ -114,7 +115,10 @@ export default function PresetCarousel({
   const themedCount = useMemo(() => presets.filter((p) => (p.themes?.length ?? 0) > 0).length, [presets]);
   const fixedCount = presets.length - themedCount;
   const [offset, setOffset] = useState(0);
-  const [count, setCount] = useState(3);
+  const [count, setCount] = useState<number>(() => {
+    const v = Number(readLS(LS_VISIBLE));
+    return [2, 3, 4, 5].includes(v) ? v : 3;
+  });
   const [collapsed, setCollapsed] = useState<boolean>(() => readLS(LS_COLLAPSED) === "1");
   const [barHeight, setBarHeight] = useState<number | null>(() => {
     const v = Number(readLS(LS_HEIGHT));
@@ -123,16 +127,12 @@ export default function PresetCarousel({
   });
   const barRef = useRef<HTMLElement>(null);
 
-  // Số card hiển thị theo bề rộng cửa sổ: mỗi card nhắm ~640px (gấp đôi bản ~320px), tối thiểu 1, tối đa 4
-  useEffect(() => {
-    const calc = () => {
-      const w = window.innerWidth;
-      setCount(Math.max(1, Math.min(4, Math.round(w / 640))));
-    };
-    calc();
-    window.addEventListener("resize", calc);
-    return () => window.removeEventListener("resize", calc);
-  }, []);
+  // Số card hiển thị do user chọn ở header panel (2–5, mặc định 3), nhớ vào localStorage;
+  // bề rộng mỗi card = bề rộng panel / số card (flex: 1 1 0 ở .preset-card)
+  const changeVisible = (n: number) => {
+    setCount(n);
+    writeLS(LS_VISIBLE, String(n));
+  };
 
   // Màn hình thấp: chiều cao panel đã lưu không được chiếm quá 45% chiều cao cửa sổ
   useEffect(() => {
@@ -217,6 +217,20 @@ export default function PresetCarousel({
         <span className="spacer" />
         <span className="hint">
           <kbd>←</kbd> <kbd>→</kbd> để lướt
+        </span>
+        <span className="count-picker" role="group" aria-label="Số card hiển thị cùng lúc">
+          <span className="hint">Hiện</span>
+          {[2, 3, 4, 5].map((n) => (
+            <button
+              key={n}
+              className={`count-btn${n === count ? " active" : ""}`}
+              onClick={() => changeVisible(n)}
+              aria-pressed={n === count}
+              title={`Hiện ${n} card cùng lúc`}
+            >
+              {n}
+            </button>
+          ))}
         </span>
         <button className="nav-lg" onClick={() => step(-1)} title="Preset trước (←)" aria-label="Preset trước">
           ◀
