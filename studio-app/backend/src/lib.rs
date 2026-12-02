@@ -737,7 +737,8 @@ fn load_output_override(app: &tauri::AppHandle) -> Option<PathBuf> {
     let raw = std::fs::read_to_string(studio_settings_path(app)?).ok()?;
     let v: serde_json::Value = serde_json::from_str(&raw).ok()?;
     let p = PathBuf::from(v.get("output_dir")?.as_str()?);
-    p.is_dir().then_some(p)
+    // Bản lưu cũ có thể chứa tiền tố `\\?\` (canonicalize trước đây) — làm sạch khi nạp.
+    p.is_dir().then_some(config::strip_extended_prefix(&p))
 }
 
 /// Mở hộp chọn thư mục lưu video (plugin dialog phía Rust).
@@ -770,7 +771,7 @@ fn set_output_dir(
     if !p.is_dir() {
         std::fs::create_dir_all(&p).map_err(|e| e.to_string())?;
     }
-    let canon = std::fs::canonicalize(&p).unwrap_or(p);
+    let canon = config::strip_extended_prefix(&std::fs::canonicalize(&p).unwrap_or(p));
     {
         let mut paths = state.lock().map_err(|e| e.to_string())?;
         paths.output = canon.clone();

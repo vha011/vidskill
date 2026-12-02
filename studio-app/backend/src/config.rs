@@ -83,19 +83,37 @@ fn candidate_roots() -> Vec<PathBuf> {
     out
 }
 
+/// Bỏ tiền tố extended-length (`\\?\`, `\\?\UNC\`) mà `canonicalize()` sinh ra.
+///
+/// Đường dẫn verbatim chỉ hợp với API Win32; `cmd /c` (new-project.bat) và các
+/// script ngoài không mở được path dạng này ("The system cannot find the path
+/// specified."). Chuẩn hoá ngay tại nguồn để mọi `Paths` đều là đường dẫn sạch.
+pub fn strip_extended_prefix(p: &Path) -> PathBuf {
+    let Some(s) = p.to_str() else {
+        return p.to_path_buf();
+    };
+    if let Some(rest) = s.strip_prefix(r"\\?\UNC\") {
+        return PathBuf::from(format!(r"\\{rest}"));
+    }
+    if let Some(rest) = s.strip_prefix(r"\\?\") {
+        return PathBuf::from(rest);
+    }
+    p.to_path_buf()
+}
+
 pub fn detect() -> Paths {
     // Ưu tiên bố cục runtime (máy khách không có vidskill/skills-v2).
     if let Some(dir) = runtime_dir() {
         if is_runtime_dir(&dir) {
             if let Ok(canon) = std::fs::canonicalize(&dir) {
-                return from_runtime(&canon);
+                return from_runtime(&strip_extended_prefix(&canon));
             }
             return from_runtime(&dir);
         }
     }
     for cand in candidate_roots() {
         let cand = match std::fs::canonicalize(&cand) {
-            Ok(c) => c,
+            Ok(c) => strip_extended_prefix(&c),
             Err(_) => continue,
         };
         // TH1: <ROOT> chứa vidskill/
@@ -172,6 +190,22 @@ mod tests {
         assert_eq!(p.output, dir.join("output"));
         assert_eq!(p.runtime.as_deref(), Some(dir.as_path()));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn strip_prefix_extended_length_va_unc() {
+        assert_eq!(
+            strip_extended_prefix(Path::new(r"\\?\D:\Downloads\git")),
+            PathBuf::from(r"D:\Downloads\git")
+        );
+        assert_eq!(
+            strip_extended_prefix(Path::new(r"\\?\UNC\server\share\dir")),
+            PathBuf::from(r"\\server\share\dir")
+        );
+        assert_eq!(
+            strip_extended_prefix(Path::new(r"D:\plain\path")),
+            PathBuf::from(r"D:\plain\path")
+        );
     }
 
     #[test]
