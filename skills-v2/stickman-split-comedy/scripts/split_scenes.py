@@ -101,6 +101,13 @@ def _draw_wall_pattern(draw, W, floor_y, pal, pattern, ink, sw):
     wall = hex_rgb(pal["wall"])
     wall_sh = hex_rgb(pal["wall_shadow"])
     draw.rectangle([0, 0, W, floor_y], fill=wall)
+    # Subtle warm ambient lighting gradient along upper wall for richer cel depth
+    hi_wall = lighten(pal["wall"], 0.14)
+    bands = 16
+    band_h = max(1, int(floor_y * 0.45) // bands)
+    for bi in range(bands):
+        col = mix_rgb(hi_wall, wall, bi / float(bands))
+        draw.rectangle([0, bi * band_h, W, (bi + 1) * band_h], fill=col)
     if pattern == "wainscot_stripe":
         wy = int(floor_y * 0.62)
         draw.rectangle([0, wy, W, floor_y], fill=wall_sh)
@@ -246,25 +253,36 @@ def draw_room_background(img: Image.Image, room: str, pal: dict, wall_pattern: s
     acc2 = hex_rgb(pal["accent2"])
     wood = hex_rgb(pal["wood"])
     floor_y = int(H * 0.62)
-    _draw_wall_pattern(draw, W, floor_y, pal, wall_pattern, ink, sw)
+    # Suppress gallery_frames behind rooms that already have full-wall architectural fixtures
+    eff_pattern = "wainscot_stripe" if (wall_pattern == "gallery_frames" and room in ("office_cubicle", "gym_corner", "hospital_wait", "barbershop", "kitchen_island")) else wall_pattern
+    _draw_wall_pattern(draw, W, floor_y, pal, eff_pattern, ink, sw)
     _draw_floor(draw, W, H, floor_y, pal, ink, sw)
 
     if "patterned_rug" in room_props and room not in ("car_interior", "balcony_night", "rooftop_bar"):
         _draw_room_prop(draw, "patterned_rug", W, H, floor_y, pal, ink, sw)
 
-    anchors = {"primary": (W * 0.50, H * 0.55), "secondary": (W * 0.34, H * 0.57), "pose": "sit"}
+    # Anchors specify exact physical contact_y:
+    # - pose == "sit": hips sit directly on seat cushion surface
+    # - pose in ("table_behind", "bed", "car_dash"): torso hem tucks behind foreground surface (zero gap!)
+    # - pose == "stand": shoes rest directly on floor_y contact line
+    anchors = {"primary": (W * 0.52, H * 0.635), "secondary": (W * 0.32, H * 0.635), "pose": "sit"}
 
     if room == "living_room":
         _draw_window(draw, int(W * 0.58), int(H * 0.16), int(W * 0.34), int(H * 0.34), pal, day_mood, ink, sw)
-        sx0, sy0, sx1, sy1 = int(W * 0.14), int(H * 0.48), int(W * 0.86), int(H * 0.72)
-        draw.rounded_rectangle([sx0, sy0, sx1, sy1], radius=34, fill=acc, outline=ink, width=sw)
-        draw.rounded_rectangle([sx0 + 38, sy0 + 82, sx1 - 38, sy1 - 24], radius=24, fill=lighten(pal["accent"], 0.14), outline=ink, width=sw)
-        draw.rounded_rectangle([sx0 - 16, sy0 + 62, sx0 + 56, sy1 + 12], radius=24, fill=darken(pal["accent"], 0.12), outline=ink, width=sw)
-        draw.rounded_rectangle([sx1 - 56, sy0 + 62, sx1 + 16, sy1 + 12], radius=24, fill=darken(pal["accent"], 0.12), outline=ink, width=sw)
-        draw.rounded_rectangle([sx0 + 54, sy0 + 48, sx0 + 185, sy0 + 150], radius=22, fill=acc2, outline=ink, width=sw)
-        for lx in (sx0 + 30, sx1 - 54):
-            draw.rectangle([lx, sy1, lx + 24, sy1 + 48], fill=wood, outline=ink, width=sw)
-        anchors = {"primary": (W * 0.52, H * 0.55), "secondary": (W * 0.32, H * 0.56), "pose": "sit"}
+        sx0, sy0, sx1, sy1 = int(W * 0.12), int(H * 0.47), int(W * 0.88), int(H * 0.71)
+        seat_top = int(H * 0.625)
+        draw.ellipse([sx0 - 20, sy1 + 30, sx1 + 20, sy1 + 78], fill=darken(pal["floor"], 0.25))
+        draw.rounded_rectangle([sx0, sy0, sx1, seat_top + 40], radius=38, fill=acc, outline=ink, width=sw)
+        draw.rounded_rectangle([sx0 + 44, sy0 + 26, (sx0 + sx1) // 2 - 10, seat_top + 12], radius=26, fill=lighten(pal["accent"], 0.12), outline=ink, width=sw)
+        draw.rounded_rectangle([(sx0 + sx1) // 2 + 10, sy0 + 26, sx1 - 44, seat_top + 12], radius=26, fill=lighten(pal["accent"], 0.12), outline=ink, width=sw)
+        draw.rounded_rectangle([sx0 + 60, sy0 + 82, sx0 + 215, seat_top + 8], radius=26, fill=acc2, outline=ink, width=sw)
+        draw.rounded_rectangle([sx0 + 34, seat_top, sx1 - 34, int(H * 0.675)], radius=24, fill=lighten(pal["accent"], 0.20), outline=ink, width=sw)
+        draw.rounded_rectangle([sx0 + 10, int(H * 0.668), sx1 - 10, sy1], radius=16, fill=darken(pal["accent"], 0.14), outline=ink, width=sw)
+        draw.rounded_rectangle([sx0 - 18, int(H * 0.56), sx0 + 60, sy1 + 8], radius=28, fill=darken(pal["accent"], 0.12), outline=ink, width=sw)
+        draw.rounded_rectangle([sx1 - 60, int(H * 0.56), sx1 + 18, sy1 + 8], radius=28, fill=darken(pal["accent"], 0.12), outline=ink, width=sw)
+        for lx in (sx0 + 34, sx1 - 58):
+            draw.rectangle([lx, sy1, lx + 26, sy1 + 52], fill=wood, outline=ink, width=sw)
+        anchors = {"primary": (W * 0.54, H * 0.635), "secondary": (W * 0.35, H * 0.635), "pose": "sit"}
     elif room == "bedroom":
         hx0, hy0, hx1, hy1 = int(W * 0.10), int(H * 0.31), int(W * 0.94), int(H * 0.62)
         bed_c = hex_rgb(pal["bed"])
@@ -276,31 +294,34 @@ def draw_room_background(img: Image.Image, room: str, pal: dict, wall_pattern: s
         draw.polygon([(int(W * 0.02), int(H * 0.44)), (int(W * 0.14), int(H * 0.44)), (int(W * 0.12), int(H * 0.37)), (int(W * 0.04), int(H * 0.37))], fill=(252, 218, 128), outline=ink)
         draw.rounded_rectangle([int(W * 0.16), int(H * 0.48), int(W * 0.54), int(H * 0.60)], radius=36, fill=(242, 232, 210), outline=ink, width=sw)
         draw.rounded_rectangle([int(W * 0.52), int(H * 0.48), int(W * 0.90), int(H * 0.60)], radius=36, fill=(246, 238, 218), outline=ink, width=sw)
-        anchors = {"primary": (W * 0.62, H * 0.49), "secondary": (W * 0.39, H * 0.51), "pose": "bed"}
+        anchors = {"primary": (W * 0.63, H * 0.632), "secondary": (W * 0.38, H * 0.632), "pose": "bed"}
     elif room == "cafe_booth":
         _draw_window(draw, int(W * 0.10), int(H * 0.16), int(W * 0.46), int(H * 0.34), pal, day_mood, ink, sw)
         draw.rectangle([int(W * 0.64), int(H * 0.22), int(W * 0.92), int(H * 0.44)], fill=(38, 44, 42), outline=wood, width=sw * 2)
         for ry in range(4):
             y_ln = int(H * 0.26) + ry * 42
             draw.line([(int(W * 0.68), y_ln), (int(W * 0.87), y_ln)], fill=(232, 228, 210), width=max(3, sw // 2))
-        draw.rounded_rectangle([int(W * 0.12), int(H * 0.49), int(W * 0.88), int(H * 0.76)], radius=28, fill=acc, outline=ink, width=sw)
-        anchors = {"primary": (W * 0.52, H * 0.56), "secondary": (W * 0.32, H * 0.57), "pose": "table_behind"}
+        draw.rounded_rectangle([int(W * 0.12), int(H * 0.50), int(W * 0.88), int(H * 0.74)], radius=28, fill=acc, outline=ink, width=sw)
+        for bx in range(int(W * 0.24), int(W * 0.80), int(W * 0.18)):
+            draw.line([(bx, int(H * 0.52)), (bx, int(H * 0.66))], fill=darken(pal["accent"], 0.18), width=max(3, sw // 2))
+        anchors = {"primary": (W * 0.54, H * 0.678), "secondary": (W * 0.34, H * 0.678), "pose": "table_behind"}
     elif room == "office_cubicle":
         _draw_window(draw, int(W * 0.56), int(H * 0.16), int(W * 0.36), int(H * 0.32), pal, day_mood, ink, sw)
         draw.rectangle([int(W * 0.10), int(H * 0.22), int(W * 0.48), int(H * 0.44)], fill=(196, 152, 102), outline=wood, width=sw * 2)
         for sx, sy, sc in [(0.14, 0.25, (255, 236, 128)), (0.26, 0.27, (255, 178, 168)), (0.36, 0.24, (168, 228, 255)), (0.18, 0.34, (192, 242, 172))]:
             draw.rectangle([int(W * sx), int(H * sy), int(W * sx) + 84, int(H * sy) + 74], fill=sc, outline=ink, width=max(2, sw // 2))
-        draw.rounded_rectangle([int(W * 0.34), int(H * 0.48), int(W * 0.68), int(H * 0.72)], radius=32, fill=hex_rgb(pal["bed"]), outline=ink, width=sw)
-        anchors = {"primary": (W * 0.51, H * 0.55), "secondary": (W * 0.30, H * 0.57), "pose": "table_behind"}
+        draw.rounded_rectangle([int(W * 0.33), int(H * 0.49), int(W * 0.72), int(H * 0.72)], radius=36, fill=hex_rgb(pal["bed"]), outline=ink, width=sw)
+        anchors = {"primary": (W * 0.53, H * 0.678), "secondary": (W * 0.33, H * 0.678), "pose": "table_behind"}
     elif room == "kitchen_island":
         draw.rectangle([0, int(H * 0.14), int(W * 0.56), int(H * 0.36)], fill=lighten(pal["wood"], 0.18), outline=ink, width=sw)
         draw.line([(int(W * 0.28), int(H * 0.14)), (int(W * 0.28), int(H * 0.36))], fill=ink, width=sw)
         _draw_window(draw, int(W * 0.60), int(H * 0.16), int(W * 0.34), int(H * 0.28), pal, day_mood, ink, sw)
         for ty in range(int(H * 0.38), floor_y, 58):
             draw.line([(0, ty), (W, ty)], fill=mix_rgb(hex_rgb(pal["wall"]), ink, 0.15), width=2)
-        anchors = {"primary": (W * 0.50, H * 0.54), "secondary": (W * 0.31, H * 0.56), "pose": "table_behind"}
+        anchors = {"primary": (W * 0.54, H * 0.678), "secondary": (W * 0.34, H * 0.678), "pose": "table_behind"}
     elif room == "balcony_night":
         draw.rectangle([0, 0, W, floor_y], fill=(24, 34, 58))
+        draw.rectangle([0, int(floor_y * 0.56), W, floor_y], fill=(42, 54, 84))
         draw.ellipse([int(W * 0.72), int(H * 0.18), int(W * 0.86), int(H * 0.18) + int(W * 0.14)], fill=(252, 240, 184))
         for bx, bw, bh in [(0.02, 0.18, 0.34), (0.22, 0.20, 0.46), (0.45, 0.16, 0.28), (0.64, 0.20, 0.42), (0.85, 0.16, 0.32)]:
             x0, y0 = int(W * bx), int(floor_y - H * bh)
@@ -319,7 +340,8 @@ def draw_room_background(img: Image.Image, room: str, pal: dict, wall_pattern: s
         draw.line([(0, ry), (W, ry)], fill=ink, width=sw * 2)
         for rx in range(40, W, 95):
             draw.line([(rx, ry), (rx, floor_y)], fill=ink, width=sw)
-        anchors = {"primary": (W * 0.52, H * 0.56), "secondary": (W * 0.30, H * 0.57), "pose": "stand"}
+        draw.ellipse([int(W * 0.26), int(H * 0.715), int(W * 0.74), int(H * 0.75)], fill=darken(pal["floor"], 0.25))
+        anchors = {"primary": (W * 0.54, H * 0.73), "secondary": (W * 0.32, H * 0.73), "pose": "stand"}
     elif room == "car_interior":
         draw.rectangle([0, 0, W, H], fill=(42, 46, 54))
         sky = (34, 48, 78) if day_mood == "night_city" else (168, 214, 242)
@@ -327,54 +349,83 @@ def draw_room_background(img: Image.Image, room: str, pal: dict, wall_pattern: s
         draw.rectangle([int(W * 0.06) + sw, int(H * 0.42), int(W * 0.94) - sw, int(H * 0.56) - sw], fill=(78, 86, 94))
         draw.polygon([(int(W * 0.44), int(H * 0.42)), (int(W * 0.56), int(H * 0.42)), (int(W * 0.72), int(H * 0.56)), (int(W * 0.28), int(H * 0.56))], fill=(58, 62, 70))
         draw.rounded_rectangle([int(W * 0.39), int(H * 0.20), int(W * 0.61), int(H * 0.25)], radius=12, fill=(32, 34, 38), outline=ink, width=sw)
-        for sx in (0.28, 0.68):
+        for sx in (0.31, 0.67):
             cx = int(W * sx)
-            draw.rounded_rectangle([cx - 145, int(H * 0.44), cx + 145, int(H * 0.84)], radius=48, fill=hex_rgb(pal["bed"]), outline=ink, width=sw)
-            draw.rounded_rectangle([cx - 78, int(H * 0.35), cx + 78, int(H * 0.45)], radius=28, fill=darken(pal["bed"], 0.12), outline=ink, width=sw)
-        anchors = {"primary": (W * 0.64, H * 0.53), "secondary": (W * 0.34, H * 0.54), "pose": "car_dash"}
+            draw.rounded_rectangle([cx - 260, int(H * 0.45), cx + 260, int(H * 0.82)], radius=64, fill=hex_rgb(pal["bed"]), outline=ink, width=sw)
+            draw.rounded_rectangle([cx - 190, int(H * 0.48), cx + 190, int(H * 0.78)], radius=42, fill=lighten(pal["bed"], 0.10), outline=ink, width=max(3, sw // 2))
+            draw.rounded_rectangle([cx - 135, int(H * 0.34), cx + 135, int(H * 0.45)], radius=36, fill=darken(pal["bed"], 0.10), outline=ink, width=sw)
+        anchors = {"primary": (W * 0.66, H * 0.742), "secondary": (W * 0.32, H * 0.742), "pose": "car_dash"}
     elif room == "restaurant_table":
         draw.rounded_rectangle([int(W * 0.22), int(H * 0.17), int(W * 0.78), int(H * 0.48)], radius=240, fill=(232, 224, 206), outline=acc2, width=sw * 2)
-        draw.rounded_rectangle([int(W * 0.14), int(H * 0.50), int(W * 0.86), int(H * 0.76)], radius=30, fill=darken(pal["accent2"], 0.22), outline=ink, width=sw)
-        anchors = {"primary": (W * 0.52, H * 0.55), "secondary": (W * 0.33, H * 0.56), "pose": "table_behind"}
+        draw.rounded_rectangle([int(W * 0.14), int(H * 0.50), int(W * 0.86), int(H * 0.74)], radius=30, fill=darken(pal["accent2"], 0.22), outline=ink, width=sw)
+        anchors = {"primary": (W * 0.54, H * 0.678), "secondary": (W * 0.34, H * 0.678), "pose": "table_behind"}
     elif room == "gym_corner":
         draw.rectangle([int(W * 0.08), int(H * 0.18), int(W * 0.62), int(H * 0.58)], fill=(208, 228, 238), outline=ink, width=sw)
         draw.line([(int(W * 0.16), int(H * 0.24)), (int(W * 0.28), int(H * 0.38))], fill=(255, 255, 255), width=sw * 2)
         draw.rectangle([int(W * 0.68), int(H * 0.24), int(W * 0.92), int(H * 0.46)], fill=acc2, outline=ink, width=sw)
-        draw.rectangle([int(W * 0.18), int(H * 0.64), int(W * 0.82), int(H * 0.69)], fill=(48, 52, 60), outline=ink, width=sw)
-        draw.rectangle([int(W * 0.24), int(H * 0.69), int(W * 0.28), int(H * 0.78)], fill=ink)
-        draw.rectangle([int(W * 0.72), int(H * 0.69), int(W * 0.76), int(H * 0.78)], fill=ink)
-        anchors = {"primary": (W * 0.50, H * 0.56), "secondary": (W * 0.32, H * 0.57), "pose": "sit"}
+        draw.ellipse([int(W * 0.18), int(H * 0.755), int(W * 0.82), int(H * 0.79)], fill=darken(pal["floor"], 0.26))
+        draw.rounded_rectangle([int(W * 0.16), int(H * 0.625), int(W * 0.84), int(H * 0.678)], radius=20, fill=(46, 52, 62), outline=ink, width=sw)
+        draw.line([(int(W * 0.20), int(H * 0.638)), (int(W * 0.80), int(H * 0.638))], fill=(88, 96, 112), width=max(4, sw // 2))
+        draw.rectangle([int(W * 0.24), int(H * 0.678), int(W * 0.285), int(H * 0.772)], fill=ink)
+        draw.rectangle([int(W * 0.715), int(H * 0.678), int(W * 0.76), int(H * 0.772)], fill=ink)
+        anchors = {"primary": (W * 0.52, H * 0.632), "secondary": (W * 0.33, H * 0.632), "pose": "sit"}
     elif room == "hospital_wait":
         draw.rectangle([int(W * 0.12), int(H * 0.20), int(W * 0.54), int(H * 0.44)], fill=(216, 238, 242), outline=ink, width=sw)
         draw.rectangle([int(W * 0.68), int(H * 0.24), int(W * 0.88), int(H * 0.40)], fill=(252, 252, 252), outline=ink, width=sw)
         cx, cy = int(W * 0.78), int(H * 0.32)
         draw.rectangle([cx - 34, cy - 12, cx + 34, cy + 12], fill=(220, 68, 68))
         draw.rectangle([cx - 12, cy - 34, cx + 12, cy + 34], fill=(220, 68, 68))
-        for cx_ch in (0.28, 0.52, 0.76):
+        draw.ellipse([int(W * 0.14), int(H * 0.745), int(W * 0.86), int(H * 0.78)], fill=darken(pal["floor"], 0.24))
+        draw.rectangle([int(W * 0.16), int(H * 0.675), int(W * 0.84), int(H * 0.695)], fill=(72, 78, 86), outline=ink, width=sw)
+        draw.rectangle([int(W * 0.20), int(H * 0.695), int(W * 0.235), int(H * 0.765)], fill=(72, 78, 86), outline=ink, width=sw)
+        draw.rectangle([int(W * 0.765), int(H * 0.695), int(W * 0.80), int(H * 0.765)], fill=(72, 78, 86), outline=ink, width=sw)
+        for cx_ch in (0.27, 0.50, 0.73):
             px = int(W * cx_ch)
-            draw.rounded_rectangle([px - 95, int(H * 0.52), px + 95, int(H * 0.70)], radius=22, fill=acc, outline=ink, width=sw)
-        anchors = {"primary": (W * 0.52, H * 0.56), "secondary": (W * 0.30, H * 0.56), "pose": "sit"}
+            draw.rounded_rectangle([px - 195, int(H * 0.495), px + 195, int(H * 0.632)], radius=28, fill=acc, outline=ink, width=sw)
+            draw.rounded_rectangle([px - 195, int(H * 0.622), px + 195, int(H * 0.676)], radius=22, fill=lighten(pal["accent"], 0.18), outline=ink, width=sw)
+        anchors = {"primary": (W * 0.52, H * 0.632), "secondary": (W * 0.30, H * 0.632), "pose": "sit"}
     elif room == "barbershop":
         draw.rounded_rectangle([int(W * 0.18), int(H * 0.18), int(W * 0.82), int(H * 0.52)], radius=22, fill=(218, 236, 244), outline=wood, width=sw * 2)
         for bx in range(int(W * 0.24), int(W * 0.80), 84):
             draw.ellipse([bx - 14, int(H * 0.18) - 14, bx + 14, int(H * 0.18) + 14], fill=(255, 244, 178), outline=ink, width=3)
-        draw.rounded_rectangle([int(W * 0.30), int(H * 0.50), int(W * 0.70), int(H * 0.76)], radius=28, fill=acc2, outline=ink, width=sw)
-        anchors = {"primary": (W * 0.50, H * 0.56), "secondary": (W * 0.32, H * 0.57), "pose": "sit"}
+        draw.ellipse([int(W * 0.18), int(H * 0.745), int(W * 0.82), int(H * 0.785)], fill=darken(pal["floor"], 0.24))
+        draw.rounded_rectangle([int(W * 0.20), int(H * 0.50), int(W * 0.80), int(H * 0.64)], radius=32, fill=acc2, outline=ink, width=sw)
+        draw.rounded_rectangle([int(W * 0.18), int(H * 0.622), int(W * 0.82), int(H * 0.682)], radius=26, fill=lighten(pal["accent2"], 0.16), outline=ink, width=sw)
+        draw.rectangle([int(W * 0.45), int(H * 0.682), int(W * 0.55), int(H * 0.76)], fill=(120, 128, 138), outline=ink, width=sw)
+        draw.ellipse([int(W * 0.34), int(H * 0.745), int(W * 0.66), int(H * 0.778)], fill=(140, 148, 158), outline=ink, width=sw)
+        anchors = {"primary": (W * 0.56, H * 0.632), "secondary": (W * 0.34, H * 0.632), "pose": "sit"}
     else:
-        draw.rectangle([0, 0, W, floor_y], fill=(38, 30, 56))
-        draw.rectangle([0, int(floor_y * 0.55), W, floor_y], fill=(74, 48, 82))
+        draw.rectangle([0, 0, W, floor_y], fill=(56, 44, 88))
+        draw.rectangle([0, int(floor_y * 0.42), W, floor_y], fill=(138, 72, 102))
+        draw.rectangle([0, int(floor_y * 0.72), W, floor_y], fill=(224, 126, 92))
         for bx, bw, bh in [(0.04, 0.16, 0.30), (0.24, 0.22, 0.42), (0.50, 0.18, 0.35), (0.74, 0.22, 0.44)]:
             x0, y0 = int(W * bx), int(floor_y - H * bh)
-            draw.rectangle([x0, y0, int(x0 + W * bw), floor_y], fill=(26, 20, 42))
-        anchors = {"primary": (W * 0.52, H * 0.55), "secondary": (W * 0.32, H * 0.56), "pose": "table_behind"}
+            draw.rectangle([x0, y0, int(x0 + W * bw), floor_y], fill=(34, 28, 52), outline=ink, width=max(2, sw // 2))
+            for ry_w in range(3):
+                draw.rectangle([x0 + 36, y0 + 36 + ry_w * 56, x0 + 78, y0 + 66 + ry_w * 56], fill=(255, 224, 134))
+        pts_s = [(0, int(H * 0.21)), (int(W * 0.35), int(H * 0.26)), (int(W * 0.72), int(H * 0.23)), (W, int(H * 0.19))]
+        draw.line(pts_s, fill=ink, width=max(3, sw // 2))
+        for lx, ly in [(0.16, 0.235), (0.35, 0.26), (0.54, 0.245), (0.72, 0.23), (0.88, 0.21)]:
+            cx, cy = int(W * lx), int(H * ly)
+            draw.ellipse([cx - 22, cy - 22, cx + 22, cy + 22], fill=(255, 234, 146))
+        anchors = {"primary": (W * 0.54, H * 0.678), "secondary": (W * 0.34, H * 0.678), "pose": "table_behind"}
 
-    blocked_props = {
-        "car_interior": {"ceiling_pendant", "patterned_rug", "table_lamp", "floor_lamp", "bookshelf", "wall_gallery", "cat_sleeping", "mirror_oval", "potted_monstera"},
-        "kitchen_island": {"neon_sign", "wall_clock", "hanging_plant"},
-        "balcony_night": {"patterned_rug", "bookshelf", "wall_gallery", "mirror_oval"},
-    }.get(room, set())
+    allowed_props = {
+        "living_room": {"potted_monstera", "ceiling_pendant", "cat_sleeping", "hanging_plant"},
+        "bedroom": {"potted_monstera", "wall_clock", "ceiling_pendant", "hanging_plant"},
+        "cafe_booth": {"potted_monstera", "ceiling_pendant", "neon_sign", "hanging_plant"},
+        "office_cubicle": {"potted_monstera", "ceiling_pendant", "hanging_plant"},
+        "kitchen_island": {"potted_monstera", "ceiling_pendant"},
+        "balcony_night": {"potted_monstera", "cat_sleeping"},
+        "car_interior": set(),
+        "restaurant_table": {"potted_monstera", "ceiling_pendant", "hanging_plant"},
+        "gym_corner": {"potted_monstera", "ceiling_pendant", "wall_clock"},
+        "hospital_wait": {"potted_monstera", "ceiling_pendant"},
+        "barbershop": {"potted_monstera", "hanging_plant"},
+        "rooftop_bar": {"potted_monstera"},
+    }.get(room, {"potted_monstera", "ceiling_pendant"})
     for rp in room_props:
-        if rp != "patterned_rug" and rp not in blocked_props:
+        if rp != "patterned_rug" and rp in allowed_props:
             _draw_room_prop(draw, rp, W, H, floor_y, pal, ink, sw)
     return anchors
 
@@ -464,7 +515,7 @@ def _draw_hand_prop(draw, prop: str, hx: float, hy: float, scale: float, ink, sw
 def draw_stickman(
     draw: ImageDraw.ImageDraw,
     cx: float,
-    cy: float,
+    contact_y: float,
     scale: float,
     char_cfg: dict,
     emotion: str = "happy",
@@ -478,11 +529,26 @@ def draw_stickman(
 ):
     s = scale
     head_r = 96 * s
-    hx, hy = cx, cy - 175 * s
     outfit = hex_rgb(char_cfg.get("outfit_color", "#8E8349"))
     hair_style = char_cfg.get("hair", "ponytail")
     hair_col = hex_rgb(char_cfg.get("hair_color", "#E6C174"))
     body_style = char_cfg.get("body", "dress")
+
+    # Derive hip_y and head position directly from physical contact_y so character NEVER floats
+    torso_h = 144 * s
+    if pose == "sit":
+        hip_y = contact_y - 12 * s
+        torso_bottom = contact_y + 18 * s
+    elif pose == "stand":
+        hip_y = contact_y - 205 * s
+        torso_bottom = hip_y + 38 * s
+    else:
+        torso_bottom = contact_y
+        hip_y = contact_y - 36 * s
+
+    neck_y = hip_y - torso_h
+    hy = neck_y - head_r + 4 * s
+    hx = cx
 
     if hair_style == "ponytail":
         px, py = hx - facing * head_r * 0.96, hy - head_r * 0.10
@@ -492,28 +558,29 @@ def draw_stickman(
             bx, by = hx + side * head_r * 0.88, hy - head_r * 0.36
             draw.ellipse([bx - 36 * s, by - 36 * s, bx + 36 * s, by + 36 * s], fill=hair_col, outline=ink, width=sw)
 
-    hip_y = cy + 62 * s
     if pose == "sit":
-        kx, ky = cx + facing * 112 * s, hip_y + 16 * s
-        fx, fy = kx + facing * 28 * s, hip_y + 195 * s
+        thigh_y = contact_y + 4 * s
+        kx, ky = cx + facing * 108 * s, thigh_y + 4 * s
+        fx, fy = kx + facing * 22 * s, contact_y + 185 * s
         for off in (-18 * s, 18 * s):
-            draw.line([(cx + off * 0.5, hip_y), (kx + off * 0.5, ky), (fx + off * 0.4, fy)], fill=ink, width=int(sw * 1.45), joint="curve")
+            draw.line([(cx + off * 0.4, thigh_y), (kx + off * 0.5, ky), (fx + off * 0.4, fy)], fill=ink, width=int(sw * 1.45), joint="curve")
             draw.line([(fx + off * 0.4, fy), (fx + off * 0.4 + facing * 38 * s, fy + 6 * s)], fill=ink, width=int(sw * 1.45))
     elif pose == "stand":
         for side in (-1, 1):
-            draw.line([(cx + side * 24 * s, hip_y), (cx + side * 42 * s, hip_y + 210 * s)], fill=ink, width=int(sw * 1.5))
+            fx_s = cx + side * 34 * s
+            draw.line([(cx + side * 22 * s, hip_y), (fx_s, contact_y)], fill=ink, width=int(sw * 1.5))
+            draw.line([(fx_s, contact_y), (fx_s + facing * 32 * s, contact_y)], fill=ink, width=int(sw * 1.5))
 
-    neck_y = hy + head_r - 4 * s
     if body_style == "dress":
-        pts = [(cx - 26 * s, neck_y), (cx + 26 * s, neck_y), (cx + 68 * s, hip_y + 42 * s), (cx - 62 * s, hip_y + 42 * s)]
+        pts = [(cx - 26 * s, neck_y), (cx + 26 * s, neck_y), (cx + 68 * s, torso_bottom), (cx - 62 * s, torso_bottom)]
         draw.polygon(pts, fill=outfit, outline=ink)
         draw.line(pts + [pts[0]], fill=ink, width=sw)
     elif body_style == "bare_white":
-        pts = [(cx - 34 * s, neck_y), (cx + 34 * s, neck_y), (cx + 52 * s, hip_y + 40 * s), (cx - 52 * s, hip_y + 40 * s)]
+        pts = [(cx - 34 * s, neck_y), (cx + 34 * s, neck_y), (cx + 52 * s, torso_bottom), (cx - 52 * s, torso_bottom)]
         draw.polygon(pts, fill=(250, 248, 244), outline=ink)
         draw.line(pts + [pts[0]], fill=ink, width=sw)
     else:
-        draw.rounded_rectangle([cx - 54 * s, neck_y, cx + 54 * s, hip_y + 22 * s], radius=int(24 * s), fill=outfit, outline=ink, width=sw)
+        draw.rounded_rectangle([cx - 54 * s, neck_y, cx + 54 * s, torso_bottom], radius=int(24 * s), fill=outfit, outline=ink, width=sw)
 
     sh_y = neck_y + 24 * s
     draw.line([(cx - facing * 28 * s, sh_y), (cx - facing * 76 * s, sh_y + 102 * s), (cx - facing * 18 * s, sh_y + 150 * s)], fill=ink, width=int(sw * 1.35), joint="curve")

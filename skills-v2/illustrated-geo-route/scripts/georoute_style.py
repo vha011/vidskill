@@ -122,6 +122,54 @@ CARTO_PALETTES = {
         "route": "#FF9F1C", "route_alt": "#FFBF69", "title_hi": "#FFE066",
         "ribbon": "#E71D36", "sub_hi": "#FFD166", "ink": "#1A1C14",
     },
+    "neon_atlas": {
+        "land": "#2B2D42", "land_edge": "#1A1B2A", "neighbor": "#3E4259",
+        "ocean_top": "#16192B", "ocean_bot": "#0B0D18", "river": "#222944",
+        "route": "#00F5D4", "route_alt": "#FF2E88", "title_hi": "#00F5D4",
+        "ribbon": "#FF2E88", "sub_hi": "#FFE14D", "ink": "#0A0B14",
+    },
+    "tropical_coral": {
+        "land": "#F26A4F", "land_edge": "#C94932", "neighbor": "#F7E6CA",
+        "ocean_top": "#1FB5B0", "ocean_bot": "#117B82", "river": "#36C9C3",
+        "route": "#FFE64D", "route_alt": "#FFFFFF", "title_hi": "#FFF066",
+        "ribbon": "#1D3557", "sub_hi": "#FFE64D", "ink": "#1A1C22",
+    },
+    "midnight_radar": {
+        "land": "#1D3C34", "land_edge": "#102620", "neighbor": "#2A4741",
+        "ocean_top": "#0F2229", "ocean_bot": "#071318", "river": "#17333D",
+        "route": "#B8FF3C", "route_alt": "#38E8FF", "title_hi": "#B8FF3C",
+        "ribbon": "#FF4757", "sub_hi": "#B8FF3C", "ink": "#071012",
+    },
+    "sakura_kyoto": {
+        "land": "#E88D9E", "land_edge": "#BF6578", "neighbor": "#F7ECEE",
+        "ocean_top": "#4A6FA5", "ocean_bot": "#2D4B78", "river": "#6389BD",
+        "route": "#FFE066", "route_alt": "#FFF5F7", "title_hi": "#FFE66D",
+        "ribbon": "#C92A4C", "sub_hi": "#FFE066", "ink": "#1E1520",
+    },
+    "emerald_jungle": {
+        "land": "#2D936C", "land_edge": "#1C6B4D", "neighbor": "#DCE8D5",
+        "ocean_top": "#215A78", "ocean_bot": "#11384F", "river": "#317394",
+        "route": "#FFD13B", "route_alt": "#FF7849", "title_hi": "#FFE055",
+        "ribbon": "#E63946", "sub_hi": "#FFD13B", "ink": "#10201A",
+    },
+    "sunset_sahara": {
+        "land": "#E07A38", "land_edge": "#B5581E", "neighbor": "#F5DFC2",
+        "ocean_top": "#4F4A7D", "ocean_bot": "#2C2852", "river": "#666099",
+        "route": "#FFE156", "route_alt": "#6BF0E0", "title_hi": "#FFE666",
+        "ribbon": "#C82842", "sub_hi": "#FFE156", "ink": "#1E1614",
+    },
+    "nordic_frost": {
+        "land": "#6C91B0", "land_edge": "#4A6E8C", "neighbor": "#E6EEF4",
+        "ocean_top": "#2B4157", "ocean_bot": "#182738", "river": "#3B5773",
+        "route": "#FF9F1C", "route_alt": "#72EFDD", "title_hi": "#FFD166",
+        "ribbon": "#E63946", "sub_hi": "#FFD166", "ink": "#101A24",
+    },
+    "golden_dynasty": {
+        "land": "#C43B3B", "land_edge": "#942222", "neighbor": "#F2E2C4",
+        "ocean_top": "#24495E", "ocean_bot": "#132C3B", "river": "#33607A",
+        "route": "#FFD447", "route_alt": "#FFF3C4", "title_hi": "#FFD447",
+        "ribbon": "#1D3557", "sub_hi": "#FFD447", "ink": "#1A1212",
+    },
 }
 
 OCEAN_TEXTURES = [
@@ -213,6 +261,7 @@ def signature_of(plan: dict) -> str:
 
 
 def plan_style(storyboard: dict, history: list[dict], seed: int | None = None) -> dict:
+    forced_theme = storyboard.get("theme")
     if seed is None:
         seed = random.SystemRandom().randint(1, 2**31 - 1)
     rng = random.Random(seed)
@@ -234,7 +283,10 @@ def plan_style(storyboard: dict, history: list[dict], seed: int | None = None) -
         vehicle = _pick_least_used(VEHICLES, counts["vehicle"], last.get("vehicle"), rng)
         mascot = _pick_least_used(MASCOTS, counts["mascot"], last.get("mascot"), rng)
         mascot_corner = "bottom_right" if last.get("mascot_corner") == "bottom_left" else "bottom_left"
-        palette = _pick_least_used(list(CARTO_PALETTES.keys()), counts["palette"], last.get("palette"), rng)
+        if forced_theme and forced_theme in CARTO_PALETTES:
+            palette = forced_theme
+        else:
+            palette = _pick_least_used(list(CARTO_PALETTES.keys()), counts["palette"], last.get("palette"), rng)
         ocean_texture = _pick_least_used(OCEAN_TEXTURES, counts["ocean_texture"], last.get("ocean_texture"), rng)
         paper_texture = _pick_least_used(PAPER_TEXTURES, counts["paper_texture"], last.get("paper_texture"), rng)
         ribbon_style = _pick_least_used(RIBBON_STYLES, counts["ribbon_style"], last.get("ribbon_style"), rng)
@@ -280,6 +332,10 @@ def apply_plan_to_storyboard(sb: dict, plan: dict) -> dict:
 def cmd_plan(args):
     sb_path = Path(args.storyboard)
     sb = json.loads(sb_path.read_text(encoding="utf-8"))
+    if getattr(args, "theme", None):
+        if args.theme not in CARTO_PALETTES:
+            raise SystemExit(f"Unknown theme '{args.theme}'. Available: {', '.join(CARTO_PALETTES.keys())}")
+        sb["theme"] = args.theme
     hist_path = Path(args.history) if args.history else DEFAULT_HISTORY
     history = load_history(hist_path)
     plan = plan_style(sb, history, seed=args.seed)
@@ -350,9 +406,12 @@ def main():
     sp.add_argument("storyboard")
     sp.add_argument("--out")
     sp.add_argument("--seed", type=int, default=None)
+    sp.add_argument("--theme", help="Lock a specific cartography color theme")
     sp.add_argument("--history")
     sp.add_argument("--no-record", action="store_true")
     sp.set_defaults(func=cmd_plan)
+    st = sub.add_parser("themes", help="List available cartography themes")
+    st.set_defaults(func=lambda _a: print("\n".join(CARTO_PALETTES.keys())))
     ss = sub.add_parser("show")
     ss.add_argument("storyboard")
     ss.set_defaults(func=cmd_show)
