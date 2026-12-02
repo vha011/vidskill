@@ -111,10 +111,14 @@ export default function ServerSettings({ open, onClose, onToast }: Props) {
               <li>Device ID: {view.device_id}</li>
               <li>AI router: {view.ai_has_key ? "✓ đã có key" : "✗ chưa có key"}{view.ai_base_url ? ` — ${view.ai_base_url}` : ""}</li>
             </ul>
-            <div className="field">
+            <label className="field">
               <span>Địa chỉ server</span>
-              <div>ẩn</div>
-            </div>
+              <input
+                value={baseUrl}
+                onChange={(e) => setBaseUrl(e.target.value)}
+                placeholder="https://8642-….instabox.tech"
+              />
+            </label>
             <label className="field">
               <span>Activation key (để trống = giữ nguyên key cũ)</span>
               <input
