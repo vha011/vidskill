@@ -235,26 +235,22 @@ pub async fn muse_import_cookies(
     Ok(value)
 }
 
-const DASHBOARD_WINDOW: &str = "muse-dashboard";
-
 /// Mở trang web quản trị của muse2api (`GET /dashboard` — trang HTML thật của
-/// muse2api, tự hỏi admin key trong trình duyệt) trong cửa sổ WebView2 riêng
-/// để khách tự kiểm tra tài khoản/kết nối.
+/// muse2api, tự hỏi admin key trong trình duyệt) bằng TRÌNH DUYỆT MẶC ĐỊNH của
+/// hệ điều hành (plugin opener, cùng cơ chế `muse_open_extensions`).
+///
+/// Bản trước mở cửa sổ WebView2 riêng và ra TRANG TRẮNG: kiểm chứng trên máy
+/// thật cho thấy `GET /dashboard` trả 200 text/html (~100 KB, HTML tự chứa)
+/// nên lỗi nằm ở cửa sổ WebView2 (nạp ngay khi cổng vừa mở, không tải lại),
+/// không phải ở server — bỏ hẳn đường WebView2 cho nút này. Việc khởi động
+/// muse2api + chờ cổng 18610 sẵn sàng vẫn do frontend đảm nhiệm trước khi
+/// gọi lệnh này (xem `openDashboard` trong MuseConnect.tsx).
 #[tauri::command]
 pub fn muse_open_dashboard(app: tauri::AppHandle) -> Result<(), String> {
-    if let Some(w) = app.get_webview_window(DASHBOARD_WINDOW) {
-        let _ = w.set_focus();
-        return Ok(());
-    }
-    let url: tauri::Url = format!("{MUSE2API_BASE}/dashboard")
-        .parse()
-        .map_err(|e| format!("URL không hợp lệ: {e}"))?;
-    tauri::WebviewWindowBuilder::new(&app, DASHBOARD_WINDOW, tauri::WebviewUrl::External(url))
-        .title("muse2api — Dashboard")
-        .inner_size(1120.0, 800.0)
-        .build()
-        .map_err(|e| format!("Không mở được trang web muse2api: {e}"))?;
-    Ok(())
+    use tauri_plugin_opener::OpenerExt;
+    app.opener()
+        .open_url(format!("{MUSE2API_BASE}/dashboard"), None::<&str>)
+        .map_err(|e| format!("Không mở được trang web muse2api: {e}"))
 }
 
 /// Lối dự phòng: mở trang quản lý extension của Chrome.
