@@ -1534,3 +1534,142 @@ kbd {
   flex: 1;
   min-height: 0;
 }
+
+/* ---------- Trang Upload Giọng Riêng (cửa sổ clone-voice) ---------- */
+.clone-page {
+  padding: 18px 22px 26px;
+  max-width: 1180px;
+  margin: 0 auto;
+}
+.clone-head h1 {
+  margin: 0 0 10px;
+  font-size: 22px;
+}
+.clone-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.clone-badge {
+  border: 1px solid var(--border);
+  background: var(--bg-soft);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12px;
+}
+.clone-cols {
+  display: grid;
+  grid-template-columns: minmax(280px, 5fr) minmax(380px, 7fr);
+  gap: 18px;
+  align-items: start;
+}
+.clone-drop {
+  border: 2px dashed rgba(203, 247, 62, 0.45);
+  border-radius: 12px;
+  padding: 28px 20px;
+  text-align: center;
+  cursor: pointer;
+  background: rgba(203, 247, 62, 0.05);
+}
+.clone-drop:hover {
+  background: rgba(203, 247, 62, 0.1);
+}
+.clone-drop-icon {
+  font-size: 34px;
+}
+.clone-drop-title {
+  font-weight: 600;
+  margin: 8px 0 6px;
+}
+.clone-files {
+  list-style: none;
+  margin: 10px 0;
+  padding: 0;
+  text-align: left;
+}
+.clone-files li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  margin-bottom: 5px;
+  background: var(--bg-soft);
+  font-size: 12.5px;
+  word-break: break-all;
+}
+.clone-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.clone-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12.5px;
+}
+.clone-field input[type="text"],
+.clone-field select,
+.clone-field textarea {
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-soft);
+  color: inherit;
+  font: inherit;
+}
+.clone-row3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+}
+.clone-row2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.clone-speed {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.clone-speed input[type="range"] {
+  flex: 1;
+}
+.clone-speed-presets {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.clone-check {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 13px;
+  cursor: pointer;
+}
+.clone-gen {
+  padding: 12px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.clone-log {
+  font-size: 12px;
+  word-break: break-word;
+}
+.clone-error {
+  color: #ff8a8a;
+  font-size: 13px;
+}
+.clone-done {
+  color: #4ade80;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.clone-audio {
+  width: 100%;
+}

@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { VOICES, type Voice } from "../data/catalog";
 import { api, isTauri } from "../lib/api";
 
 type ClonedVoice = { id: string; gender: string; description: string };
 
-const baseName = (p: string) => p.split(/[\\/]/).pop() ?? p;
+/** Key bàn giao file kéo-thả sang cửa sổ clone giọng (CloneVoicePage đọc khi mở). */
+const LS_CLONE_DROP = "vidskill.cloneDropFiles";
 
 type Props = {
   selectedVoice: string | null;
@@ -45,11 +47,6 @@ export default function VoiceStudio({
   // ---------- Giọng đã clone (qua clone_voice.py) ----------
   const [clones, setClones] = useState<ClonedVoice[]>([]);
   const [cloneOnly, setCloneOnly] = useState(false);
-  const [showCloneForm, setShowCloneForm] = useState(false);
-  const [cloneName, setCloneName] = useState("");
-  const [cloneFiles, setCloneFiles] = useState<string[]>([]);
-  const [cloning, setCloning] = useState(false);
-  const [cloneLog, setCloneLog] = useState("");
   const [sayingId, setSayingId] = useState<string | null>(null);
   const pathsRef = useRef<{ output: string } | null>(null);
 
@@ -69,7 +66,25 @@ export default function VoiceStudio({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Kéo thả file audio vào cửa sổ app → thêm vào danh sách file mẫu clone.
+  // Cửa sổ clone giọng báo có giọng mới → nạp lại danh sách.
+  useEffect(() => {
+    if (!isTauri()) return;
+    let un: (() => void) | undefined;
+    let alive = true;
+    listen("clone:changed", () => void loadClones())
+      .then((u) => {
+        if (alive) un = u;
+        else u();
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+      un?.();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Kéo thả file audio vào cửa sổ app → bàn giao sang cửa sổ clone giọng và mở nó.
   useEffect(() => {
     if (!isTauri()) return;
     let un: (() => void) | undefined;
@@ -77,11 +92,15 @@ export default function VoiceStudio({
     getCurrentWebview()
       .onDragDropEvent((ev) => {
         if (ev.payload.type !== "drop") return;
-        const audio = ev.payload.paths.filter((p) => /\.(wav|mp3|m4a|flac|ogg)$/i.test(p));
+        const audio = ev.payload.paths.filter((p) => /\.(wav|mp3|m4a|flac|ogg|webm)$/i.test(p));
         if (audio.length) {
-          setCloneFiles((prev) => [...prev, ...audio.filter((p) => !prev.includes(p))]);
-          setShowCloneForm(true);
-          onToast(`Đã nhận ${audio.length} file audio mẫu cho giọng clone.`);
+          try {
+            localStorage.setItem(LS_CLONE_DROP, JSON.stringify(audio));
+          } catch {
+            /* bỏ qua */
+          }
+          void api.openCloneWindow().catch(() => {});
+          onToast(`Đã nhận ${audio.length} file audio mẫu — tiếp tục ở cửa sổ Upload Giọng.`);
         }
       })
       .then((u) => {
@@ -97,66 +116,32 @@ export default function VoiceStudio({
 
   const cloneAsVoices: Voice[] = useMemo(
     () =>
-      clones.map((c) => ({
-        id: c.id,
-        file: "",
-        gender: c.gender === "Nam" ? "Nam" : "Nữ",
-        region: "Nam",
-        style: c.description || "Giọng clone",
-        star: false,
-        num: 0,
-        cloned: true,
-      })),
+      clones.map((c) => {
+        // Metadata do trang Upload Giọng ghi vào description:
+        // "{Giới tính} · Miền {vùng} · {Phong cách} · Mẫu:{…}→Đọc:{…} · {tốc độ}x"
+        const parts = (c.description || "").split(" · ").map((s) => s.trim());
+        const regionPart = parts.find((x) => x.startsWith("Miền "))?.replace("Miền ", "");
+        const region = regionPart === "Bắc" || regionPart === "Trung" ? regionPart : "Nam";
+        return {
+          id: c.id,
+          file: "",
+          gender: c.gender === "Nam" || parts[0] === "Nam" ? "Nam" : "Nữ",
+          region,
+          style: c.description || "Giọng clone",
+          star: false,
+          num: 0,
+          cloned: true,
+        } as Voice;
+      }),
     [clones],
   );
 
-  const pickFiles = async () => {
+  /** Mở cửa sổ riêng chứa trang Upload Giọng Riêng (thay form clone inline cũ). */
+  const openClone = async () => {
     try {
-      const picked = await api.pickAudioFiles();
-      if (picked.length) {
-        setCloneFiles((prev) => [...prev, ...picked.filter((p) => !prev.includes(p))]);
-      }
+      await api.openCloneWindow();
     } catch (e) {
       onToast(String(e), "err");
-    }
-  };
-
-  const doClone = async () => {
-    const name = cloneName.trim();
-    if (!name) {
-      onToast("Hãy đặt tên cho giọng clone.", "err");
-      return;
-    }
-    if (cloneFiles.length === 0) {
-      onToast("Hãy chọn ít nhất 1 file audio mẫu.", "err");
-      return;
-    }
-    setCloning(true);
-    setCloneLog("Đang nhân bản giọng…");
-    try {
-      const r = await api.cloneVoice(
-        { action: "add", name, audio: cloneFiles },
-        (_stream, text) => setCloneLog(text),
-      );
-      if (!r.ok) {
-        let msg = "Clone thất bại.";
-        try {
-          msg = (JSON.parse(r.raw) as { error?: string }).error || msg;
-        } catch {
-          /* giữ thông báo mặc định */
-        }
-        onToast(msg, "err");
-        return;
-      }
-      onToast(`Đã clone giọng “${name}”.`);
-      setCloneName("");
-      setCloneFiles([]);
-      setCloneLog("");
-      await loadClones();
-    } catch (e) {
-      onToast(String(e), "err");
-    } finally {
-      setCloning(false);
     }
   };
 
@@ -268,14 +253,6 @@ export default function VoiceStudio({
 
   const onAudioEnd = () => setPlayingId(null);
 
-  // Mở form clone: bảo đảm panel đủ cao để điền form (mặc định 1 dòng giọng thì form bị cắt)
-  useEffect(() => {
-    if (!showCloneForm) return;
-    if (collapsed) onToggle();
-    else if (height < 320) onHeightChange(340);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showCloneForm]);
-
   // Kéo cạnh trên để đổi chiều cao panel (kéo lên = cao hơn); sàn 132 = đúng 1 dòng giọng
   const onResizeDown = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -353,9 +330,9 @@ export default function VoiceStudio({
           Clone ({clones.length})
         </button>
         <button
-          className={showCloneForm ? "primary" : "ghost"}
-          onClick={() => setShowCloneForm((v) => !v)}
-          title="Mở/đóng form clone giọng mới"
+          className="ghost"
+          onClick={() => void openClone()}
+          title="Mở trang Upload Giọng Riêng trong cửa sổ mới"
         >
           ＋ Clone giọng
         </button>
@@ -372,36 +349,6 @@ export default function VoiceStudio({
 
       {!collapsed ? (
         <>
-        {showCloneForm ? (
-        <div className="clone-box">
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-            <strong>Clone giọng mới</strong>
-            <input
-              type="text"
-              placeholder="Tên giọng (vd: Giọng của tôi)"
-              value={cloneName}
-              onChange={(e) => setCloneName(e.target.value)}
-              style={{ flex: "1 1 180px" }}
-            />
-            <button className="ghost" onClick={pickFiles}>
-              Chọn file mẫu…
-            </button>
-            <button className="primary" onClick={doClone} disabled={cloning}>
-              {cloning ? "Đang clone…" : "Clone giọng"}
-            </button>
-          </div>
-          <div className="dim" style={{ marginTop: 6 }}>
-            {cloneFiles.length
-              ? cloneFiles.map(baseName).join(" · ")
-              : "Chưa chọn file — bấm “Chọn file mẫu…” hoặc kéo thả file .wav/.mp3 vào cửa sổ app (20–60 giây giọng rõ, không nhạc nền)."}
-          </div>
-          {cloneLog ? (
-            <div className="dim" style={{ marginTop: 4 }}>
-              {cloneLog}
-            </div>
-          ) : null}
-        </div>
-        ) : null}
         <div className="voice-grid">
           {list.length === 0 ? (
             <div className="dim" style={{ gridColumn: "1 / -1", padding: 14 }}>

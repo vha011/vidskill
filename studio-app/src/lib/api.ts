@@ -93,12 +93,20 @@ export type TimingSentence = {
 export type Timing = { total: number; sentences: TimingSentence[] };
 
 export type CloneVoiceArgs = {
-  action: "list" | "add" | "remove" | "say";
+  action: "list" | "add" | "remove" | "say" | "gen";
   name?: string | null;
   audio?: string[] | null;
   text?: string | null;
   outPath?: string | null;
   noDenoise?: boolean | null;
+  /** Metadata giọng clone (giới tính · miền · phong cách · ngôn ngữ · tốc độ) — lưu vào description của VieNeu. */
+  desc?: string | null;
+  /** Tốc độ đọc (0.8–1.5) — áp bằng atempo lên bản gen thử, đồng thời lưu trong desc. */
+  speed?: number | null;
+  /** Tự cắt khoảng lặng đầu/cuối + chuẩn hoá âm lượng khi convert mẫu (mặc định bật). */
+  trimSilence?: boolean | null;
+  /** Tự cắt 45s tối ưu nếu file mẫu dài hơn 60 giây (mặc định bật). */
+  trimLong?: boolean | null;
 };
 
 export type CloneResult = { ok: boolean; raw: string; log: string[] };
@@ -285,6 +293,7 @@ function demo<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
     case "ai_edit_project":
       return Promise.reject(new Error("Tính năng AI chỉ chạy trong app Tauri"));
     case "muse_open_dashboard":
+    case "open_clone_window":
       return Promise.resolve(undefined as unknown as T);
     case "muse_status":
       return Promise.resolve({
@@ -513,6 +522,8 @@ export const api = {
   },
   /** Mở hộp chọn file audio mẫu (plugin dialog phía Rust). */
   pickAudioFiles: () => call<string[]>("pick_audio_files"),
+  /** Mở cửa sổ riêng chứa trang Upload Giọng Riêng (clone giọng). */
+  openCloneWindow: () => call<void>("open_clone_window"),
   /** Mở hộp chọn thư mục lưu video; null khi người dùng huỷ chọn. */
   pickOutputDir: () => call<string | null>("pick_output_dir"),
   /** Áp dụng + lưu bền thư mục output mới, trả về đường dẫn đã chuẩn hoá. */

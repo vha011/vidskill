@@ -5,6 +5,11 @@
   python clone_voice.py add    --name "<Tên giọng>" --audio "<file hoặc nhiều file>" [--desc "..."]
   python clone_voice.py remove --name "<Tên giọng>"
   python clone_voice.py say    --name "<Tên giọng>" --text "<câu>" --out preview.wav
+  python clone_voice.py gen    --name "<Tên giọng>" --audio <file...> --text "<câu mẫu>" --out preview.wav [--desc "..."] [--speed 1.0] [--no-trim-silence] [--no-trim-long]
+
+`gen` là luồng của trang Upload Giọng trong Studio: convert mẫu về WAV 48 kHz mono
+16-bit PCM bằng ffmpeg (cắt khoảng lặng/chuẩn hoá/cắt 45s theo cờ), enroll giọng,
+rồi gen ngay câu mẫu nghe thử (tốc độ áp bằng atempo vì VieNeu không có tham số tốc độ).
 
 Kho giọng: `~/.vieneu/user_voices_v3_turbo.json` (biến môi trường `VIENEU_HOME` đổi thư mục gốc).
 Đây **chính là** file mà app Gradio của VieNeu dùng, nên giọng clone ở đây xuất hiện luôn
@@ -238,6 +243,126 @@ def cmd_say(args) -> int:
     return 0
 
 
+
+def _ffmpeg() -> str:
+    import shutil
+
+    ff = shutil.which("ffmpeg")
+    if not ff:
+        raise RuntimeError("Không tìm thấy ffmpeg trong PATH — không convert được file mẫu về WAV 48 kHz.")
+    return ff
+
+
+def _run_ffmpeg(args) -> None:
+    import subprocess
+
+    flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
+    res = subprocess.run([_ffmpeg(), "-y", *args], capture_output=True, text=True, creationflags=flags)
+    if res.returncode != 0:
+        tail = (res.stderr or "").strip()[-400:]
+        raise RuntimeError(f"ffmpeg lỗi: {tail}")
+
+
+def _convert_ref(inputs, workdir: str, trim_silence: bool, trim_long: bool):
+    """Convert từng file mẫu về WAV 48 kHz · mono · 16-bit PCM (đúng badge trên trang
+    Upload Giọng), nối nhiều file thành một mẫu; tuỳ chọn cắt khoảng lặng đầu/cuối +
+    chuẩn hoá âm lượng, và cắt 45s tối ưu khi clip dài hơn 60s.
+    Trả (đường dẫn file mẫu đã convert, số giây)."""
+    import soundfile as sf
+
+    converted = []
+    for idx, src in enumerate(inputs):
+        dst = os.path.join(workdir, f"ref_{idx}.wav")
+        af = []
+        if trim_silence:
+            af += [
+                "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.1",
+                "areverse",
+                "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.1",
+                "areverse",
+                "loudnorm=I=-16:TP=-1.5:LRA=11",
+            ]
+        af.append("aresample=48000")
+        _run_ffmpeg(["-i", src, "-vn", "-ac", "1", "-ar", "48000", "-sample_fmt", "s16", "-af", ",".join(af), dst])
+        converted.append(dst)
+    ref = converted[0]
+    if len(converted) > 1:
+        list_file = os.path.join(workdir, "concat.txt")
+        with open(list_file, "w", encoding="utf-8") as f:
+            for c in converted:
+                f.write("file '" + c.replace("\\", "/") + "'\n")
+        merged = os.path.join(workdir, "ref_merged.wav")
+        _run_ffmpeg(["-f", "concat", "-safe", "0", "-i", list_file, "-c", "copy", merged])
+        ref = merged
+    secs = float(sf.info(ref).duration)
+    if trim_long and secs > 60:
+        orig = secs
+        cut = os.path.join(workdir, "ref_45.wav")
+        _run_ffmpeg(["-i", ref, "-t", "45", "-c", "copy", cut])
+        ref = cut
+        secs = float(sf.info(ref).duration)
+        log(f"Clip dài {orig:.1f}s > 60s — đã cắt còn 45s tối ưu.")
+    log(f"Đã convert mẫu: {secs:.1f}s @ 48000 Hz, mono, 16-bit PCM")
+    return ref, secs
+
+
+def cmd_gen(args) -> int:
+    """Luồng của trang Upload Giọng: convert mẫu → enroll giọng clone → gen câu mẫu nghe thử."""
+    uv = _load_app()
+    audio = [p for p in (args.audio or []) if os.path.isfile(p)]
+    missing = [p for p in (args.audio or []) if not os.path.isfile(p)]
+    if missing:
+        out({"ok": False, "error": "Không thấy file audio: " + ", ".join(missing)})
+        return 1
+    if not audio:
+        out({"ok": False, "error": "Thiếu --audio (cần ít nhất 1 file mẫu)"})
+        return 1
+    workdir = tempfile.mkdtemp(prefix="clone_gen_")
+    try:
+        ref, ref_secs = _convert_ref(
+            audio, workdir, trim_silence=not args.no_trim_silence, trim_long=not args.no_trim_long
+        )
+    except Exception as e:  # noqa: BLE001
+        log(traceback.format_exc())
+        out({"ok": False, "error": str(e)})
+        return 1
+    tts = _tts(load_clones=False)
+    try:
+        name = uv.save_user_voice(
+            tts, args.name, ref, denoise=not args.no_denoise, description=args.desc or ""
+        )
+    except Exception as e:  # noqa: BLE001
+        log(traceback.format_exc())
+        out({"ok": False, "error": str(e)})
+        return 1
+    log(f"Đã enroll giọng clone '{name}' (mẫu {ref_secs:.1f}s).")
+    # Gen câu mẫu bằng chính giọng vừa clone để nghe thử ngay trên trang.
+    tts = _tts()
+    try:
+        wav = tts.infer(args.text, voice=name)
+    except Exception as e:  # noqa: BLE001
+        log(traceback.format_exc())
+        out({"ok": False, "error": f"Đã lưu giọng nhưng gen câu mẫu lỗi: {e}"})
+        return 1
+    raw_out = os.path.join(workdir, "preview_raw.wav")
+    tts.save(wav, raw_out)
+    speed = min(1.5, max(0.8, float(args.speed or 1.0)))
+    out_dir = os.path.dirname(os.path.abspath(args.out))
+    os.makedirs(out_dir, exist_ok=True)
+    try:
+        # VieNeu không có tham số tốc độ — áp tốc độ lên bản nghe thử bằng atempo của ffmpeg.
+        _run_ffmpeg(
+            ["-i", raw_out, "-af", f"atempo={speed:.3f},aresample=48000",
+             "-ac", "1", "-ar", "48000", "-sample_fmt", "s16", args.out]
+        )
+    except Exception as e:  # noqa: BLE001
+        out({"ok": False, "error": f"Đã lưu giọng nhưng xuất bản nghe thử lỗi: {e}"})
+        return 1
+    _sync_html()
+    out({"ok": True, "id": name, "preview": args.out, "ref_seconds": round(ref_secs, 1), "speed": speed})
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(add_help=True, description="Quản lý giọng clone của Vidskill Studio")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -258,8 +383,19 @@ def main() -> int:
     s.add_argument("--text", required=True)
     s.add_argument("--out", required=True)
 
+    g = sub.add_parser("gen")
+    g.add_argument("--name", required=True)
+    g.add_argument("--audio", nargs="+", required=True)
+    g.add_argument("--desc", default="")
+    g.add_argument("--text", required=True)
+    g.add_argument("--out", required=True)
+    g.add_argument("--speed", type=float, default=1.0)
+    g.add_argument("--no-denoise", action="store_true")
+    g.add_argument("--no-trim-silence", action="store_true")
+    g.add_argument("--no-trim-long", action="store_true")
+
     args = ap.parse_args()
-    handlers = {"list": cmd_list, "add": cmd_add, "remove": cmd_remove, "say": cmd_say}
+    handlers = {"list": cmd_list, "add": cmd_add, "remove": cmd_remove, "say": cmd_say, "gen": cmd_gen}
     try:
         return handlers[args.cmd](args)
     except Exception as e:  # noqa: BLE001

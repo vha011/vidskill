@@ -681,8 +681,10 @@ pub fn new_project_invocation(p: &Paths, skill: &str, slug: &str, theme: Option<
 
 /// Lệnh cho `clone_voice.py`.
 ///
-/// `action` ∈ `list | add | remove | say`. `audio` chỉ dùng cho `add`;
-/// `text` + `out` chỉ dùng cho `say`.
+/// `action` ∈ `list | add | remove | say | gen`. `audio` dùng cho `add`/`gen`;
+/// `text` + `out` dùng cho `say`/`gen`; `desc`/`speed`/cờ cắt dùng cho `gen`
+/// (trang Upload Giọng — `desc` mang metadata giới tính/miền/phong cách/ngôn ngữ/tốc độ).
+#[allow(clippy::too_many_arguments)]
 pub fn clone_invocation(
     p: &Paths,
     action: &str,
@@ -691,6 +693,10 @@ pub fn clone_invocation(
     text: Option<&str>,
     out_path: Option<&Path>,
     no_denoise: bool,
+    desc: Option<&str>,
+    speed: Option<f32>,
+    trim_silence: bool,
+    trim_long: bool,
 ) -> Result<Invocation, String> {
     let script = scripts_dir(p).join("clone_voice.py");
     if !script.is_file() {
@@ -699,7 +705,7 @@ pub fn clone_invocation(
             script.display()
         ));
     }
-    if !matches!(action, "list" | "add" | "remove" | "say") {
+    if !matches!(action, "list" | "add" | "remove" | "say" | "gen") {
         return Err(format!("Hành động không hợp lệ: {action}"));
     }
     let py = python_for(p, "clone")?;
@@ -725,6 +731,50 @@ pub fn clone_invocation(
             }
             if no_denoise {
                 args.push("--no-denoise".into());
+            }
+        }
+        "gen" => {
+            let n = name.unwrap_or("").trim();
+            if n.is_empty() {
+                return Err("Hãy đặt tên cho giọng clone.".into());
+            }
+            if n.chars().count() > 40 {
+                return Err("Tên giọng tối đa 40 ký tự.".into());
+            }
+            if audio.is_empty() {
+                return Err("Cần ít nhất 1 file audio mẫu.".into());
+            }
+            args.push("--name".into());
+            args.push(n.to_string());
+            args.push("--audio".into());
+            for a in audio {
+                args.push(a.display().to_string());
+            }
+            if let Some(d) = desc.map(str::trim).filter(|d| !d.is_empty()) {
+                args.push("--desc".into());
+                args.push(d.to_string());
+            }
+            args.push("--text".into());
+            args.push(text.unwrap_or("").to_string());
+            args.push("--out".into());
+            args.push(
+                out_path
+                    .ok_or_else(|| "Thiếu đường dẫn file ra cho `gen`.".to_string())?
+                    .display()
+                    .to_string(),
+            );
+            if let Some(s) = speed {
+                args.push("--speed".into());
+                args.push(format!("{s:.2}"));
+            }
+            if no_denoise {
+                args.push("--no-denoise".into());
+            }
+            if !trim_silence {
+                args.push("--no-trim-silence".into());
+            }
+            if !trim_long {
+                args.push("--no-trim-long".into());
             }
         }
         "remove" => {
