@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { emit } from "@tauri-apps/api/event";
-import { getCurrentWebview } from "@tauri-apps/api/webview";
-import { api, isTauri } from "../lib/api";
+import { api } from "../lib/api";
 
 const SAMPLE_TEXT =
   "Xin chào, đây là giọng đọc thử nghiệm dùng cho video giải thích của bạn. Hôm nay chúng ta sẽ cùng khám phá câu chuyện đằng sau những con số thú vị này.";
@@ -21,9 +20,6 @@ const LANGUAGES = [
 
 const SPEEDS = [0.9, 1.0, 1.1, 1.15, 1.25, 1.4];
 
-/** Key bàn giao file kéo-thả từ VoiceStudio sang tab clone (đọc khi mount). */
-const LS_DROP = "vidskill.cloneDropFiles";
-
 const baseName = (p: string) => p.split(/[\\/]/).pop() ?? p;
 const speedLabel = (s: number) => `${s.toFixed(2).replace(/0$/, "")}x`;
 
@@ -38,21 +34,18 @@ const speedLabel = (s: number) => `${s.toFixed(2).replace(/0$/, "")}x`;
 export default function CloneVoicePage({
   inPanel = false,
   onDone,
+  incomingFiles,
+  onJobState,
 }: {
   inPanel?: boolean;
-  /** Gọi khi gen thành công trong panel: VoiceStudio nạp lại danh sách + về tab giọng. */
+  /** Gọi khi gen thành công trong panel: VoiceStudio nạp lại danh sách giọng. */
   onDone?: (name: string) => void;
+  /** File audio VoiceStudio bàn giao (kéo-thả): `n` tăng mỗi lần thả mới. */
+  incomingFiles?: { paths: string[]; n: number };
+  /** Báo trạng thái job gen lên VoiceStudio (giữ dấu hiệu "đang gen" trên nút tab). */
+  onJobState?: (busy: boolean) => void;
 }) {
-  const [files, setFiles] = useState<string[]>(() => {
-    try {
-      const raw = localStorage.getItem(LS_DROP);
-      localStorage.removeItem(LS_DROP);
-      const arr = raw ? (JSON.parse(raw) as string[]) : [];
-      return Array.isArray(arr) ? arr.filter((x) => typeof x === "string") : [];
-    } catch {
-      return [];
-    }
-  });
+  const [files, setFiles] = useState<string[]>([]);
   const [name, setName] = useState("");
   const [gender, setGender] = useState("Nữ");
   const [region, setRegion] = useState("Miền Bắc");
@@ -75,25 +68,18 @@ export default function CloneVoicePage({
     if (audio.length) setFiles((prev) => [...prev, ...audio.filter((p) => !prev.includes(p))]);
   }, []);
 
-  // Kéo-thả file audio thẳng vào cửa sổ này.
+  // File kéo-thả do VoiceStudio bàn giao qua prop (nó là nơi duy nhất nghe
+  // sự kiện thả file của cửa sổ — tránh 2 listener cùng nhận một lần thả).
   useEffect(() => {
-    if (!isTauri()) return;
-    let un: (() => void) | undefined;
-    let alive = true;
-    getCurrentWebview()
-      .onDragDropEvent((ev) => {
-        if (ev.payload.type === "drop") addFiles(ev.payload.paths);
-      })
-      .then((u) => {
-        if (alive) un = u;
-        else u();
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-      un?.();
-    };
-  }, [addFiles]);
+    if (incomingFiles && incomingFiles.n > 0) addFiles(incomingFiles.paths);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [incomingFiles?.n]);
+
+  // Báo trạng thái job gen lên VoiceStudio để giữ dấu hiệu "đang gen" trên
+  // nút tab khi người dùng đang ở tab khác.
+  useEffect(() => {
+    onJobState?.(busy);
+  }, [busy, onJobState]);
 
   const pick = async () => {
     try {
@@ -160,16 +146,11 @@ export default function CloneVoicePage({
         return;
       }
       const data = JSON.parse(r.raw) as { preview?: string; ref_seconds?: number };
-      if (onDone) {
-        // Trong panel: báo nạp lại danh sách giọng rồi nhường VoiceStudio
-        // chuyển về tab danh sách (toast của VoiceStudio xác nhận kết quả).
-        void emit("clone:changed", { name: voiceName }).catch(() => {});
-        onDone(voiceName);
-        return;
-      }
+      // Luôn ghi kết quả ngay tại form này (kể cả trong panel): form được giữ
+      // mounted nên khi quay lại tab Clone vẫn thấy kết quả + bản nghe thử.
       setDone(
         `Đã tạo giọng “${voiceName}”${data.ref_seconds ? ` (mẫu ${data.ref_seconds}s sau convert)` : ""}. ` +
-          "Nghe thử bản gen bên dưới — đóng cửa sổ này, giọng mới đã có trong Voice Studio để chọn dùng cho video.",
+          "Nghe thử bản gen bên dưới — giọng mới đã có trong tab Danh sách giọng để chọn dùng cho video.",
       );
       if (data.preview) {
         const url = await api.videoUrl(data.preview);
@@ -179,8 +160,9 @@ export default function CloneVoicePage({
           void audioRef.current.play().catch(() => {});
         }
       }
-      // Báo cửa sổ chính nạp lại danh sách giọng clone.
+      // Báo VoiceStudio nạp lại danh sách giọng clone.
       void emit("clone:changed", { name: voiceName }).catch(() => {});
+      onDone?.(voiceName);
     } catch (e) {
       setError(String(e));
     } finally {

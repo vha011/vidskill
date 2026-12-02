@@ -7,8 +7,8 @@ import CloneVoicePage from "./CloneVoicePage";
 
 type ClonedVoice = { id: string; gender: string; description: string };
 
-/** Key bàn giao file kéo-thả sang tab Clone giọng (CloneVoicePage đọc khi mount). */
-const LS_CLONE_DROP = "vidskill.cloneDropFiles";
+/** File kéo-thả được bàn giao sang tab Clone giọng qua state của VoiceStudio:
+ *  CloneVoicePage luôn được giữ mounted nên nhận file qua prop `incomingFiles`. */
 
 type Props = {
   selectedVoice: string | null;
@@ -64,6 +64,10 @@ export default function VoiceStudio({
 
   // Tab trong panel: "list" = lưới giọng, "clone" = form Upload Giọng Riêng.
   const [tab, setTab] = useState<"list" | "clone">("list");
+  // File audio kéo-thả chờ bàn giao cho form clone (n tăng mỗi lần thả).
+  const [dropFiles, setDropFiles] = useState<{ paths: string[]; n: number }>({ paths: [], n: 0 });
+  // Job gen clone đang chạy (CloneVoicePage báo lên) — hiện chấm báo trên nút tab.
+  const [cloneBusy, setCloneBusy] = useState(false);
   const tabRef = useRef(tab);
   tabRef.current = tab;
   const heightRef = useRef(height);
@@ -111,13 +115,10 @@ export default function VoiceStudio({
         if (ev.payload.type !== "drop") return;
         const audio = ev.payload.paths.filter((p) => /\.(wav|mp3|m4a|flac|ogg|webm)$/i.test(p));
         if (audio.length) {
-          // Tab Clone đang mở thì CloneVoicePage tự nhận file thả qua listener của nó.
+          // Form clone luôn mounted: bàn giao qua prop, nó tự cộng file (kể cả
+          // khi đang ở chính tab Clone). Đang ở tab khác thì chuyển sang Clone.
+          setDropFiles((prev) => ({ paths: audio, n: prev.n + 1 }));
           if (tabRef.current === "clone") return;
-          try {
-            localStorage.setItem(LS_CLONE_DROP, JSON.stringify(audio));
-          } catch {
-            /* bỏ qua */
-          }
           enterClone();
           onToast(`Đã nhận ${audio.length} file audio mẫu — tiếp tục ở tab Clone giọng.`);
         }
@@ -357,8 +358,7 @@ export default function VoiceStudio({
         </button>
       </div>
 
-      {!collapsed ? (
-        <>
+      <div className="voice-body" style={{ display: collapsed ? "none" : undefined }}>
         <div className="voice-tabs" role="tablist" aria-label="Voice Studio">
           <button
             role="tab"
@@ -375,21 +375,25 @@ export default function VoiceStudio({
             onClick={enterClone}
           >
             🎙 Clone giọng
+            {cloneBusy ? (
+              <span className="clone-busy-dot" title="Đang gen giọng…">
+                ●
+              </span>
+            ) : null}
           </button>
         </div>
-        {tab === "clone" ? (
-          <div className="voice-clone-wrap">
-            <CloneVoicePage
-              inPanel
-              onDone={(voiceName) => {
-                void loadClones();
-                setTab("list");
-                onToast(`Đã tạo giọng clone “${voiceName}” — đã có trong danh sách giọng.`);
-              }}
-            />
-          </div>
-        ) : (
-        <div className="voice-grid">
+        <div className="voice-clone-wrap" style={{ display: tab === "clone" ? undefined : "none" }}>
+          <CloneVoicePage
+            inPanel
+            incomingFiles={dropFiles}
+            onJobState={setCloneBusy}
+            onDone={(voiceName) => {
+              void loadClones();
+              onToast(`Đã tạo giọng clone “${voiceName}” — đã có trong danh sách giọng.`);
+            }}
+          />
+        </div>
+        <div className="voice-grid" style={{ display: tab === "list" ? undefined : "none" }}>
           {list.length === 0 ? (
             <div className="dim" style={{ gridColumn: "1 / -1", padding: 14 }}>
               Không có giọng nào khớp bộ lọc. Bấm ★ Sao để bỏ lọc, hoặc xoá ô tìm kiếm.
@@ -441,9 +445,7 @@ export default function VoiceStudio({
             </div>
           ))}
         </div>
-        )}
-        </>
-      ) : null}
+      </div>
 
       <audio ref={audioRef} onEnded={onAudioEnd} onPause={onAudioEnd} style={{ display: "none" }} />
     </section>
