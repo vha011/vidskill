@@ -1,0 +1,28 @@
+{
+  "slug": "my-split-comedy",
+  "hook_banner": "CUỘC GỌI LÚC NỬA ĐÊM",
+  "hook_emoji": "laugh",
+  "characters": {
+    "a": { "hair": "ponytail", "hair_color": "#E6C174", "body": "dress" },
+    "b": { "hair": "cap_orange", "body": "shirt" }
+  },
+  "shots": [
+    {
+      "location": "A",
+      "speaker": "a",
+      "cast": ["a"],
+      "emotion": "suspicious",
+      "text": "Anh bảo đang họp khẩn ở văn phòng đúng không?",
+      "duration": 2.8
+    },
+    {
+      "location": "B",
+      "speaker": "b",
+      "cast": ["b"],
+      "emotion": "worried",
+      "text": "Đúng rồi sếp, đề án này cực kỳ quan trọng!",
+      "duration": 2.8,
+      "punchline": true
+    }
+  ]
+}

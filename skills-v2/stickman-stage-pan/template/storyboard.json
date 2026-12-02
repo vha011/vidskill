@@ -1,0 +1,30 @@
+{
+  "slug": "my-stage-pan-meme",
+  "header_text": "Phỏng vấn 2026 kiểu",
+  "header_emoji": "laugh",
+  "show_subtitles": true,
+  "characters": {
+    "left": { "hair": "bun" },
+    "right": { "hair": "spiky" }
+  },
+  "beats": [
+    {
+      "focus": "left",
+      "speaker": "left",
+      "left_emotion": "smug",
+      "right_emotion": "neutral",
+      "text": "Bên anh cần 5 năm kinh nghiệm cho vị trí thực tập sinh.",
+      "duration": 2.8
+    },
+    {
+      "focus": "right",
+      "speaker": "right",
+      "left_emotion": "smug",
+      "right_emotion": "deadpan",
+      "right_action": "walk_out_right",
+      "punchline": true,
+      "text": "Chào anh em về ạ.",
+      "duration": 2.6
+    }
+  ]
+}

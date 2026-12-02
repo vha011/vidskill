@@ -1,0 +1,76 @@
+{
+  "slug": "dating-2026",
+  "header_text": "Dating in 2026 be like",
+  "header_emoji": "laugh",
+  "show_subtitles": true,
+  "characters": {
+    "left": { "hair": "bun" },
+    "right": { "hair": "none" }
+  },
+  "beats": [
+    {
+      "focus": "left",
+      "speaker": "left",
+      "left_emotion": "happy",
+      "right_emotion": "neutral",
+      "left_action": "sit_talk",
+      "text": "Anh ơi, anh thấy em hợp gu anh không?",
+      "duration": 2.4
+    },
+    {
+      "focus": "right",
+      "speaker": "right",
+      "left_emotion": "neutral",
+      "right_emotion": "happy",
+      "right_action": "sit_talk",
+      "text": "Hợp lắm chứ, mà em thích mẫu người thế nào?",
+      "duration": 2.4
+    },
+    {
+      "focus": "left",
+      "speaker": "left",
+      "left_emotion": "smug",
+      "right_emotion": "confused",
+      "left_action": "point_accuse",
+      "text": "Cao mét tám, nhà mặt phố, lương nghìn đô nha anh!",
+      "duration": 2.6
+    },
+    {
+      "focus": "right",
+      "speaker": "right",
+      "left_emotion": "smug",
+      "right_emotion": "shocked",
+      "right_action": "lean_forward",
+      "text": "Ủa rồi em đóng góp gì cho mối quan hệ này?",
+      "duration": 2.4
+    },
+    {
+      "focus": "left",
+      "speaker": "left",
+      "left_emotion": "annoyed",
+      "right_emotion": "eyeroll",
+      "left_action": "sit_talk",
+      "text": "Em mang lại năng lượng tích cực mỗi ngày!",
+      "duration": 2.4
+    },
+    {
+      "focus": "right",
+      "speaker": "none",
+      "left_emotion": "shocked",
+      "right_emotion": "deadpan",
+      "right_action": "stand_up",
+      "text": "...",
+      "duration": 1.6
+    },
+    {
+      "focus": "right",
+      "speaker": "none",
+      "left_emotion": "shocked",
+      "right_emotion": "deadpan",
+      "right_action": "walk_out_right",
+      "punchline": true,
+      "text": "",
+      "duration": 2.4
+    }
+  ]
+}

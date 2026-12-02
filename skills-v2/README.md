@@ -24,6 +24,9 @@ Bản cũ (`SKILL.md`, `setup_all.bat`, `README.zip`) giữ nguyên ở thư m�
 | Phim ngắn / kể chuyện (khung chung) | `cinematic-movie/` | chưa có | Khung hướng dẫn |
 | Hoạt hình 3D kể chuyện dài, nhân vật do AI tạo | `animated-story-ai/` | `mario-animation-ai.mp4` (68 s mở đầu) | Quy trình + sổ nhân vật + kịch bản/shot; ghép bằng HyperFrames đã kiểm |
 | Quảng bá thành phố / điểm đến / thương hiệu kiểu "MORE …", ngang 16:9 | `promo-city-montage/` | `vibrant-hcmc.mp4` (60 s) | Engine data-driven: `storyboard.json` → 1 lệnh `run_promo.py`; đã render thử 67 s, lint 0 lỗi |
+| Hoạt hình 2D Stickman đối thoại hài đa bối cảnh, dọc 9:16 (cắt cảnh 2–4 phòng, banner hook + karaoke) | `stickman-split-comedy/` | *(ví dụ `examples/late-night-call/`)* | Đầy đủ (12 phòng, 24 đồ vật, 10 bảng màu, 8 transition, 8 gói camera — kiểm chứng 100/100 video không trùng) |
+| Kể chuyện hành trình bản đồ minh hoạ dọc 9:16 (camera lia mượt, xe chạy tuyến, sticker chibi viền trắng, mascot góc màn hình) | `illustrated-geo-route/` | *(ví dụ `examples/cho-dem-binh-dien/`)* | Đầy đủ (10 bản đồ vùng, 8 phương tiện, 8 mascot, 20 sticker, 10 bảng màu, 8 transition, 8 kiểu camera — kiểm chứng 100/100 video không trùng) |
+| Hoạt hình 2D Stickman một sân khấu rộng lia camera ngang (whip-pan 24 fps, tiêu đề vệt cọ meme, hành động bỏ đi chốt hài), dọc 9:16 | `stickman-stage-pan/` | *(ví dụ `examples/dating-2026/`)* | Đầy đủ (12 sân khấu, 20 đồ bàn + 16 đồ cầm tay, 10 bảng màu, 8 kiểu lia camera, 8 góc máy — kiểm chứng 100/100 video không trùng) |
 
 Gemini đọc theo thứ tự: `_shared/PIPELINE.md` → `<skill>/SKILL.md` → mở `<skill>/template/index.html` và `<skill>/reference/*.jpg`. Làm theo template, không tự thiết kế lại.
 
