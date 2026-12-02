@@ -58,7 +58,6 @@ export default function ChatPanel({
   const logRef = useRef<HTMLDivElement>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
   const [showLog, setShowLog] = useState(true);
-  const [showPipe, setShowPipe] = useState(true);
 
   // Cuộn xuống cuối khi có tin mới
   useEffect(() => {
@@ -92,13 +91,6 @@ export default function ChatPanel({
           {messages.length} tin · {done}/{steps.length} bước
         </span>
         <span className="spacer" />
-        <button
-          className="ghost icon-btn"
-          onClick={() => setShowPipe((v) => !v)}
-          title="Ẩn/hiện bảng dây chuyền"
-        >
-          {showPipe ? "▾" : "▸"} Bước
-        </button>
         <button className="ghost icon-btn" onClick={() => setShowLog((v) => !v)} title="Ẩn/hiện nhật ký tiến trình">
           {showLog ? "▾" : "▸"} Log
         </button>
@@ -107,17 +99,15 @@ export default function ChatPanel({
         </button>
       </div>
 
-      {showPipe ? (
-        <PipelinePanel
-          steps={steps}
-          state={stepState}
-          env={env}
-          busy={busy}
-          onRun={onRunStep}
-          onCancel={onCancelRun}
-          onToast={onToast}
-        />
-      ) : null}
+      <PipelinePanel
+        steps={steps}
+        state={stepState}
+        env={env}
+        busy={busy}
+        onRun={onRunStep}
+        onCancel={onCancelRun}
+        onToast={onToast}
+      />
 
       {showLog && progress.length > 0 ? (
         <div className="progress-log">
@@ -150,23 +140,14 @@ export default function ChatPanel({
         <textarea
           ref={taRef}
           value={draft}
-          placeholder="Nhập chủ đề video… (Enter để gửi, Shift+Enter xuống dòng)"
+          placeholder="Nhập chủ đề video…"
           onChange={(e) => onDraft(e.target.value)}
           onKeyDown={onKeyDown}
           disabled={busy}
         />
-        <div className="composer-row">
-          <span className="kbd-hint">
-            <kbd>Enter</kbd> gửi · <kbd>Shift</kbd>+<kbd>Enter</kbd> dòng mới
-          </span>
-          <span className="spacer" />
-          <button className="ghost" onClick={() => onDraft("")} disabled={!draft}>
-            Xoá
-          </button>
-          <button className="primary" onClick={onSend} disabled={busy || !draft.trim()}>
-            {busy ? "Đang chạy…" : "Gửi"}
-          </button>
-        </div>
+        <button className="primary composer-send" onClick={onSend} disabled={busy || !draft.trim()}>
+          {busy ? "Đang chạy…" : "Gửi"}
+        </button>
       </div>
     </section>
   );

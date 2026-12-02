@@ -13,6 +13,9 @@ type Props = {
   onToast: (msg: string, kind?: "ok" | "err") => void;
   collapsed: boolean;
   onToggle: () => void;
+  /** Chiều cao panel khi mở (px) — kéo cạnh trên để đổi, App lưu localStorage. */
+  height: number;
+  onHeightChange: (h: number) => void;
   /** Gọi lại khi giọng đổi để câu lệnh trong ô chat cập nhật theo. */
   onVoiceChanged?: (v: Voice) => void;
 };
@@ -28,6 +31,8 @@ export default function VoiceStudio({
   onToast,
   collapsed,
   onToggle,
+  height,
+  onHeightChange,
   onVoiceChanged,
 }: Props) {
   const [gender, setGender] = useState<"Tất cả" | "Nam" | "Nữ">("Tất cả");
@@ -40,6 +45,7 @@ export default function VoiceStudio({
   // ---------- Giọng đã clone (qua clone_voice.py) ----------
   const [clones, setClones] = useState<ClonedVoice[]>([]);
   const [cloneOnly, setCloneOnly] = useState(false);
+  const [showCloneForm, setShowCloneForm] = useState(false);
   const [cloneName, setCloneName] = useState("");
   const [cloneFiles, setCloneFiles] = useState<string[]>([]);
   const [cloning, setCloning] = useState(false);
@@ -74,6 +80,7 @@ export default function VoiceStudio({
         const audio = ev.payload.paths.filter((p) => /\.(wav|mp3|m4a|flac|ogg)$/i.test(p));
         if (audio.length) {
           setCloneFiles((prev) => [...prev, ...audio.filter((p) => !prev.includes(p))]);
+          setShowCloneForm(true);
           onToast(`Đã nhận ${audio.length} file audio mẫu cho giọng clone.`);
         }
       })
@@ -261,8 +268,35 @@ export default function VoiceStudio({
 
   const onAudioEnd = () => setPlayingId(null);
 
+  // Kéo cạnh trên để đổi chiều cao panel (kéo lên = cao hơn)
+  const onResizeDown = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const startY = e.clientY;
+    const startH = height;
+    const onMove = (ev: MouseEvent) =>
+      onHeightChange(Math.max(120, Math.min(560, startH + startY - ev.clientY)));
+    const onUp = () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+  };
+
   return (
-    <section className={`voice-drawer${collapsed ? " collapsed" : ""}`}>
+    <section
+      className={`voice-drawer${collapsed ? " collapsed" : ""}`}
+      style={{ height: collapsed ? 40 : height }}
+    >
+      {!collapsed ? (
+        <div
+          className="panel-resize-h top"
+          onMouseDown={onResizeDown}
+          title="Kéo để đổi chiều cao panel giọng"
+          role="separator"
+          aria-orientation="horizontal"
+        />
+      ) : null}
       <div className="voice-head">
         <h3>Voice Studio</h3>
         <span className="count">
@@ -304,6 +338,13 @@ export default function VoiceStudio({
         >
           Clone ({clones.length})
         </button>
+        <button
+          className={showCloneForm ? "primary" : "ghost"}
+          onClick={() => setShowCloneForm((v) => !v)}
+          title="Mở/đóng form clone giọng mới"
+        >
+          ＋ Clone giọng
+        </button>
         <input
           type="search"
           placeholder="Tìm giọng…"
@@ -317,6 +358,7 @@ export default function VoiceStudio({
 
       {!collapsed ? (
         <>
+        {showCloneForm ? (
         <div
           className="clone-box"
           style={{ padding: "10px 14px", borderBottom: "1px solid rgba(127,127,127,0.25)" }}
@@ -348,6 +390,7 @@ export default function VoiceStudio({
             </div>
           ) : null}
         </div>
+        ) : null}
         <div className="voice-grid">
           {list.length === 0 ? (
             <div className="dim" style={{ gridColumn: "1 / -1", padding: 14 }}>

@@ -516,6 +516,17 @@ export const api = {
   cleanProject: (slug: string) => call<Cleaned>("clean_project", { slug }),
 };
 
+/**
+ * Bỏ tiền tố extended-length path của Windows (`\\?\`, `\\?\UNC\`) mà
+ * `canonicalize()` phía Rust sinh ra — chỉ dùng khi hiển thị, đường dẫn thật
+ * dùng để đọc/ghi file vẫn giữ nguyên ở tầng API.
+ */
+export function displayPath(p: string): string {
+  if (p.startsWith("\\\\?\\UNC\\")) return "\\\\" + p.slice(8);
+  if (p.startsWith("\\\\?\\")) return p.slice(4);
+  return p;
+}
+
 /** Định dạng mm:ss (hoặc h:mm:ss nếu > 1 giờ). */
 export function fmtTime(sec: number): string {
   if (!Number.isFinite(sec) || sec < 0) sec = 0;

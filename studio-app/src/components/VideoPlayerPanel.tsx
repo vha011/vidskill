@@ -13,7 +13,9 @@ type Props = {
 
 /**
  * Tầng 2A — trình phát video có sẵn trong `<ROOT>/output/`.
- * Phím tắt: Space (play/pause), ← / → (∓5s), S (stop về 00:00), F (fullscreen), M (mute).
+ * Phím tắt: Space (play/pause), S (stop về 00:00), F (fullscreen), M (mute);
+ * ← / → tua ∓5s chỉ khi focus đang nằm trong panel video (ngoài panel, 2 phím
+ * này lướt preset ở tầng 1).
  */
 export default function VideoPlayerPanel({
   videos,
@@ -120,12 +122,10 @@ export default function VideoPlayerPanel({
       if (e.code === "Space") {
         e.preventDefault();
         toggle();
-      } else if (e.code === "ArrowLeft") {
+      } else if (e.code === "ArrowLeft" || e.code === "ArrowRight") {
+        if (!el?.closest(".video-panel")) return;
         e.preventDefault();
-        seekBy(-5);
-      } else if (e.code === "ArrowRight") {
-        e.preventDefault();
-        seekBy(5);
+        seekBy(e.code === "ArrowLeft" ? -5 : 5);
       } else if (e.key.toLowerCase() === "s") {
         stop();
       } else if (e.key.toLowerCase() === "f") {
@@ -172,7 +172,27 @@ export default function VideoPlayerPanel({
         <span className="dim" style={{ fontSize: 11.5 }}>
           {videos.length} bản ghi trong output/
         </span>
-        <span className="spacer" />
+        <div className="video-picker">
+          <select
+            value={activePath ?? ""}
+            onChange={(e) => onActivePath(e.target.value || null)}
+            aria-label="Lịch sử video"
+          >
+            <option value="">— Chọn video trong output/ —</option>
+            {videos.map((v) => (
+              <option key={v.path} value={v.path}>
+                {v.name} · {fmtSize(v.size)} · {fmtTimeAgo(v.modified)}
+              </option>
+            ))}
+          </select>
+          <button
+            className="ghost"
+            onClick={() => window.dispatchEvent(new CustomEvent("vidskill:refresh"))}
+            title="Quét lại thư mục output/"
+          >
+            ⟳ Làm mới
+          </button>
+        </div>
         {active ? (
           <>
             <span className="dim" style={{ fontSize: 11.5 }}>
@@ -225,7 +245,7 @@ export default function VideoPlayerPanel({
                 <>
                   <b>Chọn 1 video</b>
                   <br />
-                  Dùng dropdown "Lịch sử" bên dưới, hoặc bấm <b>Làm mới</b> để quét lại output/.
+                  Dùng dropdown ở thanh tiêu đề phía trên, hoặc bấm <b>Làm mới</b> để quét lại output/.
                 </>
               )}
             </div>
@@ -256,6 +276,22 @@ export default function VideoPlayerPanel({
           <button className="icon-btn" onClick={stop} disabled={!url} title="Dừng & về 00:00 (S)">
             ■
           </button>
+          <div className="seekbar">
+            <input
+              type="range"
+              min={0}
+              max={Math.max(duration, 0.01)}
+              step={0.05}
+              value={current}
+              onChange={(e) => {
+                const t = Number(e.target.value);
+                setCurrent(t);
+                if (videoRef.current) videoRef.current.currentTime = t;
+              }}
+              disabled={!url}
+              title="Thanh tua"
+            />
+          </div>
           <span className="time">
             {fmtTime(current)} / {fmtTime(duration)}
           </span>
@@ -297,48 +333,6 @@ export default function VideoPlayerPanel({
           </button>
         </div>
 
-        <div className="seekbar">
-          <input
-            type="range"
-            min={0}
-            max={Math.max(duration, 0.01)}
-            step={0.05}
-            value={current}
-            onChange={(e) => {
-              const t = Number(e.target.value);
-              setCurrent(t);
-              if (videoRef.current) videoRef.current.currentTime = t;
-            }}
-            disabled={!url}
-            title="Thanh tua"
-          />
-        </div>
-
-        <div className="history">
-          <select
-            value={activePath ?? ""}
-            onChange={(e) => onActivePath(e.target.value || null)}
-            aria-label="Lịch sử video"
-          >
-            <option value="">— Chọn video trong output/ —</option>
-            {videos.map((v) => (
-              <option key={v.path} value={v.path}>
-                {v.name} · {fmtSize(v.size)} · {fmtTimeAgo(v.modified)}
-              </option>
-            ))}
-          </select>
-          <div className="row">
-            <button className="ghost" onClick={() => window.dispatchEvent(new CustomEvent("vidskill:refresh"))}>
-              ⟳ Làm mới
-            </button>
-            {active ? (
-              <span className="dim" style={{ fontSize: 11.5, alignSelf: "center" }}>
-                {active.slug}
-                {active.has_qa ? " · có ảnh QA" : " · chưa có ảnh QA"}
-              </span>
-            ) : null}
-          </div>
-        </div>
       </div>
     </section>
   );

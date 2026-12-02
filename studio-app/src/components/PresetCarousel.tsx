@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type Preset, type ThemeOption } from "../data/catalog";
+import { api } from "../lib/api";
 
 export type PresetSelection = {
   preset: Preset;
@@ -16,13 +17,89 @@ type Props = {
   /** Đẩy câu lệnh dựng sẵn (preset + giọng + thời lượng + theme) vào ô chat. */
   onPushToChat: () => void;
   canPush: boolean;
+  /** Thư mục repo — dựng đường dẫn tuyệt đối cho ảnh thumbnail của preset. */
+  repoPath: string | null;
 };
 
+const LS_COLLAPSED = "vidskill.presetCollapsed";
+const LS_HEIGHT = "vidskill.presetHeight";
+
+const readLS = (k: string): string | null => {
+  try {
+    return localStorage.getItem(k);
+  } catch {
+    return null;
+  }
+};
+const writeLS = (k: string, v: string) => {
+  try {
+    localStorage.setItem(k, v);
+  } catch {
+    /* bỏ qua */
+  }
+};
+
+/** Ảnh trái của card: dùng `preset.img` trong repo; lỗi/thiếu thì placeholder gradient + chữ tắt. */
+function PresetThumb({ preset, repoPath }: { preset: Preset; repoPath: string | null }) {
+  const [url, setUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setUrl(null);
+    const img = preset.img?.trim();
+    if (!img) return;
+    if (/^https?:\/\//i.test(img)) {
+      setUrl(img);
+      return;
+    }
+    if (!repoPath) return;
+    const abs =
+      /^[a-zA-Z]:[\\/]/.test(img) || img.startsWith("\\\\")
+        ? img
+        : `${repoPath}\\${img.replace(/\//g, "\\")}`;
+    void api
+      .videoUrl(abs)
+      .then((u) => {
+        if (!cancelled && u) setUrl(u);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [preset.img, repoPath]);
+
+  const accent = preset.themes?.[0]?.accent ?? preset.fixedColors?.[0]?.hex ?? "#cbf73e";
+  const initials =
+    preset.name
+      .replace(/\(.*?\)/g, "")
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((w) => w[0])
+      .join("")
+      .toUpperCase() || "◆";
+
+  return (
+    <div className="preset-thumb" aria-hidden>
+      {url ? (
+        <img src={url} alt="" onError={() => setUrl(null)} />
+      ) : (
+        <span
+          className="thumb-fallback"
+          style={{ background: `linear-gradient(135deg, ${accent}40, ${accent}12)`, color: accent }}
+        >
+          {initials}
+        </span>
+      )}
+    </div>
+  );
+}
 
 /**
- * Tầng 1 — thanh preset.
- * Duyệt ngang bằng ◀ ▶ (hoặc phím mũi tên), mỗi preset là một card.
- * Chọn theme bên dưới card (chỉ preset có theme).
+ * Tầng 1 — thanh preset, thu gọn được và kéo đổi chiều cao được.
+ * Duyệt bằng 2 nút ◀ ▶ ở góc phải trên (hoặc phím mũi tên trái/phải khi
+ * không đang gõ và focus không nằm trong panel video), mỗi preset là một card
+ * có ảnh bên trái, chữ bên phải. Chọn theme bên dưới card (chỉ preset có theme).
  */
 export default function PresetCarousel({
   presets,
@@ -32,12 +109,18 @@ export default function PresetCarousel({
   onThemeChange,
   onPushToChat,
   canPush,
+  repoPath,
 }: Props) {
   const themedCount = useMemo(() => presets.filter((p) => (p.themes?.length ?? 0) > 0).length, [presets]);
   const fixedCount = presets.length - themedCount;
   const [offset, setOffset] = useState(0);
-  const stripRef = useRef<HTMLDivElement>(null);
   const [count, setCount] = useState(3);
+  const [collapsed, setCollapsed] = useState<boolean>(() => readLS(LS_COLLAPSED) === "1");
+  const [barHeight, setBarHeight] = useState<number | null>(() => {
+    const v = Number(readLS(LS_HEIGHT));
+    return Number.isFinite(v) && v >= 130 && v <= 480 ? v : null;
+  });
+  const barRef = useRef<HTMLElement>(null);
 
   // Số card hiển thị co theo bề rộng cửa sổ (tối thiểu 1)
   useEffect(() => {
@@ -61,21 +144,62 @@ export default function PresetCarousel({
     return Array.from({ length: Math.min(count, n) }, (_, i) => presets[(offset + i) % n]);
   }, [offset, count, presets]);
 
-  const step = (dir: number) =>
-    setOffset((o) => (presets.length ? ((o + dir) % presets.length + presets.length) % presets.length : 0));
+  const step = useCallback(
+    (dir: number) =>
+      setOffset((o) => (presets.length ? (((o + dir) % presets.length) + presets.length) % presets.length : 0)),
+    [presets.length],
+  );
 
-  const onKey = (e: React.KeyboardEvent) => {
-    if (e.key === "ArrowLeft") {
+  // Phím mũi tên trái/phải lướt preset — bỏ qua khi đang gõ hoặc focus trong panel video (ở đó mũi tên là tua ±5s)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      const el = e.target as HTMLElement | null;
+      if (
+        el &&
+        (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable)
+      )
+        return;
+      if (el?.closest(".video-panel")) return;
       e.preventDefault();
-      step(-1);
-    } else if (e.key === "ArrowRight") {
-      e.preventDefault();
-      step(1);
-    }
+      step(e.key === "ArrowLeft" ? -1 : 1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [step]);
+
+  const toggleCollapsed = () =>
+    setCollapsed((c) => {
+      writeLS(LS_COLLAPSED, c ? "0" : "1");
+      return !c;
+    });
+
+  // Kéo cạnh dưới để đổi chiều cao panel; chỉ ghi localStorage khi thả chuột
+  const onResizeDown = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const startY = e.clientY;
+    const startH = barHeight ?? barRef.current?.offsetHeight ?? 200;
+    let last = startH;
+    const onMove = (ev: MouseEvent) => {
+      last = Math.max(130, Math.min(480, startH + ev.clientY - startY));
+      setBarHeight(last);
+    };
+    const onUp = () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+      writeLS(LS_HEIGHT, String(Math.round(last)));
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
   };
 
   return (
-    <section className="preset-bar" aria-label="Chọn preset">
+    <section
+      className={`preset-bar${collapsed ? " collapsed" : ""}`}
+      aria-label="Chọn preset"
+      ref={barRef}
+      style={!collapsed && barHeight ? { height: barHeight } : undefined}
+    >
       <div className="preset-bar-head">
         <h2>Preset</h2>
         <span className="hint">
@@ -85,91 +209,110 @@ export default function PresetCarousel({
         <span className="hint">
           <kbd>←</kbd> <kbd>→</kbd> để lướt
         </span>
+        <button className="nav-lg" onClick={() => step(-1)} title="Preset trước (←)" aria-label="Preset trước">
+          ◀
+        </button>
+        <button className="nav-lg" onClick={() => step(1)} title="Preset sau (→)" aria-label="Preset sau">
+          ▶
+        </button>
         <button className="primary" onClick={onPushToChat} disabled={!canPush}>
           ➜ Đưa vào chat
         </button>
+        <button
+          className="ghost icon-btn"
+          onClick={toggleCollapsed}
+          title={collapsed ? "Mở panel preset" : "Thu gọn panel preset"}
+        >
+          {collapsed ? "▼" : "▲"}
+        </button>
       </div>
 
-      <div className="preset-carousel" ref={stripRef} tabIndex={0} onKeyDown={onKey}>
-        <button className="nav" onClick={() => step(-1)} title="Preset trước (←)" aria-label="Preset trước">
-          ◀
-        </button>
-
-        {visible.map((p) => {
-          const active = p.id === selectedId;
-          const activeTheme = active ? p.themes?.find((t) => t.id === themeId) ?? p.themes?.[0] ?? null : null;
-          return (
-            <article
-              key={p.id}
-              className={`preset-card${active ? " selected" : ""}`}
-              onClick={() => onSelect(p, activeTheme)}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  onSelect(p, activeTheme);
-                }
-              }}
-            >
-              <div className="row-1">
-                <span className="name" title={p.name}>
-                  {p.name}
-                </span>
-                {p.badge ? <span className="badge">{p.badge}</span> : null}
-                <span className="ratio">{p.ratio}</span>
-              </div>
-
-              <p className="desc" title={p.desc}>
-                {p.desc}
-              </p>
-
-              <div className="meta">
-                <span>{p.category.join(" · ")}</span>
-                <span>{p.bestFor}</span>
-              </div>
-
-              {p.themes?.length ? (
-                <div className="theme-row" onClick={(e) => e.stopPropagation()}>
-                  <label>Theme</label>
-                  <div className="chips">
-                    {p.themes.map((t) => (
-                      <button
-                        key={t.id}
-                        className={`chip${active && (themeId ?? p.themes?.[0]?.id) === t.id ? " active" : ""}`}
-                        title={`${t.name} — ${t.note}`}
-                        onClick={() => {
-                          onSelect(p, t);
-                          onThemeChange(t);
-                        }}
-                      >
-                        <span className="sw" style={{ background: t.accent }} />
-                        {t.name}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ) : p.fixedColors?.length ? (
-                <div className="theme-row">
-                  <label>Màu</label>
-                  <div className="fixed-colors">
-                    {p.fixedColors.map((c) => (
-                      <span className="fc" key={c.hex}>
-                        <span className="sw" style={{ background: c.hex }} />
-                        {c.label}
+      {!collapsed ? (
+        <>
+          <div className="preset-carousel">
+            {visible.map((p) => {
+              const active = p.id === selectedId;
+              const activeTheme = active ? p.themes?.find((t) => t.id === themeId) ?? p.themes?.[0] ?? null : null;
+              return (
+                <article
+                  key={p.id}
+                  className={`preset-card${active ? " selected" : ""}`}
+                  onClick={() => onSelect(p, activeTheme)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      onSelect(p, activeTheme);
+                    }
+                  }}
+                >
+                  <PresetThumb preset={p} repoPath={repoPath} />
+                  <div className="preset-main">
+                    <div className="row-1">
+                      <span className="name" title={p.name}>
+                        {p.name}
                       </span>
-                    ))}
-                  </div>
-                </div>
-              ) : null}
-            </article>
-          );
-        })}
+                      {p.badge ? <span className="badge">{p.badge}</span> : null}
+                      <span className="ratio">{p.ratio}</span>
+                    </div>
 
-        <button className="nav" onClick={() => step(1)} title="Preset sau (→)" aria-label="Preset sau">
-          ▶
-        </button>
-      </div>
+                    <p className="desc" title={p.desc}>
+                      {p.desc}
+                    </p>
+
+                    <div className="meta">
+                      <span>{p.category.join(" · ")}</span>
+                      <span>{p.bestFor}</span>
+                    </div>
+
+                    {p.themes?.length ? (
+                      <div className="theme-row" onClick={(e) => e.stopPropagation()}>
+                        <label>Theme</label>
+                        <div className="chips">
+                          {p.themes.map((t) => (
+                            <button
+                              key={t.id}
+                              className={`chip${active && (themeId ?? p.themes?.[0]?.id) === t.id ? " active" : ""}`}
+                              title={`${t.name} — ${t.note}`}
+                              onClick={() => {
+                                onSelect(p, t);
+                                onThemeChange(t);
+                              }}
+                            >
+                              <span className="sw" style={{ background: t.accent }} />
+                              {t.name}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ) : p.fixedColors?.length ? (
+                      <div className="theme-row">
+                        <label>Màu</label>
+                        <div className="fixed-colors">
+                          {p.fixedColors.map((c) => (
+                            <span className="fc" key={c.hex}>
+                              <span className="sw" style={{ background: c.hex }} />
+                              {c.label}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    ) : null}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+          <div
+            className="panel-resize-h"
+            onMouseDown={onResizeDown}
+            title="Kéo để đổi chiều cao panel preset"
+            role="separator"
+            aria-orientation="horizontal"
+          />
+        </>
+      ) : null}
     </section>
   );
 }

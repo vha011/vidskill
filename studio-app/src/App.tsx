@@ -6,7 +6,7 @@ import VoiceStudio from "./components/VoiceStudio";
 import MuseConnect from "./components/MuseConnect";
 import ServerSettings from "./components/ServerSettings";
 import { mergeServerPresets, PRESETS, VOICES, type Preset, type ThemeOption, type Voice } from "./data/catalog";
-import { api, type PathsInfo, type VideoItem } from "./lib/api";
+import { api, displayPath, type PathsInfo, type VideoItem } from "./lib/api";
 import { usePipeline } from "./lib/pipeline";
 
 type Toast = { id: string; msg: string; kind: "ok" | "err" };
@@ -17,6 +17,7 @@ const LS_PRESET = "vidskill.preset";
 const LS_VOICE = "vidskill.voice";
 const LS_THEME = "vidskill.theme";
 const LS_PRESETS_CACHE = "vidskill.presetsCache";
+const LS_VOICE_H = "vidskill.voiceHeight";
 
 const readLS = (k: string): string | null => {
   try {
@@ -66,6 +67,14 @@ export default function App() {
   // ---------- tầng 3 ----------
   const [voiceId, setVoiceId] = useState<string | null>(() => readLS(LS_VOICE));
   const [voiceCollapsed, setVoiceCollapsed] = useState(false);
+  const [voiceHeight, setVoiceHeight] = useState<number>(() => {
+    const v = Number(readLS(LS_VOICE_H));
+    return Number.isFinite(v) && v >= 120 && v <= 560 ? v : 240;
+  });
+
+  useEffect(() => {
+    writeLS(LS_VOICE_H, String(voiceHeight));
+  }, [voiceHeight]);
   const [showMuse, setShowMuse] = useState(false);
   const [showServer, setShowServer] = useState(false);
 
@@ -530,13 +539,13 @@ export default function App() {
           {paths ? (
             <>
               <span>
-                ROOT <b>{paths.root}</b>
+                ROOT <b>{displayPath(paths.root)}</b>
               </span>
               <span>
-                OUTPUT <b>{paths.output}</b>
+                OUTPUT <b>{displayPath(paths.output)}</b>
               </span>
               <span>
-                VOICES <b>{paths.voice_samples}</b>
+                VOICES <b>{displayPath(paths.voice_samples)}</b>
               </span>
             </>
           ) : (
@@ -560,6 +569,7 @@ export default function App() {
           onThemeChange={changeTheme}
           onPushToChat={() => pushToChat("")}
           canPush={!!preset}
+          repoPath={paths?.repo ?? null}
         />
 
         <div className="panels" style={{ ["--split" as string]: `${split}fr`, ["--split-b" as string]: `${100 - split}fr` }}>
@@ -584,6 +594,8 @@ export default function App() {
         onToast={toast}
         collapsed={voiceCollapsed}
         onToggle={() => setVoiceCollapsed((v) => !v)}
+        height={voiceHeight}
+        onHeightChange={setVoiceHeight}
       />
       <footer className="statusbar">
         <span>
