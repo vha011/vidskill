@@ -1,0 +1,25 @@
+{
+  "slug": "hanh-trinh-nong-san",
+  "title": "HÀNH TRÌNH XUYÊN ĐÊM",
+  "subtitle": "TỪ VÙNG NGUYÊN LIỆU ĐẾN BÀN ĂN",
+  "route_hubs": ["origin", "mid1", "mid2", "hub", "dest"],
+  "branch_hubs": ["hub", "branch"],
+  "beats": [
+    {
+      "focus": "overview",
+      "zoom": 0.92,
+      "show_title": true,
+      "route_progress": 1.0,
+      "stickers": [{ "hub": "hub", "icon": "produce_crate", "offset": [0, -110] }],
+      "text": "Mỗi đêm hàng nghìn tấn nông sản vượt hàng trăm cây số về thành phố.",
+      "duration": 3.2
+    },
+    {
+      "focus": "vehicle",
+      "animate_route": [0.0, 0.9],
+      "show_mascot": true,
+      "text": "Theo chân chuyến xe tải chở hàng tươi sống chạy xuyên đêm.",
+      "duration": 3.4
+    }
+  ]
+}

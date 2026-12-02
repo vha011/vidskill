@@ -1,0 +1,73 @@
+{
+  "slug": "cho-dem-binh-dien",
+  "title": "2.500 TẤN MỖI ĐÊM",
+  "subtitle": "VÀO SÀI GÒN LÚC CẢ PHỐ NGỦ",
+  "hub_labels": {
+    "origin": "CÀ MAU",
+    "mid1": "CẦN THƠ",
+    "mid2": "VĨNH LONG",
+    "hub": "BÌNH ĐIỀN",
+    "dest": "SÀI GÒN",
+    "branch": "ĐÀ LẠT"
+  },
+  "route_hubs": ["origin", "mid1", "mid2", "hub", "dest"],
+  "branch_hubs": ["hub", "branch"],
+  "beats": [
+    {
+      "focus": "overview",
+      "zoom": 0.92,
+      "show_title": true,
+      "route_progress": 1.0,
+      "stickers": [{ "hub": "hub", "icon": "produce_crate", "offset": [-40, -145] }],
+      "text": "Hơn hai nghìn năm trăm tấn hàng chui vào Sài Gòn lúc cả phố ngủ.",
+      "duration": 3.2
+    },
+    {
+      "focus": "hub",
+      "zoom": 1.55,
+      "stickers": [
+        { "hub": "hub", "icon": "merchant_chibi", "offset": [0, -150], "tag": "CHỦ VỰA" },
+        { "hub": "hub", "icon": "fish_seafood", "offset": [-145, -45] }
+      ],
+      "text": "Riêng thủy sản ở chợ Bình Điền đã lo hơn bảy phần thành phố.",
+      "duration": 3.2
+    },
+    {
+      "focus": "origin",
+      "zoom": 1.60,
+      "show_mascot": true,
+      "route_progress": 0.15,
+      "stickers": [{ "hub": "origin", "icon": "farmer_chibi", "offset": [0, -150], "tag": "NGƯỜI CÀ MAU" }],
+      "text": "Mình đi theo một chiếc xe từ Cà Mau hướng thẳng về Sài Gòn.",
+      "duration": 3.2
+    },
+    {
+      "focus": "vehicle",
+      "animate_route": [0.15, 0.72],
+      "stickers": [
+        { "hub": "mid2", "icon": "driver_chibi", "offset": [-75, -155], "tag": "TÀI XẾ" },
+        { "hub": "mid2", "icon": "coffee_phin", "offset": [95, -135] }
+      ],
+      "text": "Bác tài ghé Vĩnh Long nhấp ly cà phê phin đã nguội từ nửa đêm.",
+      "duration": 3.4
+    },
+    {
+      "focus": "hub",
+      "zoom": 1.62,
+      "ribbon": "BÁO 2011",
+      "show_mascot": true,
+      "stickers": [{ "hub": "hub", "icon": "gold_coin", "offset": [0, -150] }],
+      "text": "Mỗi ký hàng nhiều khi chỉ lời ngàn rưỡi chưa đủ một ly trà đá.",
+      "duration": 3.2
+    },
+    {
+      "focus": "dest",
+      "zoom": 1.42,
+      "show_branch": true,
+      "show_title": true,
+      "stickers": [{ "hub": "dest", "icon": "pho_banhmi", "offset": [0, -150] }],
+      "text": "Để sáng mai mở mắt ra, bát phở ổ bánh mì đã sẵn sàng khắp phố.",
+      "duration": 3.2
+    }
+  ]
+}
