@@ -10,7 +10,8 @@ type Props = {
   /** Bước đang chọn để chạy (mặc định lấy bước running đầu tiên). */
   onRun: (stepId: string, chain: boolean) => void;
   onCancel: () => void;
-  onToast: (msg: string, kind?: "ok" | "err") => void;
+  /** Không còn dùng (nút "Dựng toàn bộ" đã bỏ khỏi giao diện) — giữ optional để tương thích nơi gọi cũ. */
+  onToast?: (msg: string, kind?: "ok" | "err") => void;
 };
 
 const ICON: Record<StepState["status"], string> = {
@@ -27,7 +28,7 @@ const ICON: Record<StepState["status"], string> = {
  * Mỗi dòng cho biết trạng thái + thời gian + nút chạy riêng. Nút "Chạy từ đây"
  * chạy cả dây chuyền từ bước đó trở đi — dừng ngay ở bước lỗi đầu tiên.
  */
-export default function PipelinePanel({ steps, state, env, busy, onRun, onCancel, onToast }: Props) {
+export default function PipelinePanel({ steps, state, env, busy, onRun, onCancel }: Props) {
   const [open, setOpen] = useState<string | null>(null);
 
   const summary = useMemo(() => {
@@ -110,28 +111,6 @@ export default function PipelinePanel({ steps, state, env, busy, onRun, onCancel
           );
         })}
       </ol>
-
-      <div className="pipeline-foot">
-        <button
-          className="primary"
-          disabled={busy || steps.length === 0}
-          onClick={() => {
-            if (problems.length > 0) {
-              onToast("Còn thiếu môi trường — xem cảnh báo phía trên.", "err");
-              return;
-            }
-            onRun(steps[0]?.id ?? "voiceover", true);
-          }}
-        >
-          {busy ? "Đang dựng…" : "Dựng toàn bộ"}
-        </button>
-        {env ? (
-          <span className="dim" style={{ fontSize: 11 }}>
-            {env.venv_python ? "venv ✓" : "venv ✕"} · {env.node ? `node ${env.node}` : "node ✕"} ·{" "}
-            {env.ffmpeg ? "ffmpeg ✓" : "ffmpeg ✕"}
-          </span>
-        ) : null}
-      </div>
     </div>
   );
 }

@@ -117,17 +117,20 @@ export default function PresetCarousel({
   const [offset, setOffset] = useState(0);
   const [count, setCount] = useState<number>(() => {
     const v = Number(readLS(LS_VISIBLE));
-    return [2, 3, 4, 5].includes(v) ? v : 3;
+    // Mức hợp lệ 3–6; giá trị lưu cũ ngoài dãy (ví dụ 2 của bản trước) kẹp về mặc định 3.
+    return [3, 4, 5, 6].includes(v) ? v : 3;
   });
   const [collapsed, setCollapsed] = useState<boolean>(() => readLS(LS_COLLAPSED) === "1");
   const [barHeight, setBarHeight] = useState<number | null>(() => {
     const v = Number(readLS(LS_HEIGHT));
     const cap = Math.max(150, Math.round(window.innerHeight * 0.45));
-    return Number.isFinite(v) && v >= 130 ? Math.min(v, 480, cap) : null;
+    // Mặc định 300 khi chưa từng kéo: panel luôn có chiều cao CỐ ĐỊNH, không phình/xẹp
+    // theo nội dung card khi lướt (trước đây null = cao theo nội dung → panel nhảy).
+    return Number.isFinite(v) && v >= 130 ? Math.min(v, 480, cap) : Math.min(300, cap);
   });
   const barRef = useRef<HTMLElement>(null);
 
-  // Số card hiển thị do user chọn ở header panel (2–5, mặc định 3), nhớ vào localStorage;
+  // Số card hiển thị do user chọn ở header panel (3–6, mặc định 3), nhớ vào localStorage;
   // bề rộng mỗi card = bề rộng panel / số card (flex: 1 1 0 ở .preset-card)
   const changeVisible = (n: number) => {
     setCount(n);
@@ -215,20 +218,19 @@ export default function PresetCarousel({
           {presets.length} preset · {themedCount} có theme · {fixedCount} màu cố định
         </span>
         <span className="spacer" />
-        <span className="hint">
-          <kbd>←</kbd> <kbd>→</kbd> để lướt
-        </span>
         <span className="count-picker" role="group" aria-label="Số card hiển thị cùng lúc">
-          <span className="hint">Hiện</span>
-          {[2, 3, 4, 5].map((n) => (
+          <span className="hint">Số card:</span>
+          {[3, 4, 5, 6].map((n) => (
             <button
               key={n}
-              className={`count-btn${n === count ? " active" : ""}`}
+              className={`count-frame${n === count ? " active" : ""}`}
               onClick={() => changeVisible(n)}
               aria-pressed={n === count}
-              title={`Hiện ${n} card cùng lúc`}
+              title={`Hiện ${n} card`}
             >
-              {n}
+              {Array.from({ length: n }, (_, k) => (
+                <span key={k} className="count-cell" />
+              ))}
             </button>
           ))}
         </span>

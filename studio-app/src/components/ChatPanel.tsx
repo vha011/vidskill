@@ -34,7 +34,9 @@ type Props = {
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 
-const LS_PIPELINE = "vidskill.pipelineHidden";
+// v2: mặc định ẨN khối dây chuyền (bản v1 mặc định hiện và trạng thái đã lưu của
+// người dùng cũ là hiện) — chỉ hiện khi người dùng đã bấm mở ở bản này.
+const LS_PIPELINE = "vidskill.pipelineHidden.v2";
 
 /**
  * Tầng 2B — ô chat đa lượt + bảng dây chuyền.
@@ -62,16 +64,16 @@ export default function ChatPanel({
   const [showLog, setShowLog] = useState(true);
   const [showPipeline, setShowPipeline] = useState<boolean>(() => {
     try {
-      return localStorage.getItem(LS_PIPELINE) !== "1";
+      return localStorage.getItem(LS_PIPELINE) === "show";
     } catch {
-      return true;
+      return false;
     }
   });
 
   const togglePipeline = () =>
     setShowPipeline((v) => {
       try {
-        localStorage.setItem(LS_PIPELINE, v ? "1" : "0");
+        localStorage.setItem(LS_PIPELINE, v ? "hide" : "show");
       } catch {
         /* bỏ qua */
       }
@@ -133,7 +135,6 @@ export default function ChatPanel({
           busy={busy}
           onRun={onRunStep}
           onCancel={onCancelRun}
-          onToast={onToast}
         />
       ) : null}
 

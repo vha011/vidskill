@@ -1488,3 +1488,49 @@ kbd {
 .key-lock-screen p {
   line-height: 1.55;
 }
+
+/* ---------- F4/F5: bộ chọn số card dạng khung + panel preset cao ổn định ---------- */
+.preset-bar-head {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.preset-bar-head .count-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.count-picker .count-frame {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-soft);
+  cursor: pointer;
+}
+.count-picker .count-frame .count-cell {
+  width: 7px;
+  height: 10px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.28);
+}
+.count-picker .count-frame.active {
+  border-color: rgba(203, 247, 62, 0.55);
+  background: rgba(203, 247, 62, 0.14);
+}
+.count-picker .count-frame.active .count-cell {
+  background: var(--accent);
+}
+/* F5: nội dung card bị khóa trong chiều cao panel cố định — thừa thì cuộn/cắt
+   bên trong card, không đẩy chiều cao panel hay các panel bên dưới. */
+.preset-main {
+  min-height: 0;
+  overflow: hidden;
+}
+.preset-card .theme-row,
+.preset-card .fixed-colors {
+  flex: 1;
+  min-height: 0;
+}
