@@ -17,7 +17,10 @@ const LS_PRESET = "vidskill.preset";
 const LS_VOICE = "vidskill.voice";
 const LS_THEME = "vidskill.theme";
 const LS_PRESETS_CACHE = "vidskill.presetsCache";
-const LS_VOICE_H = "vidskill.voiceHeight";
+// v2: đổi key để chiều cao lớn đã lưu ở bản cũ không áp sang mặc định mới (chỉ hiện 1 dòng giọng)
+const LS_VOICE_H = "vidskill.voiceHeight.v2";
+/** Chiều cao mặc định của Voice Studio: header/lọc (~46) + padding lưới (10+14) + đúng 1 dòng card giọng (~52) + biên. */
+const VOICE_ONE_ROW_H = 132;
 
 const readLS = (k: string): string | null => {
   try {
@@ -37,6 +40,7 @@ const writeLS = (k: string, v: string) => {
 export default function App() {
   // ---------- trạng thái dữ liệu ----------
   const [paths, setPaths] = useState<PathsInfo | null>(null);
+  const [pendingOutput, setPendingOutput] = useState<string | null>(null);
   const [videos, setVideos] = useState<VideoItem[]>([]);
   const [activePath, setActivePath] = useState<string | null>(null);
 
@@ -69,8 +73,8 @@ export default function App() {
   const [voiceCollapsed, setVoiceCollapsed] = useState(false);
   const [voiceHeight, setVoiceHeight] = useState<number>(() => {
     const v = Number(readLS(LS_VOICE_H));
-    const cap = Math.max(140, Math.round(window.innerHeight * 0.4));
-    return Number.isFinite(v) && v >= 120 ? Math.min(v, 560, cap) : Math.min(240, cap);
+    const cap = Math.max(VOICE_ONE_ROW_H, Math.round(window.innerHeight * 0.4));
+    return Number.isFinite(v) && v >= VOICE_ONE_ROW_H ? Math.min(v, 560, cap) : VOICE_ONE_ROW_H;
   });
 
   useEffect(() => {
@@ -170,6 +174,30 @@ export default function App() {
     return () => un?.();
   }, [refresh]);
 
+  // ---------- đổi thư mục output ----------
+  const pickOutput = useCallback(async () => {
+    try {
+      const picked = await api.pickOutputDir();
+      if (!picked || !paths) return;
+      if (displayPath(picked) === displayPath(paths.output)) return;
+      setPendingOutput(picked);
+    } catch (e) {
+      toast(`Không mở được hộp chọn thư mục: ${e}`, "err");
+    }
+  }, [paths, toast]);
+
+  const confirmOutput = useCallback(async () => {
+    if (!pendingOutput) return;
+    try {
+      await api.setOutputDir(pendingOutput);
+      setPendingOutput(null);
+      await refresh();
+      toast("Đã đổi thư mục lưu video.");
+    } catch (e) {
+      toast(`Không đổi được thư mục lưu: ${e}`, "err");
+    }
+  }, [pendingOutput, refresh, toast]);
+
   // ---------- preset ----------
   const preset: Preset | null = useMemo(
     () => presets.find((p) => p.id === presetId) ?? null,
@@ -247,9 +275,9 @@ export default function App() {
 
   const pushToChat = useCallback(
     (topic: string) => {
+      // Chỉ điền vào ô nhập + focus: lịch sử chat chỉ thêm khi người dùng thật sự Gửi/Enter (trong send()).
       const cmd = buildCommand(topic);
       setDraft(cmd);
-      setMessages((m) => [...m, newMsg("user", cmd)]);
       // Đưa con trỏ vào cuối ô chat để gõ tiếp chủ đề
       requestAnimationFrame(() => {
         const ta = document.querySelector<HTMLTextAreaElement>(".composer textarea");
@@ -414,7 +442,7 @@ export default function App() {
               `**${nBeat} beat** (${usedTheme}).\n\n` +
               "Dây chuyền chạy 8 bước; bấm ▸ ở từng bước để xem log, ✕ Huỷ để dừng.\n\n" +
               (srv?.has_key
-                ? "_Kịch bản do Create Agent soạn từ skill tối giản trên Thin Server._"
+                ? "_Kịch bản do Create Agent soạn từ skill tối giản trên Media Server._"
                 : "_Kịch bản do app soạn theo khuôn tất định — sửa `script.json` rồi chạy lại bước voiceover nếu muốn nội dung khác._"),
           ),
         ]);
@@ -542,9 +570,13 @@ export default function App() {
               <span>
                 ROOT <b>{displayPath(paths.root)}</b>
               </span>
-              <span>
+              <button
+                className="path-link"
+                onClick={() => void pickOutput()}
+                title="Bấm để đổi thư mục lưu video (OUTPUT)"
+              >
                 OUTPUT <b>{displayPath(paths.output)}</b>
-              </span>
+              </button>
               <span>
                 VOICES <b>{displayPath(paths.voice_samples)}</b>
               </span>
@@ -554,12 +586,27 @@ export default function App() {
           )}
         </div>
         <button className="ghost" onClick={() => setShowServer(true)}>
-          Thin Server
+          Media Server
         </button>
         <button className="ghost" onClick={() => setShowMuse(true)}>
           Kết nối Muse
         </button>
       </header>
+
+      {pendingOutput ? (
+        <div className="output-confirm" role="alertdialog" aria-label="Xác nhận đổi thư mục lưu video">
+          <span>
+            Thư mục lưu mới: <b>{displayPath(pendingOutput)}</b>
+          </span>
+          <span className="spacer" />
+          <button className="primary" onClick={() => void confirmOutput()}>
+            Chọn thư mục lưu
+          </button>
+          <button className="ghost" onClick={() => setPendingOutput(null)}>
+            Hủy thay đổi
+          </button>
+        </div>
+      ) : null}
 
       <div className="stage" ref={stageRef}>
         <PresetCarousel

@@ -34,6 +34,7 @@ export default function VideoPlayerPanel({
   const [muted, setMuted] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [qaImg, setQaImg] = useState<string | null>(null);
+  const [showQa, setShowQa] = useState(true);
   const [loading, setLoading] = useState(false);
 
   const active = videos.find((v) => v.path === activePath) ?? null;
@@ -202,12 +203,20 @@ export default function VideoPlayerPanel({
               📂
             </button>
             <button
+              className={showQa && qaImg ? "primary icon-btn" : "ghost icon-btn"}
+              onClick={() => setShowQa((v) => !v)}
+              disabled={!active.has_qa}
+              title={active.has_qa ? "Ẩn/hiện ảnh QA (-qa.jpg)" : "Chưa có ảnh QA"}
+            >
+              🖼
+            </button>
+            <button
               className="ghost icon-btn"
               onClick={openQa}
               disabled={!active.has_qa}
-              title={active.has_qa ? "Mở ảnh QA (-qa.jpg)" : "Chưa có ảnh QA"}
+              title="Mở thư mục chứa ảnh QA"
             >
-              🖼
+              ↗
             </button>
           </>
         ) : null}
@@ -250,12 +259,13 @@ export default function VideoPlayerPanel({
               )}
             </div>
           )}
-          {qaImg ? (
+          {qaImg && showQa ? (
             <img
               className="qa-shot"
               src={qaImg}
               alt="Ảnh QA"
-              title="Ảnh QA (-qa.jpg)"
+              title="Ảnh QA (-qa.jpg) — bấm để ẩn"
+              onClick={() => setShowQa(false)}
               onError={(e) =>
                 onToast(`Ảnh QA lỗi: ${e.currentTarget.currentSrc || qaImg}`, "err")
               }
@@ -292,10 +302,11 @@ export default function VideoPlayerPanel({
               title="Thanh tua"
             />
           </div>
+          <span className="v-divider" aria-hidden />
           <span className="time">
             {fmtTime(current)} / {fmtTime(duration)}
           </span>
-          <span className="spacer" />
+          <span className="v-divider" aria-hidden />
           <label className="dim" style={{ fontSize: 11.5 }}>
             Tốc độ
           </label>

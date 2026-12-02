@@ -268,13 +268,21 @@ export default function VoiceStudio({
 
   const onAudioEnd = () => setPlayingId(null);
 
-  // Kéo cạnh trên để đổi chiều cao panel (kéo lên = cao hơn)
+  // Mở form clone: bảo đảm panel đủ cao để điền form (mặc định 1 dòng giọng thì form bị cắt)
+  useEffect(() => {
+    if (!showCloneForm) return;
+    if (collapsed) onToggle();
+    else if (height < 320) onHeightChange(340);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showCloneForm]);
+
+  // Kéo cạnh trên để đổi chiều cao panel (kéo lên = cao hơn); sàn 132 = đúng 1 dòng giọng
   const onResizeDown = (e: React.MouseEvent) => {
     e.preventDefault();
     const startY = e.clientY;
     const startH = height;
     const onMove = (ev: MouseEvent) =>
-      onHeightChange(Math.max(120, Math.min(560, startH + startY - ev.clientY)));
+      onHeightChange(Math.max(132, Math.min(560, startH + startY - ev.clientY)));
     const onUp = () => {
       window.removeEventListener("mousemove", onMove);
       window.removeEventListener("mouseup", onUp);
@@ -305,25 +313,31 @@ export default function VoiceStudio({
 
         <span className="spacer" />
 
-        <select
-          value={gender}
-          onChange={(e) => setGender(e.target.value as typeof gender)}
-          title="Lọc theo giới tính"
-        >
-          <option>Tất cả</option>
-          <option>Nam</option>
-          <option>Nữ</option>
-        </select>
-        <select
-          value={region}
-          onChange={(e) => setRegion(e.target.value as typeof region)}
-          title="Lọc theo vùng miền"
-        >
-          <option>Tất cả</option>
-          <option>Bắc</option>
-          <option>Trung</option>
-          <option>Nam</option>
-        </select>
+        <label className="voice-filter">
+          <span>Giọng</span>
+          <select
+            value={gender}
+            onChange={(e) => setGender(e.target.value as typeof gender)}
+            title="Lọc giọng theo giới tính"
+          >
+            <option>Tất cả</option>
+            <option>Nam</option>
+            <option>Nữ</option>
+          </select>
+        </label>
+        <label className="voice-filter">
+          <span>Miền</span>
+          <select
+            value={region}
+            onChange={(e) => setRegion(e.target.value as typeof region)}
+            title="Lọc giọng theo vùng miền"
+          >
+            <option>Tất cả</option>
+            <option>Bắc</option>
+            <option>Trung</option>
+            <option>Nam</option>
+          </select>
+        </label>
         <button
           className={starOnly ? "primary" : "ghost"}
           onClick={() => setStarOnly((v) => !v)}
@@ -359,10 +373,7 @@ export default function VoiceStudio({
       {!collapsed ? (
         <>
         {showCloneForm ? (
-        <div
-          className="clone-box"
-          style={{ padding: "10px 14px", borderBottom: "1px solid rgba(127,127,127,0.25)" }}
-        >
+        <div className="clone-box">
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
             <strong>Clone giọng mới</strong>
             <input

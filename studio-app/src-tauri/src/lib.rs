@@ -719,6 +719,67 @@ async fn pick_audio_files(app: tauri::AppHandle) -> Result<Vec<String>, String> 
         .collect())
 }
 
+/// File cấu hình riêng của studio (app config dir): hiện chỉ giữ thư mục
+/// output do người dùng tự chọn, tách khỏi `server.json` của Media Server.
+fn studio_settings_path(app: &tauri::AppHandle) -> Option<PathBuf> {
+    app.path()
+        .app_config_dir()
+        .ok()
+        .map(|d| d.join("studio-settings.json"))
+}
+
+fn load_output_override(app: &tauri::AppHandle) -> Option<PathBuf> {
+    let raw = std::fs::read_to_string(studio_settings_path(app)?).ok()?;
+    let v: serde_json::Value = serde_json::from_str(&raw).ok()?;
+    let p = PathBuf::from(v.get("output_dir")?.as_str()?);
+    p.is_dir().then_some(p)
+}
+
+/// Mở hộp chọn thư mục lưu video (plugin dialog phía Rust).
+#[tauri::command]
+async fn pick_output_dir(app: tauri::AppHandle) -> Result<Option<String>, String> {
+    use tauri_plugin_dialog::DialogExt;
+
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        app.dialog()
+            .file()
+            .set_title("Chọn thư mục lưu video (OUTPUT)")
+            .blocking_pick_folder()
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+
+    Ok(picked.map(|f| f.to_string()))
+}
+
+/// Áp dụng thư mục output mới: cập nhật `Paths` dùng chung ngay trong phiên
+/// (list_videos / pipeline đều đọc từ state này) và ghi `studio-settings.json`
+/// để lần mở app sau vẫn dùng.
+#[tauri::command]
+fn set_output_dir(
+    app: tauri::AppHandle,
+    state: tauri::State<Mutex<config::Paths>>,
+    dir: String,
+) -> Result<String, String> {
+    let p = PathBuf::from(&dir);
+    if !p.is_dir() {
+        std::fs::create_dir_all(&p).map_err(|e| e.to_string())?;
+    }
+    let canon = std::fs::canonicalize(&p).unwrap_or(p);
+    {
+        let mut paths = state.lock().map_err(|e| e.to_string())?;
+        paths.output = canon.clone();
+    }
+    if let Some(file) = studio_settings_path(&app) {
+        if let Some(parent) = file.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        let json = serde_json::json!({ "output_dir": canon.display().to_string() });
+        std::fs::write(&file, json.to_string()).map_err(|e| e.to_string())?;
+    }
+    Ok(canon.display().to_string())
+}
+
 /// Soạn `script.json` + `storyboard.json` từ chủ đề — bước còn thiếu trước khi sinh giọng.
 ///
 /// App chưa gọi LLM nên kịch bản là khuôn tất định (`story::draft`); người dùng sửa lại
@@ -1004,6 +1065,11 @@ pub fn run() {    let paths = config::detect();
                 .app_config_dir()
                 .unwrap_or_else(|_| std::path::PathBuf::from("."));
             app.manage(server_client::ServerState::load(dir.join("server.json")));
+            if let Some(out) = load_output_override(app.handle()) {
+                if let Ok(mut p) = app.state::<Mutex<config::Paths>>().lock() {
+                    p.output = out;
+                }
+            }
             let paths = app.state::<Mutex<config::Paths>>().lock().unwrap().clone();
             watcher::start(app.handle().clone(), paths);
             Ok(())
@@ -1028,6 +1094,8 @@ pub fn run() {    let paths = config::detect();
             parse_command,
             clone_voice,
             pick_audio_files,
+            pick_output_dir,
+            set_output_dir,
             scaffold_project,
             read_timing,
             draft_script,
@@ -1045,6 +1113,7 @@ pub fn run() {    let paths = config::detect();
             muse_connect::muse_status,
             muse_connect::muse_start,
             muse_connect::muse_open_login,
+            muse_connect::muse_open_dashboard,
             muse_connect::muse_import_cookies,
             muse_connect::muse_open_extensions
         ])

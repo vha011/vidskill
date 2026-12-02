@@ -123,11 +123,11 @@ export default function PresetCarousel({
   });
   const barRef = useRef<HTMLElement>(null);
 
-  // Số card hiển thị theo bề rộng cửa sổ: mỗi card nhắm ~320px (bằng 1/2 bề rộng card cũ ở màn 1280), tối thiểu 2, tối đa 6
+  // Số card hiển thị theo bề rộng cửa sổ: mỗi card nhắm ~640px (gấp đôi bản ~320px), tối thiểu 1, tối đa 4
   useEffect(() => {
     const calc = () => {
       const w = window.innerWidth;
-      setCount(Math.max(2, Math.min(6, Math.round(w / 320))));
+      setCount(Math.max(1, Math.min(4, Math.round(w / 640))));
     };
     calc();
     window.addEventListener("resize", calc);
@@ -262,7 +262,14 @@ export default function PresetCarousel({
                       <span className="name" title={p.name}>
                         {p.name}
                       </span>
-                      {p.badge ? <span className="badge">{p.badge}</span> : null}
+                    </div>
+
+                    <div className="sub-row">
+                      {p.badge ? (
+                        <span className="badge" title={p.badge}>
+                          {p.badge}
+                        </span>
+                      ) : null}
                       <span className="ratio">{p.ratio}</span>
                     </div>
 

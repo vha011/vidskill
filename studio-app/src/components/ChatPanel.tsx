@@ -34,6 +34,8 @@ type Props = {
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 
+const LS_PIPELINE = "vidskill.pipelineHidden";
+
 /**
  * Tầng 2B — ô chat đa lượt + bảng dây chuyền.
  *
@@ -58,6 +60,23 @@ export default function ChatPanel({
   const logRef = useRef<HTMLDivElement>(null);
   const taRef = useRef<HTMLTextAreaElement>(null);
   const [showLog, setShowLog] = useState(true);
+  const [showPipeline, setShowPipeline] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(LS_PIPELINE) !== "1";
+    } catch {
+      return true;
+    }
+  });
+
+  const togglePipeline = () =>
+    setShowPipeline((v) => {
+      try {
+        localStorage.setItem(LS_PIPELINE, v ? "1" : "0");
+      } catch {
+        /* bỏ qua */
+      }
+      return !v;
+    });
 
   // Cuộn xuống cuối khi có tin mới
   useEffect(() => {
@@ -91,6 +110,13 @@ export default function ChatPanel({
           {messages.length} tin · {done}/{steps.length} bước
         </span>
         <span className="spacer" />
+        <button
+          className="ghost icon-btn"
+          onClick={togglePipeline}
+          title="Ẩn/hiện khối dây chuyền dựng video"
+        >
+          {showPipeline ? "▾" : "▸"} Dây chuyền
+        </button>
         <button className="ghost icon-btn" onClick={() => setShowLog((v) => !v)} title="Ẩn/hiện nhật ký tiến trình">
           {showLog ? "▾" : "▸"} Log
         </button>
@@ -99,15 +125,17 @@ export default function ChatPanel({
         </button>
       </div>
 
-      <PipelinePanel
-        steps={steps}
-        state={stepState}
-        env={env}
-        busy={busy}
-        onRun={onRunStep}
-        onCancel={onCancelRun}
-        onToast={onToast}
-      />
+      {showPipeline ? (
+        <PipelinePanel
+          steps={steps}
+          state={stepState}
+          env={env}
+          busy={busy}
+          onRun={onRunStep}
+          onCancel={onCancelRun}
+          onToast={onToast}
+        />
+      ) : null}
 
       {showLog && progress.length > 0 ? (
         <div className="progress-log">
@@ -145,8 +173,14 @@ export default function ChatPanel({
           onKeyDown={onKeyDown}
           disabled={busy}
         />
-        <button className="primary composer-send" onClick={onSend} disabled={busy || !draft.trim()}>
-          {busy ? "Đang chạy…" : "Gửi"}
+        <button
+          className="primary composer-send"
+          onClick={onSend}
+          disabled={busy || !draft.trim()}
+          aria-label="Gửi"
+          title="Gửi"
+        >
+          {busy ? "…" : "↗"}
         </button>
       </div>
     </section>

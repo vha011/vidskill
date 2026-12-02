@@ -7,6 +7,14 @@ type Props = {
   onToast: (msg: string, kind?: "ok" | "err") => void;
 };
 
+/** Model AI qua router: nhãn hiển thị -> id thật router nhận. Hydrogen đã kiểm chứng trên máy; Neon/3.8 flash theo quy ước đặt tên của router. */
+const MODEL_OPTIONS = [
+  { label: "Neon", id: "gemini-4-neon-medium" },
+  { label: "Hydrogen", id: "gemini-4-hydrogen-medium" },
+  { label: "3.8 flash", id: "gemini-3.8-flash" },
+];
+const DEFAULT_MODEL = MODEL_OPTIONS[1].id;
+
 /**
  * Cài đặt Thin Server (Phase 3B): nhập địa chỉ server + activation key,
  * kích hoạt để app lấy skill/showreels/compile từ server. Token + session
@@ -19,7 +27,6 @@ export default function ServerSettings({ open, onClose, onToast }: Props) {
   const [aiBaseUrl, setAiBaseUrl] = useState("");
   const [aiKey, setAiKey] = useState("");
   const [aiModel, setAiModel] = useState("");
-  const [aiModels, setAiModels] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -28,7 +35,7 @@ export default function ServerSettings({ open, onClose, onToast }: Props) {
       setView(v);
       setBaseUrl(v.base_url);
       setAiBaseUrl(v.ai_base_url);
-      setAiModel(v.ai_model);
+      setAiModel(v.ai_model || DEFAULT_MODEL);
     } catch (e) {
       onToast(String(e), "err");
     }
@@ -65,7 +72,6 @@ export default function ServerSettings({ open, onClose, onToast }: Props) {
       setAiKey("");
       const r = await api.serverAiTest();
       const models = (r.data ?? []).map((m) => m.id).filter(Boolean);
-      setAiModels(models);
       onToast(models.length ? `Router OK — ${models.length} model` : "Router OK");
     } catch (e) {
       onToast(String(e), "err");
@@ -79,7 +85,7 @@ export default function ServerSettings({ open, onClose, onToast }: Props) {
     try {
       const v = await api.serverActivate();
       setView(v);
-      onToast("Đã kích hoạt Thin Server");
+      onToast("Đã kích hoạt Media Server");
     } catch (e) {
       onToast(String(e), "err");
     } finally {
@@ -89,9 +95,9 @@ export default function ServerSettings({ open, onClose, onToast }: Props) {
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-card" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Cài đặt Thin Server">
+      <div className="modal-card" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Cài đặt Media Server">
         <div className="modal-head">
-          <h3>Thin Server</h3>
+          <h3>Media Server</h3>
           <button className="ghost" onClick={onClose} aria-label="Đóng">
             ✕
           </button>
@@ -105,10 +111,10 @@ export default function ServerSettings({ open, onClose, onToast }: Props) {
               <li>Device ID: {view.device_id}</li>
               <li>AI router: {view.ai_has_key ? "✓ đã có key" : "✗ chưa có key"}{view.ai_base_url ? ` — ${view.ai_base_url}` : ""}</li>
             </ul>
-            <label className="field">
+            <div className="field">
               <span>Địa chỉ server</span>
-              <input value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder="http://127.0.0.1:8642" />
-            </label>
+              <div>ẩn</div>
+            </div>
             <label className="field">
               <span>Activation key (để trống = giữ nguyên key cũ)</span>
               <input
@@ -121,8 +127,7 @@ export default function ServerSettings({ open, onClose, onToast }: Props) {
             </label>
             <h4>AI qua router cục bộ (OnlyDEVS Antigravity)</h4>
             <p className="hint">
-              Có địa chỉ router thì app gửi yêu cầu AI qua router này (quota theo pool tài khoản
-              Antigravity), không dùng Gemini API key. Để trống địa chỉ = dùng đường API key như cũ.
+              Có địa chỉ router thì AI đi qua router này; để trống thì dùng API key như cũ.
             </p>
             <label className="field">
               <span>Địa chỉ router</span>
@@ -140,21 +145,21 @@ export default function ServerSettings({ open, onClose, onToast }: Props) {
             </label>
             <label className="field">
               <span>Model</span>
-              <input value={aiModel} onChange={(e) => setAiModel(e.target.value)} placeholder="gemini-3.8-flash" list="ai-models" />
-              {aiModels.length > 0 && (
-                <datalist id="ai-models">
-                  {aiModels.map((m) => (
-                    <option key={m} value={m} />
-                  ))}
-                </datalist>
-              )}
+              <select value={aiModel} onChange={(e) => setAiModel(e.target.value)}>
+                {MODEL_OPTIONS.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.label}
+                  </option>
+                ))}
+                {aiModel && !MODEL_OPTIONS.some((o) => o.id === aiModel) ? (
+                  <option value={aiModel}>{aiModel}</option>
+                ) : null}
+              </select>
             </label>
             <div className="modal-actions">
               <button className="primary" disabled={busy} onClick={() => void testRouter()}>
                 Kiểm tra router
               </button>
-            </div>
-            <div className="modal-actions">
               <button className="primary" disabled={busy} onClick={() => void save()}>
                 Lưu cấu hình
               </button>

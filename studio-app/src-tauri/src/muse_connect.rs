@@ -235,6 +235,28 @@ pub async fn muse_import_cookies(
     Ok(value)
 }
 
+const DASHBOARD_WINDOW: &str = "muse-dashboard";
+
+/// Mở trang web quản trị của muse2api (`GET /dashboard` — trang HTML thật của
+/// muse2api, tự hỏi admin key trong trình duyệt) trong cửa sổ WebView2 riêng
+/// để khách tự kiểm tra tài khoản/kết nối.
+#[tauri::command]
+pub fn muse_open_dashboard(app: tauri::AppHandle) -> Result<(), String> {
+    if let Some(w) = app.get_webview_window(DASHBOARD_WINDOW) {
+        let _ = w.set_focus();
+        return Ok(());
+    }
+    let url: tauri::Url = format!("{MUSE2API_BASE}/dashboard")
+        .parse()
+        .map_err(|e| format!("URL không hợp lệ: {e}"))?;
+    tauri::WebviewWindowBuilder::new(&app, DASHBOARD_WINDOW, tauri::WebviewUrl::External(url))
+        .title("muse2api — Dashboard")
+        .inner_size(1120.0, 800.0)
+        .build()
+        .map_err(|e| format!("Không mở được trang web muse2api: {e}"))?;
+    Ok(())
+}
+
 /// Lối dự phòng: mở trang quản lý extension của Chrome.
 #[tauri::command]
 pub fn muse_open_extensions(app: tauri::AppHandle) -> Result<(), String> {

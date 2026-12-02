@@ -278,6 +278,8 @@ function demo<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
     case "ai_draft_script":
     case "ai_edit_project":
       return Promise.reject(new Error("Tính năng AI chỉ chạy trong app Tauri"));
+    case "muse_open_dashboard":
+      return Promise.resolve(undefined as unknown as T);
     case "muse_status":
       return Promise.resolve({
         installed: false,
@@ -325,6 +327,10 @@ function demo<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
       return Promise.resolve("demo-run" as unknown as T);
     case "pick_audio_files":
       return Promise.resolve([] as unknown as T);
+    case "pick_output_dir":
+      return Promise.resolve(null as unknown as T);
+    case "set_output_dir":
+      return Promise.resolve(String(args?.dir ?? "") as unknown as T);
     case "draft_script": {
       const topic = String(args?.topic ?? "chủ đề mẫu");
       const sentences: ScriptSentence[] = [
@@ -450,6 +456,7 @@ export const api = {
   museStatus: () => call<MuseStatus>("muse_status"),
   museStart: () => call<string>("muse_start"),
   museOpenLogin: () => call<void>("muse_open_login"),
+  museOpenDashboard: () => call<void>("muse_open_dashboard"),
   museImportCookies: () => call<unknown>("muse_import_cookies"),
   museOpenExtensions: () => call<void>("muse_open_extensions"),
   /** Backend phát `video-ready` khi watcher thấy .mp4 mới trong output/. */
@@ -498,6 +505,10 @@ export const api = {
   },
   /** Mở hộp chọn file audio mẫu (plugin dialog phía Rust). */
   pickAudioFiles: () => call<string[]>("pick_audio_files"),
+  /** Mở hộp chọn thư mục lưu video; null khi người dùng huỷ chọn. */
+  pickOutputDir: () => call<string | null>("pick_output_dir"),
+  /** Áp dụng + lưu bền thư mục output mới, trả về đường dẫn đã chuẩn hoá. */
+  setOutputDir: (dir: string) => call<string>("set_output_dir", { dir }),
 
   // ---------- Phase 2: soạn kịch bản ----------
   draftScript: (

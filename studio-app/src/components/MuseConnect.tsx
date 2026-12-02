@@ -48,6 +48,31 @@ export default function MuseConnect({ open, onClose, onToast }: Props) {
     }
   };
 
+  // Danh sách tài khoản từ GET /admin/accounts: mảng trực tiếp hoặc { data: [...] }
+  const accountList = (a: unknown): Record<string, unknown>[] => {
+    if (Array.isArray(a)) return a as Record<string, unknown>[];
+    if (a && typeof a === "object") {
+      const data = (a as Record<string, unknown>).data;
+      if (Array.isArray(data)) return data as Record<string, unknown>[];
+    }
+    return [];
+  };
+
+  const openDashboard = async () => {
+    await act(async () => {
+      if (!status?.running) {
+        await api.museStart();
+        for (let i = 0; i < 12; i++) {
+          await new Promise((r) => setTimeout(r, 500));
+          const s = await api.museStatus();
+          setStatus(s);
+          if (s.running) break;
+        }
+      }
+      await api.museOpenDashboard();
+    });
+  };
+
   const copyExtPath = async () => {
     if (!status) return;
     try {
@@ -71,7 +96,26 @@ export default function MuseConnect({ open, onClose, onToast }: Props) {
         {!status ? (
           <p className="hint">Đang kiểm tra muse2api…</p>
         ) : status.connected ? (
-          <p className="ok-line">✓ Đã kết nối Muse</p>
+          <>
+            <p className="ok-line">✓ Đã kết nối Muse</p>
+            <ul className="status-list">
+              <li>Thư mục muse2api: ✓ {status.dir}</li>
+              <li>Tiến trình: {status.running ? "✓ đang chạy (127.0.0.1:18610)" : "✗ chưa chạy"}</li>
+              <li>Tài khoản: ✓ {accountList(status.accounts).length} tài khoản</li>
+              {accountList(status.accounts).map((a, i) => {
+                const name = String(a.label ?? a.id ?? a.name ?? `Tài khoản ${i + 1}`);
+                const extra = [a.status, a.state, a.available === false ? "không khả dụng" : null]
+                  .filter((x) => typeof x === "string" && x)
+                  .join(" · ");
+                return (
+                  <li key={i}>
+                    · {name}
+                    {extra ? ` — ${extra}` : ""}
+                  </li>
+                );
+              })}
+            </ul>
+          </>
         ) : (
           <>
             <p className="hint">
@@ -133,6 +177,14 @@ export default function MuseConnect({ open, onClose, onToast }: Props) {
             ) : null}
           </>
         )}
+
+        {status ? (
+          <div className="modal-actions">
+            <button className="primary" disabled={busy} onClick={() => void openDashboard()}>
+              Mở trang web muse2api
+            </button>
+          </div>
+        ) : null}
       </div>
     </div>
   );
