@@ -436,7 +436,8 @@ pub async fn runtime_manifest(state: &ServerState) -> Result<Value, String> {
 /// frontend, không ghi đĩa.
 pub async fn fetch_skill(state: &ServerState, preset_id: &str, theme: Option<&str>) -> Result<Zeroizing<String>, String> {
     let base = state.base_url();
-    let payload = json!({ "preset_id": preset_id, "theme": theme });
+    // Server khai theme: str = "" — không bao giờ gửi null (422).
+    let payload = json!({ "preset_id": preset_id, "theme": theme.unwrap_or_default() });
     state
         .authed(|token, key| {
             let http = state.http.clone();
@@ -450,9 +451,8 @@ pub async fn fetch_skill(state: &ServerState, preset_id: &str, theme: Option<&st
                     return Ok((401, Zeroizing::new(String::new())));
                 }
                 let body = read_json(resp).await?;
-                let nonce = body["nonce"].as_str().ok_or("Server không trả nonce cho skill")?;
                 let ciphertext = body["ciphertext"].as_str().ok_or("Server không trả ciphertext cho skill")?;
-                let plain = crypto::decrypt_skill(&key, nonce, ciphertext)?;
+                let plain = crypto::decrypt_skill(&key, ciphertext)?;
                 Ok((status, plain))
             }
         })
@@ -470,7 +470,7 @@ pub async fn compile(
     let base = state.base_url();
     let payload = json!({
         "preset_id": preset_id,
-        "theme": theme,
+        "theme": theme.unwrap_or_default(),
         "storyboard_json": storyboard,
         "audio_durations": audio_durations,
     });

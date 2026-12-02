@@ -3,8 +3,10 @@
 //! Khớp đúng định dạng của `vidskill-server/app/crypto.py`:
 //! * Session key được bọc bằng AES-256-GCM với khoá `SHA256(activation_key)`,
 //!   gói dạng base64(nonce 12 byte || ciphertext || tag).
-//! * Skill được mã hoá bằng AES-256-GCM với session key, `nonce` và
-//!   `ciphertext` là hai field base64 riêng.
+//! * Skill được mã hoá bằng AES-256-GCM với session key; server trả
+//!   field `ciphertext` dạng base64(nonce 12 byte || ciphertext || tag)
+//!   — cùng định dạng gói của `aes_encrypt`/`aes_decrypt` phía server,
+//!   KHÔNG có field `nonce` riêng.
 //! Mọi khoá/giải mã chỉ sống trong RAM và được `zeroize` khi hết dùng;
 //! tuyệt đối không ghi skill hay session key xuống ổ đĩa.
 
@@ -46,12 +48,17 @@ pub fn unwrap_session_key(activation_key: &str, wrapped_b64: &str) -> Result<Zer
     Ok(key)
 }
 
-/// Giải mã nội dung skill từ phản hồi `/skill`. Kết quả là `Zeroizing<String>`
-/// để bản rõ tự bị xoá khỏi RAM khi ra khỏi scope.
-pub fn decrypt_skill(session_key: &[u8], nonce_b64: &str, ciphertext_b64: &str) -> Result<Zeroizing<String>, String> {
-    let nonce = b64_decode(nonce_b64)?;
-    let ciphertext = b64_decode(ciphertext_b64)?;
-    let plain = aes_gcm_decrypt(session_key, &nonce, &ciphertext)?;
+/// Giải mã nội dung skill từ phản hồi `/skill`. Server đóng gói
+/// `ciphertext` = base64(nonce 12 byte || ciphertext || tag) nên tách
+/// 12 byte đầu làm nonce — khớp `crypto.aes_decrypt` phía server.
+/// Kết quả là `Zeroizing<String>` để bản rõ tự bị xoá khỏi RAM khi
+/// ra khỏi scope.
+pub fn decrypt_skill(session_key: &[u8], packed_b64: &str) -> Result<Zeroizing<String>, String> {
+    let raw = b64_decode(packed_b64)?;
+    if raw.len() <= 12 {
+        return Err("ciphertext skill quá ngắn".to_string());
+    }
+    let plain = aes_gcm_decrypt(session_key, &raw[..12], &raw[12..])?;
     let text = String::from_utf8(plain.to_vec()).map_err(|_| "skill giải mã không phải UTF-8".to_string())?;
     Ok(Zeroizing::new(text))
 }
@@ -83,12 +90,14 @@ mod tests {
         let got = unwrap_session_key(activation_key, &wrapped_b64).unwrap();
         assert_eq!(got.as_slice(), &session_key);
 
-        // Skill: mã hoá bằng session key, nonce/ct tách field như API trả về
+        // Skill: server gói base64(nonce || ct) trong field ciphertext
         let skill_text = "# SKILL\nNội dung bí mật — không ghi ra đĩa.";
         let mut nonce2 = [0u8; 12];
         OsRng.fill_bytes(&mut nonce2);
         let ct2 = encrypt(&session_key, &nonce2, skill_text.as_bytes());
-        let plain = decrypt_skill(&got, &STANDARD.encode(nonce2), &STANDARD.encode(ct2)).unwrap();
+        let mut packed = nonce2.to_vec();
+        packed.extend_from_slice(&ct2);
+        let plain = decrypt_skill(&got, &STANDARD.encode(packed)).unwrap();
         assert_eq!(plain.as_str(), skill_text);
     }
 
@@ -111,6 +120,8 @@ mod tests {
         let mut ct = encrypt(&key, &nonce, b"abc");
         let last = ct.len() - 1;
         ct[last] ^= 0xFF;
-        assert!(decrypt_skill(&key, &STANDARD.encode(nonce), &STANDARD.encode(ct)).is_err());
+        let mut packed = nonce.to_vec();
+        packed.extend_from_slice(&ct);
+        assert!(decrypt_skill(&key, &STANDARD.encode(packed)).is_err());
     }
 }
