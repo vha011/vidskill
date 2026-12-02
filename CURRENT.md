@@ -125,7 +125,7 @@ Chrome 158 + `agent-browser` (dùng cho `ui_test.py`).
 ## Lệnh hay dùng
 
 ```bash
-cd studio-app/src-tauri && cargo test            # 48 test
+cd studio-app/backend && cargo test            # 48 test
 cd studio-app && npm run build                    # typecheck + vite
 cd studio-app && npx tauri build                  # build release ĐÚNG cách
 cd studio-app && python tools/ui_test.py          # E2E qua CDP (cần app đang chạy)

@@ -108,7 +108,7 @@ skill tối giản thật cho từng preset (đang là file mẫu), sinh presign
 - Modal "Thin Server" ở header: nhập base_url + activation key + Kích hoạt.
 
 - [x] Cầu AI phía Python (`antigravity_runner.py`) + validator theo schema công khai.
-- [x] `src-tauri/src/watcher.rs` (crate `notify`) theo dõi `<ROOT>/output/` → event `video-ready`.
+- [x] `backend/src/watcher.rs` (crate `notify`) theo dõi `<ROOT>/output/` → event `video-ready`.
 - [x] Cài **Antigravity Python SDK** (`google-antigravity` 0.1.24 vào venv VieNeu, 2026-12-02) + nối lại runner theo Agent API thật (commit `66c05c7`). Còn thiếu: API key Gemini của người dùng (`setx GEMINI_API_KEY`).
 - [x] Kiểm chứng chế độ KHÔNG dùng Gemini API key (2026-12-02, theo yêu cầu người dùng): chạy thử `LocalAgentConfig` không key trên máy thật — SDK chặn ngay (`ValueError: A Gemini API key is required`); bỏ qua lớp chặn của SDK thì chính `localharness.exe` cũng từ chối (`Failed to create model API: a Gemini API key is required`). Kết luận: SDK 0.1.24 KHÔNG có chế độ dùng đăng nhập Google của app Antigravity để thay key. Đường không-key duy nhất: Vertex (cần GCP project + ADC), `base_url` trỏ gateway ngoài, hoặc LiteRT model local.
 - [x] **Chốt đường AI thật (2026-12-02):** Chọn thử nghiệm dùng **API key Gemini từ Google AI Studio của khách (BYOK)** (`GEMINI_API_KEY` — đường đã nối sẵn).
@@ -151,7 +151,7 @@ skill tối giản thật cho từng preset (đang là file mẫu), sinh presign
 |---|---|---|
 | Dung lượng ổ C | 🟢 Đã xử lý | đo 2026-12-01 còn 22 GB trống |
 | `clone_voice` blocking async runtime | 🟢 Đã sửa | spawn + event từ 2026-12-01 |
-| Snapshot backup sinh tự động trong `~/.workbuddy-ai/workspace/sessions/` | 🟡 TB | Không loại trừ `src-tauri/target` → mỗi lần sửa file lại backup cả GB |
+| Snapshot backup sinh tự động trong `~/.workbuddy-ai/workspace/sessions/` | 🟡 TB | Không loại trừ `backend/target` → mỗi lần sửa file lại backup cả GB |
 | `studio-app/` chưa commit | 🟢 Đã xử lý | đã tracked trong git; Phase 2 đã commit ở `2da6636` |
 | `catalog.ts` chép tay từ HTML | 🟢 Thấp | Sửa preset/giọng phải sửa 2 nơi |
 

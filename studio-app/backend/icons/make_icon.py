@@ -1,6 +1,6 @@
 """Sinh bộ icon cho Tauri từ một hình vẽ duy nhất (chạy 1 lần).
 
-Chạy: ../../VieNeu-TTS/.venv/Scripts/python.exe make_icon.py  (từ studio-app/src-tauri/icons)
+Chạy: ../../VieNeu-TTS/.venv/Scripts/python.exe make_icon.py  (từ studio-app/backend/icons)
 """
 from pathlib import Path
 

@@ -4,9 +4,9 @@ dist-ssr/
 *.local
 
 # Rust / Tauri
-src-tauri/target/
-src-tauri/gen/schemas/
-src-tauri/.cargo/
+backend/target/
+backend/gen/schemas/
+backend/.cargo/
 
 # Log & OS
 *.log
@@ -21,6 +21,6 @@ Thumbs.db
 
 # Ảnh chụp màn hình sinh ra khi kiểm thử
 *.png
-!src-tauri/icons/*.png
-!src-tauri/icons/*.ico
-!src-tauri/icons/*.icns
+!backend/icons/*.png
+!backend/icons/*.ico
+!backend/icons/*.icns

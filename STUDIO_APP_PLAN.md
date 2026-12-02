@@ -12,8 +12,8 @@
 ### Những gì ĐÃ XONG & GIỮ NGUYÊN (KHÔNG đập đi làm lại)
 - **Phase 1 (✅ Xong — 10/10 UI E2E PASS):** Tauri v2 + React 18 + Vite 5, giao diện 3 tầng (`PresetCarousel`, `VideoPlayerPanel`, `ChatPanel`, `VoiceStudio`), splitter + đảo panel `⇄`, media URL `http://vidskill.localhost/`, `serve_range` 206, dò `<ROOT>` 3 tầng.
 - **Phase 2 Backend (🟡 Gần xong — 48 Rust tests PASS):**
-  - `src-tauri/src/pipeline.rs` đã chạy trực tiếp dây chuyền 8 bước (`voiceover → mix → assets → cards → lint → render → package → qa`) qua `run_step` + event streaming + `cancel_step` + `check_env`.
-  - `src-tauri/src/story.rs` sinh `script.json` + `storyboard.json` tất định (sẽ giữ làm fallback offline/test và bộ schema chuẩn).
+  - `backend/src/pipeline.rs` đã chạy trực tiếp dây chuyền 8 bước (`voiceover → mix → assets → cards → lint → render → package → qa`) qua `run_step` + event streaming + `cancel_step` + `check_env`.
+  - `backend/src/story.rs` sinh `script.json` + `storyboard.json` tất định (sẽ giữ làm fallback offline/test và bộ schema chuẩn).
   - `clone_voice` backend + `api.cloneVoice()` frontend đã có.
 
 ### Những gì THAY ĐỔI so với kế hoạch v1 (bắt buộc để bảo vệ Skill)
@@ -54,7 +54,7 @@
 │  ├── Tầng 2B: Create Form (tạo mới) + Safe Edit Chat (sửa storyboard)    │
 │  └── Tầng 3: VoiceStudio (25 giọng + Upload Clone giọng VieNeu-TTS)      │
 │                                                                          │
-│  [Rust Core (src-tauri)]                                                 │
+│  [Rust Core (backend)]                                                 │
 │  ├── pipeline.rs (8 bước; đổi bước `cards` gọi Server /api/v1/compile)   │
 │  ├── server_client.rs (reqwest + Cert Pinning gọi Thin Server)           │
 │  ├── crypto.rs (AES-256-GCM giải mã skill trong RAM + zeroize)           │
@@ -80,7 +80,7 @@
      - `muse2api-runtime-vX.zip` (`muse2api` + Python gọn).
      - `vieneu-runtime-vX.zip` (`VieNeu-TTS` + Python gọn — **KHÔNG đóng gói file model AI nặng** vào zip; model giọng đọc tự tải từ Hugging Face ở lần chạy đầu tiên và lưu cố định qua biến môi trường `HF_HOME=%LOCALAPPDATA%\VidskillStudio\runtime\hf_cache` để các lần cập nhật sau không phải tải lại).
 - **Cơ chế tải 1-click trên `studio-app`:** Lần đầu mở app (hoặc khi có phiên bản mới), app gọi `GET /api/v1/runtime/manifest` (có xác thực License) → Thin Server trả về `version`, `sha256` và **Presigned URL có hạn 30 phút** trỏ thẳng tới Cloudflare R2 → Rust tải trực tiếp từ R2 (hỗ trợ resume qua HTTP `Range`, kiểm tra `SHA-256`) và giải nén vào `%LOCALAPPDATA%\VidskillStudio\runtime\`. Khi tải model Hugging Face lần đầu, UI hiện rõ tiến độ để khách không tưởng app treo.
-- **Cập nhật `src-tauri/src/config.rs`:** Hiện tại `config.rs` nhận diện `<ROOT>` dựa vào thư mục `vidskill/skills-v2`. Khi phát hành cho khách (không còn `skills-v2/` trên máy khách), cập nhật `config.rs` ưu tiên dò thư mục runtime chứa `herk-edit-kit` / `VieNeu-TTS` / `muse2api` / `output` (vẫn giữ tương thích ngược với cấu trúc dev có `vidskill/skills-v2`).
+- **Cập nhật `backend/src/config.rs`:** Hiện tại `config.rs` nhận diện `<ROOT>` dựa vào thư mục `vidskill/skills-v2`. Khi phát hành cho khách (không còn `skills-v2/` trên máy khách), cập nhật `config.rs` ưu tiên dò thư mục runtime chứa `herk-edit-kit` / `VieNeu-TTS` / `muse2api` / `output` (vẫn giữ tương thích ngược với cấu trúc dev có `vidskill/skills-v2`).
 
 ### Kết nối tài khoản Muse (`muse2api` Cookie Import — đơn giản cho user)
 Chrome **chặn** ứng dụng ngoài tự động cài unpacked extension vào trình duyệt đang chạy. Vì vậy `studio-app` cung cấp nút **"Kết nối tài khoản Muse"** (tự bật `muse2api` ngầm tại `http://127.0.0.1:18610`) với 2 cách cực dễ cho người dùng:
@@ -204,7 +204,7 @@ vidskill-server/
 - **Checkpoint:** User trực tiếp test trọn vẹn luồng tạo & sửa video; xác nhận **ĐẠT** mới sang Phase 5.
 
 ### Phase 5 (CUỐI CÙNG): License Ed25519 + Hardening & Build Release
-1. Triển khai `src-tauri/src/license/` (`hwid.rs`, `verify.rs`, `mod.rs`) dùng **Ed25519** + lưu token vào **Windows Credential Manager**.
+1. Triển khai `backend/src/license/` (`hwid.rs`, `verify.rs`, `mod.rs`) dùng **Ed25519** + lưu token vào **Windows Credential Manager**.
 2. Triển khai `LicenseModal.tsx` (hiển thị HWID + nút Copy gửi Admin + ô nhập Activation Key) và khóa mọi Tauri command cốt lõi ở tầng Rust khi chưa kích hoạt.
 3. Bật **Certificate Pinning** trong `server_client.rs` theo SPKI hash của domain server thật.
 4. Xây dựng CLI nội bộ `tools/keygen/` cho Admin sinh `Activation Key` từ HWID.

@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ws import WebSocket  # noqa: E402
 
 EXE = os.path.abspath(os.path.join(os.path.dirname(__file__), "..",
-                                   "src-tauri", "target", "release",
+                                   "backend", "target", "release",
                                    "vidskill-studio.exe"))
 PORT = 9222
 

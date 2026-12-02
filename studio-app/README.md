@@ -15,7 +15,7 @@ studio-app/
 │     ├─ VideoPlayerPanel.tsx# Tầng 2A
 │     ├─ ChatPanel.tsx      # Tầng 2B
 │     └─ VoiceStudio.tsx    # Tầng 3
-├─ src-tauri/               # Rust (backend)
+├─ backend/                 # Rust (backend)
 │  ├─ src/main.rs, lib.rs
 │  ├─ src/config.rs         # dò <ROOT> (herk-edit-kit / VieNeu-TTS / output)
 │  ├─ src/media.rs          # quét output/ + sinh URL media
@@ -37,7 +37,7 @@ studio-app/
 cd studio-app
 npm install
 npm run tauri dev      # mở app ở chế độ dev
-npm run tauri build    # build .exe trong src-tauri/target/release/bundle/nsis/
+npm run tauri build    # build .exe trong backend/target/release/bundle/nsis/
 ```
 
 > **Quan trọng:** phải dùng `npm run tauri build` (hoặc `npx tauri build`).
@@ -51,7 +51,7 @@ App tự dò `<ROOT>` theo thứ tự: biến môi trường `VIDSKILL_ROOT` →
 
 Tauri không dùng được `assetProtocol` có sẵn vì scope của nó khai báo tĩnh trong
 `tauri.conf.json`, còn `<ROOT>` được dò động lúc chạy. Vì vậy app đăng ký URI
-scheme riêng `vidskill://` (`src-tauri/src/protocol.rs`).
+scheme riêng `vidskill://` (`backend/src/protocol.rs`).
 
 Trên Windows, WebView2 **không** tự biết scheme tùy chỉnh. wry xử lý việc này
 bằng một lớp workaround:
@@ -93,7 +93,7 @@ Node: 18+.
 
 ```bash
 # Test Rust (6 test)
-cd src-tauri && cargo test
+cd backend && cargo test
 
 # Test UI end-to-end qua DevTools Protocol (10 mục)
 python tools/ui_test.py

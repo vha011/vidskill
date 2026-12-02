@@ -16,7 +16,7 @@ user32 = ctypes.windll.user32
 gdi32 = ctypes.windll.gdi32
 user32.SetProcessDPIAware()
 
-EXE = os.path.join(os.path.dirname(__file__), "..", "src-tauri", "target",
+EXE = os.path.join(os.path.dirname(__file__), "..", "backend", "target",
                    "release", "vidskill-studio.exe")
 PW_RENDERFULLCONTENT = 2
 SW_RESTORE = 9
