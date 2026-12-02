@@ -44,23 +44,46 @@ class SdkUnavailable(Exception):
 # Backend AI (điểm tích hợp duy nhất với google-antigravity SDK)
 # ---------------------------------------------------------------------------
 
+class SdkError(Exception):
+    """SDK đã cài + đã có key nhưng lần gọi thật thất bại (auth/mạng/harness)."""
+
+
 def _sdk_generate(system_instructions: str, prompt: str) -> str:
-    module = None
-    for name in ("google.antigravity", "antigravity"):
-        try:
-            module = importlib.import_module(name)
-            break
-        except ImportError:
-            continue
-    if module is None:
+    # google-antigravity 0.1.x không có hàm generate() rời: bề mặt thật là
+    # Agent + LocalAgentConfig (harness local đóng gói sẵn localharness.exe),
+    # chat() trả ChatResponse dạng stream — lấy toàn văn bằng await resp.text().
+    # enabled_tools=[] để agent chỉ sinh văn bản, không chạm file/lệnh nào.
+    try:
+        from google.antigravity import Agent, LocalAgentConfig
+        from google.antigravity.types import CapabilitiesConfig
+    except ImportError:
         raise SdkUnavailable("google-antigravity SDK chưa được cài trên máy này")
-    if not any(os.environ.get(k) for k in ("ANTIGRAVITY_API_KEY", "GOOGLE_API_KEY", "GEMINI_API_KEY")):
+    api_key = next(
+        (os.environ[k] for k in ("ANTIGRAVITY_API_KEY", "GOOGLE_API_KEY", "GEMINI_API_KEY")
+         if os.environ.get(k)),
+        None,
+    )
+    if not api_key:
         raise SdkUnavailable("Chưa có API key cho Antigravity (ANTIGRAVITY_API_KEY / GOOGLE_API_KEY / GEMINI_API_KEY)")
-    generate = getattr(module, "generate", None) or getattr(module, "generate_text", None)
-    if generate is None:
-        raise SdkUnavailable("Bản google-antigravity đã cài không có entry generate/generate_text tương thích")
-    out = generate(system=system_instructions, prompt=prompt)
-    return out if isinstance(out, str) else str(out)
+
+    async def _run() -> str:
+        config = LocalAgentConfig(
+            api_key=api_key,
+            system_instructions=system_instructions,
+            capabilities=CapabilitiesConfig(enabled_tools=[]),
+        )
+        async with Agent(config) as agent:
+            resp = await agent.chat(prompt)
+            return await resp.text()
+
+    import asyncio
+
+    try:
+        return asyncio.run(_run())
+    except SdkUnavailable:
+        raise
+    except Exception as e:  # auth/mạng/harness — báo rõ, không rơi xuống stub
+        raise SdkError(f"{type(e).__name__}: {e}") from e
 
 
 def _extract_json_object(text: str) -> dict:
@@ -248,6 +271,8 @@ def do_create(req: dict) -> dict:
         script, storyboard = data.get("script"), data.get("storyboard")
         if script is None or storyboard is None:
             return {"ok": False, "code": "validation", "error": "AI không trả đủ script + storyboard"}
+    except SdkError as e:
+        return {"ok": False, "code": "sdk_error", "error": f"Antigravity SDK lỗi: {e}"}
     except SdkUnavailable as e:
         script, storyboard = _stub_create(form)
         notes.append(f"DEV STUB: chưa dùng AI thật ({e}). Kịch bản dưới đây do bộ sinh tất định tạo để chạy thông chuỗi.")
@@ -275,6 +300,8 @@ def do_edit(req: dict) -> dict:
     )
     try:
         raw = _sdk_generate(EDIT_SYSTEM, prompt)
+    except SdkError as e:
+        return {"ok": False, "code": "sdk_error", "error": f"Antigravity SDK lỗi: {e}"}
     except SdkUnavailable as e:
         return {"ok": False, "code": "sdk_unavailable", "error": str(e)}
     try:

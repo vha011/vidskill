@@ -8,9 +8,12 @@
 //!   `/admin/accounts/import`. Lối dự phòng: extension Chrome local đi kèm
 //!   muse2api (mở chrome://extensions + đường dẫn extension để khách nạp).
 //!
-//! CHƯA VERIFY với muse2api thật (chưa có trên máy): định dạng payload của
-//! `/admin/accounts/import` và bề mặt cookie WebView2 phải được chốt lại khi
-//! bản muse2api thật xuất hiện — xem CURRENT.md.
+//! ĐÃ VERIFY với muse2api thật (www222fff/muse2api 0.4.0 tại
+//! `D:\Downloads\git\muse2api`, 2026-12-02): mọi route `/admin/*` bắt buộc
+//! header `Authorization: Bearer <key>` — key lấy từ file `data/api_key` của
+//! muse2api; payload import đúng dạng `{"accounts": [{"label", "cookies"}]}`;
+//! GET /admin/accounts trả `{"data": [...]}`. Bề mặt cookie WebView2 chỉ
+//! chốt được hẳn khi chạy GUI thật.
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -42,6 +45,15 @@ fn extension_dir(paths: &Paths) -> PathBuf {
     paths.muse2api.join("src").join("muse2api").join("web").join("extension")
 }
 
+/// Khoá admin của muse2api: file `data/api_key` do muse2api tự sinh ở lần
+/// chạy đầu (được chấp nhận như admin key khi `MUSE2API_ADMIN_KEY` chưa đặt
+/// riêng — đã verify với bản 0.4.0). Không đọc được file thì gọi không khoá.
+fn admin_key(paths: &Paths) -> Option<String> {
+    let raw = std::fs::read_to_string(paths.muse2api.join("data").join("api_key")).ok()?;
+    let key = raw.trim().to_string();
+    if key.is_empty() { None } else { Some(key) }
+}
+
 fn http() -> reqwest::Client {
     reqwest::Client::builder()
         .timeout(Duration::from_secs(5))
@@ -56,8 +68,12 @@ fn port_open() -> bool {
     std::net::TcpStream::connect_timeout(&addr, Duration::from_millis(600)).is_ok()
 }
 
-async fn fetch_accounts() -> Option<Value> {
-    let resp = http().get(format!("{MUSE2API_BASE}/admin/accounts")).send().await.ok()?;
+async fn fetch_accounts(key: Option<&str>) -> Option<Value> {
+    let mut req = http().get(format!("{MUSE2API_BASE}/admin/accounts"));
+    if let Some(k) = key {
+        req = req.header("Authorization", format!("Bearer {k}"));
+    }
+    let resp = req.send().await.ok()?;
     if !resp.status().is_success() {
         return None;
     }
@@ -80,7 +96,8 @@ pub async fn muse_status(
 ) -> Result<MuseStatus, String> {
     let p = state.lock().map_err(|e| e.to_string())?.clone();
     let running = port_open();
-    let accounts = if running { fetch_accounts().await } else { None };
+    let key = admin_key(&p);
+    let accounts = if running { fetch_accounts(key.as_deref()).await } else { None };
     Ok(MuseStatus {
         installed: p.muse2api.is_dir(),
         dir: p.muse2api.display().to_string(),
@@ -161,7 +178,10 @@ pub fn muse_open_login(app: tauri::AppHandle) -> Result<(), String> {
 /// Đọc cookie của cửa sổ đăng nhập rồi POST sang muse2api
 /// `/admin/accounts/import`.
 #[tauri::command]
-pub async fn muse_import_cookies(app: tauri::AppHandle) -> Result<Value, String> {
+pub async fn muse_import_cookies(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, std::sync::Mutex<Paths>>,
+) -> Result<Value, String> {
     let window = app
         .get_webview_window(LOGIN_WINDOW)
         .ok_or("Chưa mở cửa sổ đăng nhập Muse")?;
@@ -182,9 +202,13 @@ pub async fn muse_import_cookies(app: tauri::AppHandle) -> Result<Value, String>
     if list.is_empty() {
         return Err("Chưa có cookie nào — hãy đăng nhập Muse trong cửa sổ vừa mở trước.".into());
     }
-    let resp = http()
-        .post(format!("{MUSE2API_BASE}/admin/accounts/import"))
-        .json(&json!({ "cookies": list }))
+    let p = state.lock().map_err(|e| e.to_string())?.clone();
+    let mut req = http().post(format!("{MUSE2API_BASE}/admin/accounts/import"));
+    if let Some(key) = admin_key(&p) {
+        req = req.header("Authorization", format!("Bearer {key}"));
+    }
+    let resp = req
+        .json(&json!({ "accounts": [{ "label": "Vidskill Studio", "cookies": list }] }))
         .send()
         .await
         .map_err(|e| format!("Không gọi được muse2api: {e}"))?;
@@ -193,7 +217,22 @@ pub async fn muse_import_cookies(app: tauri::AppHandle) -> Result<Value, String>
     if !status.is_success() {
         return Err(format!("muse2api từ chối import ({status}): {text}"));
     }
-    Ok(serde_json::from_str(&text).unwrap_or_else(|_| json!({ "raw": text })))
+    let value: Value = serde_json::from_str(&text).unwrap_or_else(|_| json!({ "raw": text }));
+    // Import hàng loạt trả results[] từng mục — mục đầu lỗi thì báo rõ lý do.
+    if let Some(first) = value
+        .get("results")
+        .and_then(|r| r.as_array())
+        .and_then(|a| a.first())
+    {
+        if first.get("ok").and_then(|v| v.as_bool()) == Some(false) {
+            let msg = first
+                .get("error")
+                .and_then(|v| v.as_str())
+                .unwrap_or("không rõ lỗi");
+            return Err(format!("muse2api không import được tài khoản: {msg}"));
+        }
+    }
+    Ok(value)
 }
 
 /// Lối dự phòng: mở trang quản lý extension của Chrome.
