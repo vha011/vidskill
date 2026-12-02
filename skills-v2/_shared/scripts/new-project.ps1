@@ -1,11 +1,12 @@
 ﻿# Bản Windows của new-project.sh (không cần Git Bash).
-# Dùng:  powershell -ExecutionPolicy Bypass -File new-project.ps1 <skill> <slug> [-Theme <tên>] [-Kit <thư-mục-herk-edit-kit>]
+# Dùng:  powershell -ExecutionPolicy Bypass -File new-project.ps1 <skill> <slug> [-Theme <tên>] [-Kit <thư-mục-herk-edit-kit>] [-Dest <thư-mục-đích>]
 #        ... <skill> -Theme list     liệt kê bảng màu của skill
 param(
   [Parameter(Mandatory = $true, Position = 0)][string]$Skill,
   [Parameter(Position = 1)][string]$Slug = "",
   [string]$Theme = "",
-  [string]$Kit = ""
+  [string]$Kit = "",
+  [string]$Dest = ""
 )
 $ErrorActionPreference = "Stop"
 $Here = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path   # skills-v2
@@ -23,7 +24,7 @@ $Template = Join-Path $Here "$Skill\template\index.html"
 $Story = Join-Path $Here "$Skill\template\storyboard.json"
 $InputTable = Join-Path $Here "$Skill\template\INPUT.md"
 if (-not (Test-Path $Template) -and -not (Test-Path $Story) -and -not (Test-Path $InputTable)) { throw "Không có template cho $Skill" }
-$Dest = Join-Path $Kit "video-projects\$Slug"
+if (-not $Dest) { $Dest = Join-Path $Out $Slug }
 if (Test-Path $Dest) { throw "$Dest đã tồn tại" }
 if ($Theme) {
   $ThemeFile = Join-Path $ThemeDir "$Theme.css"
@@ -53,5 +54,5 @@ if ($Theme) {
 }
 
 Write-Host "Đã tạo $Dest"
-Write-Host "Lint  : cd `"$Kit`"; npx hyperframes lint video-projects/$Slug"
-Write-Host "Render: cd `"$Kit`"; npx hyperframes render video-projects/$Slug --output `"$Out\$Slug.mp4`""
+Write-Host "Lint  : cd `"$Kit`"; npx hyperframes lint `"$Dest`""
+Write-Host "Render: cd `"$Kit`"; npx hyperframes render `"$Dest`" --output `"$Out\$Slug\$Slug.mp4`""

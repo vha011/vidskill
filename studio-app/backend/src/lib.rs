@@ -1242,6 +1242,16 @@ pub mod testing {
         crate::pipeline::invocation(&p.clone().into(), step, a)
     }
 
+    /// Dựng lệnh scaffold `new-project` (không chạy).
+    pub fn new_project_invocation_for_test(
+        p: &PathsForTest,
+        skill: &str,
+        slug: &str,
+        theme: Option<&str>,
+    ) -> Option<crate::pipeline::Invocation> {
+        crate::pipeline::new_project_invocation(&p.clone().into(), skill, slug, theme)
+    }
+
     /// Kiểm tra tiền điều kiện của một bước.
     pub fn precheck_for_test(
         p: &PathsForTest,

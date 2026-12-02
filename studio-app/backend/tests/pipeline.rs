@@ -5,8 +5,9 @@ use std::fs;
 use std::path::PathBuf;
 
 use vidskill_studio_lib::testing::{
-    invocation_for_test, parse_command_for_test, precheck_for_test, slugify_for_test,
-    step_args_for_test, steps_for_test, valid_slug_for_test, PathsForTest,
+    invocation_for_test, new_project_invocation_for_test, parse_command_for_test,
+    precheck_for_test, slugify_for_test, step_args_for_test, steps_for_test,
+    valid_slug_for_test, PathsForTest,
 };
 
 /// Dựng `PathsForTest` với cấu trúc thư mục tối thiểu (không cần repo thật).
@@ -207,7 +208,7 @@ fn buoc_render_chay_trong_herk_edit_kit_va_xuat_mp4_tuyet_doi() {
     assert_eq!(inv.cwd, d.join("herk-edit-kit"));
     assert_eq!(inv.args[0], "hyperframes");
     assert_eq!(inv.args[1], "render");
-    assert_eq!(inv.args[2], "video-projects/demo-vox");
+    assert_eq!(PathBuf::from(&inv.args[2]), d.join("output/demo-vox"));
     // Đường dẫn output phải tuyệt đối (HyperFrames chạy trong kit).
     let out = &inv.args[4];
     assert!(
@@ -238,7 +239,27 @@ fn buoc_qa_truyen_mp4_va_project() {
     assert!(mp4.ends_with("demo-vox.mp4"));
     assert!(mp4.contains("output"));
     assert_eq!(inv.args[2], "--project");
-    assert_eq!(PathBuf::from(&inv.args[3]), d.join("herk-edit-kit/video-projects/demo-vox"));
+    assert_eq!(PathBuf::from(&inv.args[3]), d.join("output/demo-vox"));
+}
+
+#[test]
+fn buoc_package_truyen_out_root_va_kit() {
+    let (p, d) = tmp_paths("package");
+    let a = step_args_for_test(&p, "demo-vox");
+    let inv = invocation_for_test(&p, "package", &a).unwrap();
+    let out_root = inv.args.iter().position(|x| x == "--out-root").unwrap();
+    assert_eq!(PathBuf::from(&inv.args[out_root + 1]), d.join("output"));
+    let kit = inv.args.iter().position(|x| x == "--kit").unwrap();
+    assert_eq!(PathBuf::from(&inv.args[kit + 1]), d.join("herk-edit-kit"));
+}
+
+#[test]
+fn scaffold_truyen_dest_vao_output() {
+    let (p, d) = tmp_paths("scaffold");
+    let inv = new_project_invocation_for_test(&p, "explained-vox-cards", "demo-vox", None)
+        .expect("phải dựng được lệnh new-project");
+    let dest = format!("--dest={}", d.join("output").join("demo-vox").display());
+    assert!(inv.args.contains(&dest), "args = {:?}", inv.args);
 }
 
 // ---------------------------------------------------------------------------
@@ -279,7 +300,7 @@ fn thieu_vo_wav_thi_khong_cho_tron_nhac() {
 fn thieu_mp4_thi_khong_cho_qa() {
     let (p, d) = tmp_paths("pre-qa");
     let a = step_args_for_test(&p, "demo-vox");
-    fs::create_dir_all(d.join("herk-edit-kit/video-projects/demo-vox")).unwrap();
+    fs::create_dir_all(&a.project).unwrap();
     let err = precheck_for_test(&p, "qa", &a).unwrap_err();
     assert!(err.contains("mp4"), "thông báo: {err}");
 

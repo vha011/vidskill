@@ -120,7 +120,7 @@ pub fn scripts_dir(p: &Paths) -> PathBuf {
 /// Tham số dựng lệnh cho một bước.
 #[derive(Clone, Debug, Default)]
 pub struct StepArgs {
-    /// Thư mục dự án: `<herk-edit-kit>/video-projects/<slug>`.
+    /// Thư mục dự án: `<OUTPUT>/<slug>` — OUTPUT ở header là nguồn sự thật duy nhất.
     pub project: PathBuf,
     /// Slug video (tên thư mục trong `output/`).
     pub slug: String,
@@ -214,7 +214,7 @@ pub fn invocation(p: &Paths, step: &str, a: &StepArgs) -> Result<Invocation, Str
         let mut args = vec![
             "hyperframes".to_string(),
             if step == "lint" { "lint" } else { "render" }.to_string(),
-            format!("video-projects/{}", a.slug),
+            a.project.display().to_string(),
         ];
         if step == "render" {
             args.push("--output".into());
@@ -293,6 +293,12 @@ pub fn invocation(p: &Paths, step: &str, a: &StepArgs) -> Result<Invocation, Str
             args.push(a.project.display().to_string());
             args.push("--slug".into());
             args.push(a.slug.clone());
+            // Dự án nay nằm trong OUTPUT (không còn suy được kit/root từ vị trí
+            // dự án) — truyền tường minh để package gom đúng chỗ.
+            args.push("--out-root".into());
+            args.push(p.output.display().to_string());
+            args.push("--kit".into());
+            args.push(kit.display().to_string());
         }
         "qa" => {
             args.push(out_mp4.display().to_string());
@@ -623,10 +629,10 @@ pub fn check_env(p: &Paths) -> EnvReport {
 // Tiện ích cho lệnh Tauri
 // ---------------------------------------------------------------------------
 
-/// Thư mục dự án của một slug: ưu tiên `<kit>/video-projects/<slug>` đã có,
-/// nếu chưa có thì trả về đúng đường dẫn sẽ tạo.
+/// Thư mục dự án của một slug: `<OUTPUT>/<slug>`, với OUTPUT là thư mục
+/// người dùng đặt ở header (đã gồm output override trong `Paths::output`).
 pub fn project_dir(p: &Paths, slug: &str) -> PathBuf {
-    p.kit.join("video-projects").join(slug)
+    p.output.join(slug)
 }
 
 /// `new-project` chỉ nhận `--theme` khi preset có thư mục `themes/` (vd. chronicle,
@@ -642,8 +648,9 @@ pub fn skill_has_themes(p: &Paths, skill: &str) -> bool {
 
 /// Tạo thư mục dự án từ template của preset bằng `new-project`.
 ///
-/// `new-project.bat` nhận `<skill> <slug> [--theme=...]`. Trên Windows gọi `cmd /c`
-/// vì file là batch; trên Unix gọi `bash`.
+/// `new-project.bat` nhận `<skill> <slug> [--theme=...] [--dest=...]`. Trên
+/// Windows gọi `cmd /c` vì file là batch; trên Unix gọi `bash`. `--dest` là
+/// `<OUTPUT>/<slug>` để dự án tạo ngay trong OUTPUT ở header.
 pub fn new_project_invocation(p: &Paths, skill: &str, slug: &str, theme: Option<&str>) -> Option<Invocation> {
     let dir = scripts_dir(p);
     let mut args: Vec<String> = Vec::new();
@@ -665,6 +672,7 @@ pub fn new_project_invocation(p: &Paths, skill: &str, slug: &str, theme: Option<
     };
     args.push(skill.to_string());
     args.push(slug.to_string());
+    args.push(format!("--dest={}", p.output.join(slug).display()));
     // Bỏ theme nếu preset không có thư mục themes/ — nếu không new-project sẽ thoát.
     if let Some(t) = theme
         .filter(|t| !t.trim().is_empty())

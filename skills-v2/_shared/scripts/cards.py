@@ -325,11 +325,19 @@ def scan_recent_usage(kit, exclude_proj=None):
     """Quét toàn bộ các dự án *-vox trước đó để đếm tần suất dùng card & theme (chống lặp giữa 100 video)."""
     card_counts = {}
     theme_counts = {}
-    vp = os.path.join(kit, "video-projects")
-    if not os.path.isdir(vp):
+    roots = [os.path.join(kit, "video-projects")]
+    if exclude_proj:
+        # Dự án nay nằm trong OUTPUT: quét cả các dự án anh em cùng thư mục OUTPUT.
+        roots.append(os.path.dirname(os.path.abspath(exclude_proj)))
+    sb_paths = []
+    for vp in roots:
+        if os.path.isdir(vp):
+            sb_paths += glob.glob(os.path.join(vp, "*", "storyboard.json"))
+    sb_paths = list(dict.fromkeys(sb_paths))
+    if not sb_paths:
         return card_counts, theme_counts
     ex = os.path.abspath(exclude_proj) if exclude_proj else None
-    for sb_path in glob.glob(os.path.join(vp, "*", "storyboard.json")):
+    for sb_path in sb_paths:
         if ex and os.path.abspath(os.path.dirname(sb_path)) == ex:
             continue
         try:

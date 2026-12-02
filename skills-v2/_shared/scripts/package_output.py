@@ -64,9 +64,10 @@ def collect_asset_usage(proj):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("project", help="Đường dẫn thư mục dự án trong herk-edit-kit/video-projects/<slug>")
+    ap.add_argument("project", help="Đường dẫn thư mục dự án (<OUTPUT>/<slug>)")
     ap.add_argument("--slug", help="Tên thư mục/video xuất ra (mặc định lấy tên thư mục dự án)")
     ap.add_argument("--out-root", help="Thư mục output gốc (mặc định <ROOT>/output)")
+    ap.add_argument("--kit", help="Thư mục herk-edit-kit (mặc định suy từ vị trí dự án theo bố cục cũ)")
     a = ap.parse_args()
 
     proj = os.path.abspath(a.project)
@@ -74,7 +75,11 @@ def main():
         sys.exit(f"Không thấy thư mục dự án: {proj}")
     slug = a.slug or os.path.basename(proj)
     # Tìm herk-edit-kit và ROOT
-    kit_dir = os.path.abspath(os.path.join(proj, "..", ".."))
+    if a.kit:
+        kit_dir = os.path.abspath(a.kit)
+    else:
+        # Bố cục cũ: dự án nằm trong <kit>/video-projects/<slug>.
+        kit_dir = os.path.abspath(os.path.join(proj, "..", ".."))
     root_dir = os.path.abspath(os.path.join(kit_dir, ".."))
     out_root = os.path.abspath(a.out_root) if a.out_root else os.path.join(root_dir, "output")
     bundle = os.path.join(out_root, slug)
