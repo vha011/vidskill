@@ -23,6 +23,10 @@ type Props = {
   onSend: () => void;
   onNewSession: () => void;
   busy: boolean;
+  /** Nhãn việc đang chạy (soạn/dựng) — thanh trạng thái trong khung chat. */
+  workLabel: string | null;
+  /** Lỗi gần nhất của dây chuyền — hiện ở thanh trạng thái khi không bận. */
+  workError: string | null;
   // ---------- Phase 2: dây chuyền Python ----------
   steps: PipelineStep[];
   stepState: Record<string, StepState>;
@@ -52,6 +56,8 @@ export default function ChatPanel({
   onSend,
   onNewSession,
   busy,
+  workLabel,
+  workError,
   steps,
   stepState,
   env,
@@ -165,6 +171,21 @@ export default function ChatPanel({
         ))}
       </div>
 
+      {workLabel ? (
+        <div className="work-status" role="status">
+          <span>{workLabel}</span>
+          <span className="work-dots" aria-hidden="true">
+            <span>.</span>
+            <span>.</span>
+            <span>.</span>
+          </span>
+        </div>
+      ) : workError ? (
+        <div className="work-status error" role="alert">
+          ✗ {workError}
+        </div>
+      ) : null}
+
       <div className="composer">
         <textarea
           ref={taRef}
@@ -184,8 +205,14 @@ export default function ChatPanel({
           {busy ? (
             <span className="composer-send-busy">…</span>
           ) : (
-            <svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true" focusable="false">
-              <path d="M30.5 7.7 L23 26.2 L16.5 21.7 L5 29.2 L9.5 15.2 Z" fill="currentColor" />
+            <svg viewBox="0 0 36 36" width="40" height="40" aria-hidden="true" focusable="false">
+              {/* translate: căn hộp bao mực (x 5–30.5, y 7.7–29.2) vào tâm ô 46px —
+                  đo trên render composer thật, xem ss đợt S. */}
+              <path
+                d="M30.5 7.7 L23 26.2 L16.5 21.7 L5 29.2 L9.5 15.2 Z"
+                transform="translate(0.25 -0.45)"
+                fill="currentColor"
+              />
             </svg>
           )}
         </button>
