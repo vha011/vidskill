@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import PipelinePanel from "./PipelinePanel";
 import type { EnvReport, PipelineStep } from "../lib/api";
-import type { StepState } from "../lib/pipeline";
+import type { RunSummary, StepState } from "../lib/pipeline";
 
 export type ChatMsg = {
   id: string;
@@ -31,6 +31,10 @@ type Props = {
   steps: PipelineStep[];
   stepState: Record<string, StepState>;
   env: EnvReport | null;
+  /** Mốc bắt đầu lượt chạy hiện tại — đồng hồ trực tiếp trong panel dây chuyền. */
+  runStartedAt: number | null;
+  /** Tổng kết lượt chạy gần nhất của dự án đang mở. */
+  runSummary: RunSummary | null;
   onRunStep: (stepId: string, chain: boolean) => void;
   onCancelRun: () => void;
   onToast: (msg: string, kind?: "ok" | "err") => void;
@@ -61,6 +65,8 @@ export default function ChatPanel({
   steps,
   stepState,
   env,
+  runStartedAt,
+  runSummary,
   onRunStep,
   onCancelRun,
   onToast,
@@ -139,6 +145,8 @@ export default function ChatPanel({
           state={stepState}
           env={env}
           busy={busy}
+          runStartedAt={runStartedAt}
+          runSummary={runSummary}
           onRun={onRunStep}
           onCancel={onCancelRun}
         />

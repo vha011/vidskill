@@ -1309,6 +1309,20 @@ kbd {
   font-weight: 600;
 }
 
+.pipeline-head .ph-elapsed {
+  color: var(--accent);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.pipeline-summary {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border-soft);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
 .pipeline-warn {
   margin: 8px 10px 0;
   padding: 7px 9px;

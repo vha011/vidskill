@@ -8,7 +8,7 @@ import ServerSettings from "./components/ServerSettings";
 import { mergeServerPresets, PRESETS, VOICES, type Preset, type ThemeOption, type Voice } from "./data/catalog";
 import { api, displayPath, type PathsInfo, type VideoItem } from "./lib/api";
 import RuntimeGate from "./components/RuntimeSetup";
-import { usePipeline } from "./lib/pipeline";
+import { runSummaryText, usePipeline, type RunSummary } from "./lib/pipeline";
 
 type Toast = { id: string; msg: string; kind: "ok" | "err" };
 
@@ -23,6 +23,9 @@ const LS_THEME = "vidskill.theme";
 const LS_PRESETS_CACHE = "vidskill.presetsCache.v2";
 // v2: đổi key để chiều cao lớn đã lưu ở bản cũ không áp sang mặc định mới (chỉ hiện 1 dòng giọng)
 const LS_VOICE_H = "vidskill.voiceHeight.v2";
+/** Tiền tố key localStorage lưu tổng kết lượt chạy gần nhất, theo đường dẫn thư mục dự án. */
+const LS_RUN_PREFIX = "vidskill.lastRun.v1::";
+const runSummaryKey = (projectDir: string) => `${LS_RUN_PREFIX}${projectDir}`;
 /** Chiều cao mặc định của Voice Studio: header/lọc (~46) + padding lưới (10+14) + đúng 1 dòng card giọng (~52) + biên. */
 const VOICE_ONE_ROW_H = 132;
 
@@ -103,6 +106,39 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
   // ---------- dây chuyền Python (Phase 2) ----------
   const pipe = usePipeline();
   const [slug, setSlug] = useState<string | null>(null);
+  /** Tổng kết lượt chạy gần nhất của dự án đang mở (nạp/lưu localStorage theo dự án). */
+  const [savedRun, setSavedRun] = useState<RunSummary | null>(null);
+  const slugRef = useRef<string | null>(null);
+  slugRef.current = slug;
+  const handledRunRef = useRef<RunSummary | null>(null);
+
+  // Mở dự án nào thì nạp tổng kết lượt chạy gần nhất của đúng dự án đó.
+  useEffect(() => {
+    if (!slug || !paths) {
+      setSavedRun(null);
+      return;
+    }
+    const raw = readLS(runSummaryKey(`${paths.output}\\${slug}`));
+    try {
+      setSavedRun(raw ? (JSON.parse(raw) as RunSummary) : null);
+    } catch {
+      setSavedRun(null);
+    }
+  }, [slug, paths]);
+
+  // Lượt chạy vừa kết thúc: thêm 1 dòng tổng kết vào khung chat + lưu theo dự án.
+  useEffect(() => {
+    const s = pipe.lastRun;
+    if (!s || handledRunRef.current === s) return;
+    handledRunRef.current = s;
+    const outcomeLabel = s.outcome === "success" ? "Hoàn thành" : s.outcome === "cancelled" ? "Đã hủy" : "Kết thúc lỗi";
+    setMessages((m) => [...m, newMsg("system", `⏱ ${runSummaryText(s)} — ${outcomeLabel}`)]);
+    setSavedRun(s);
+    const runSlug = slugRef.current;
+    if (runSlug && paths) {
+      writeLS(runSummaryKey(`${paths.output}\\${runSlug}`), JSON.stringify(s));
+    }
+  }, [pipe.lastRun, paths]);
 
   // ---------- toast ----------
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -689,6 +725,8 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
       steps={pipe.steps}
       stepState={pipe.state}
       env={pipe.env}
+      runStartedAt={pipe.runStartedAt}
+      runSummary={savedRun}
       onRunStep={runStep}
       onCancelRun={() => void pipe.cancel()}
       onToast={toast}

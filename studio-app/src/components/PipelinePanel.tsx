@@ -1,12 +1,16 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { EnvReport, PipelineStep } from "../lib/api";
-import type { StepState } from "../lib/pipeline";
+import { fmtElapsed, runSummaryText, type RunSummary, type StepState } from "../lib/pipeline";
 
 type Props = {
   steps: PipelineStep[];
   state: Record<string, StepState>;
   env: EnvReport | null;
   busy: boolean;
+  /** Mốc bắt đầu lượt chạy hiện tại (null khi không chạy) — đồng hồ trực tiếp ở header. */
+  runStartedAt: number | null;
+  /** Tổng kết lượt chạy gần nhất của dự án đang mở (null khi chưa có). */
+  runSummary: RunSummary | null;
   /** Bước đang chọn để chạy (mặc định lấy bước running đầu tiên). */
   onRun: (stepId: string, chain: boolean) => void;
   onCancel: () => void;
@@ -28,7 +32,17 @@ const ICON: Record<StepState["status"], string> = {
  * Mỗi dòng cho biết trạng thái + thời gian + nút chạy riêng. Nút "Chạy từ đây"
  * chạy cả dây chuyền từ bước đó trở đi — dừng ngay ở bước lỗi đầu tiên.
  */
-export default function PipelinePanel({ steps, state, env, busy, onRun, onCancel, onToast }: Props) {
+/** Đồng hồ thời gian đã trôi của lượt chạy hiện tại — cập nhật mỗi giây. */
+function LiveElapsed({ startedAt }: { startedAt: number }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+  return <span className="ph-elapsed">Đang dựng… {fmtElapsed(now - startedAt)}</span>;
+}
+
+export default function PipelinePanel({ steps, state, env, busy, runStartedAt, runSummary, onRun, onCancel, onToast }: Props) {
   const [open, setOpen] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
 
@@ -65,6 +79,7 @@ export default function PipelinePanel({ steps, state, env, busy, onRun, onCancel
           {summary.ok}/{summary.total} bước
           {summary.fail ? <em className="bad"> · {summary.fail} lỗi</em> : null}
         </span>
+        {busy && runStartedAt != null ? <LiveElapsed startedAt={runStartedAt} /> : null}
         <span className="spacer" />
         {busy ? (
           <button className="ghost icon-btn" onClick={onCancel} title="Huỷ tiến trình đang chạy">
@@ -72,6 +87,8 @@ export default function PipelinePanel({ steps, state, env, busy, onRun, onCancel
           </button>
         ) : null}
       </div>
+
+      {!busy && runSummary ? <div className="pipeline-summary">⏱ {runSummaryText(runSummary)}</div> : null}
 
       {problems.length > 0 ? (
         <div className="pipeline-warn" role="alert">

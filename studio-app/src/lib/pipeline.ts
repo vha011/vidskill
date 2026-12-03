@@ -38,6 +38,48 @@ export type StepState = {
 
 const MAX_LOG = 400;
 
+export type RunOutcome = "success" | "error" | "cancelled";
+
+/** Tổng kết một lượt chạy dây chuyền: mốc bắt đầu/kết thúc + kết quả. */
+export type RunSummary = {
+  startedAt: number;
+  endedAt: number;
+  outcome: RunOutcome;
+};
+
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+/** Giờ dạng HH:MM:SS theo giờ máy. */
+export function fmtClock(ts: number): string {
+  const d = new Date(ts);
+  return `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+}
+
+/** Thời lượng dạng "7 phút 32 giây"; từ 1 giờ trở lên rút gọn "1 giờ 5 phút". */
+export function fmtDuration(ms: number): string {
+  const totalSec = Math.max(0, Math.round(ms / 1000));
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  if (h > 0) return `${h} giờ ${m} phút`;
+  if (m > 0) return `${m} phút ${s} giây`;
+  return `${s} giây`;
+}
+
+/** Đồng hồ đã trôi qua dạng MM:SS (từ 1 giờ: H:MM:SS) cho hiển thị trực tiếp. */
+export function fmtElapsed(ms: number): string {
+  const totalSec = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  return h > 0 ? `${h}:${pad2(m)}:${pad2(s)}` : `${pad2(m)}:${pad2(s)}`;
+}
+
+/** Dòng tổng kết một lượt chạy: "Bắt đầu … · Kết thúc … · Tổng thời gian: …". */
+export function runSummaryText(s: RunSummary): string {
+  return `Bắt đầu ${fmtClock(s.startedAt)} · Kết thúc ${fmtClock(s.endedAt)} · Tổng thời gian: ${fmtDuration(s.endedAt - s.startedAt)}`;
+}
+
 const emptyStep = (): StepState => ({ status: "idle", log: [] });
 
 /** Nối chuỗi log có cắt bớt đầu để giữ tối đa MAX_LOG dòng. */
@@ -57,6 +99,23 @@ export function usePipeline() {
 
   const runRef = useRef<string | null>(null);
   runRef.current = runId;
+
+  // ----- Tính thời gian một lượt chạy -----
+  const [runStartedAt, setRunStartedAt] = useState<number | null>(null);
+  const [lastRun, setLastRun] = useState<RunSummary | null>(null);
+  const startedAtRef = useRef<number | null>(null);
+  /** Người dùng đã bấm Huỷ ở lượt hiện tại — sự kiện kết thúc tới sau đó là "cancelled". */
+  const cancelRef = useRef(false);
+
+  /** Chốt tổng kết lượt chạy (chỉ khi đã ghi mốc bắt đầu) và tắt đồng hồ trực tiếp. */
+  const finishRun = useCallback((outcome: RunOutcome) => {
+    const s = startedAtRef.current;
+    startedAtRef.current = null;
+    setRunStartedAt(null);
+    if (s != null) {
+      setLastRun({ startedAt: s, endedAt: Date.now(), outcome });
+    }
+  }, []);
 
   // Nạp danh sách bước + môi trường một lần.
   useEffect(() => {
@@ -124,6 +183,7 @@ export function usePipeline() {
             ...p,
             [step]: { ...(p[step] ?? emptyStep()), status: "fail", code, note: `Dừng: mã ${code ?? "?"}` },
           }));
+          finishRun(cancelRef.current ? "cancelled" : "error");
           setRunId(null);
         }),
         listen<[string, string, string]>("pipeline:error", (ev) => {
@@ -137,10 +197,12 @@ export function usePipeline() {
             };
           });
           setError(msg);
+          finishRun("error");
           setRunId(null);
         }),
         listen<string>("pipeline:complete", (ev) => {
           if (ev.payload !== runRef.current) return;
+          finishRun(cancelRef.current ? "cancelled" : "success");
           setRunId(null);
         }),
       ];
@@ -178,6 +240,9 @@ export function usePipeline() {
       });
       try {
         const id = await api.runStep(args);
+        cancelRef.current = false;
+        startedAtRef.current = Date.now();
+        setRunStartedAt(startedAtRef.current);
         setRunId(id);
         return { id, error: null };
       } catch (e) {
@@ -195,6 +260,7 @@ export function usePipeline() {
 
   const cancel = useCallback(async () => {
     if (!runId) return;
+    cancelRef.current = true;
     await api.cancelStep(runId).catch(() => false);
   }, [runId]);
 
@@ -214,11 +280,15 @@ export function usePipeline() {
     setRunId(null);
     setError(null);
     setTiming(null);
+    startedAtRef.current = null;
+    cancelRef.current = false;
+    setRunStartedAt(null);
+    setLastRun(null);
   }, []);
 
   const busy = runId !== null;
 
-  return { steps, state, env, timing, error, runId, busy, run, cancel, loadTiming, reset };
+  return { steps, state, env, timing, error, runId, busy, run, cancel, loadTiming, reset, runStartedAt, lastRun };
 }
 
 export type PipelineApi = ReturnType<typeof usePipeline>;
