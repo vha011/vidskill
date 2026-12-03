@@ -174,3 +174,27 @@ skill tối giản thật cho từng preset (đang là file mẫu), sinh presign
   router-vox-2 Create qua router -> style vox-explainer, cards se chay.
 - Ton dong nho: 1 o anh o beat cuoi thieu file (cards canh bao, render co 1
   media_load_failed); lint bao 1 loi logo SVG (khong chan render).
+
+
+## 2026-12-03 - Yeu cau cai them THEO PRESET (de dot sau lam - Voic chot)
+
+- Phat hien (ra soat 03/12): app CHUA khai bao yeu cau rieng theo preset.
+  RuntimeSetup/runtime_setup.rs chi co 7 thanh phan nen co dinh (code,
+  editkit, node_modules, venv, models giong, bin); catalog.ts khong co
+  truong requirements. Preset can cai them ma may khach chua co se vang loi
+  giua chung o buoc dung.
+- Preset can cai them (bang chung trong SKILL.md/scripts):
+  + talking-head-edit, long-form-edit, short-form-edit: faster-whisper
+    (scripts/transcribe_vi.py chep loi) + model Whisper tai lan dau dung
+    (medium ~1,5 GB). Thieu la buoc chep loi dung han.
+  + short-form-edit, talking-head-edit: opencv-python-headless<5 de bam
+    mat/reframe - thieu van chay, giam chat.
+  + aigeek-blueprint: numpy, opencv-python-headless, scipy, pillow (1 lan).
+  + aigeek-documentary: Whisper chi la tuy chon (co fallback uoc luong).
+  + Nhom explained-* khong can gi them.
+- Thiet ke da chot huong (chua lam): khai bao bang yeu cau theo preset
+  trong app (goi pip + model + dung luong uoc tinh); khi user dung preset
+  do lan dau ma thieu -> app hien buoc cai them ngay luc do (cai vao dung
+  venv runtime + tai model ve cache, co tien do) roi moi chay pipeline.
+  KHONG nhoi san vao goi nen vi Whisper + model ~2 GB, da so khach khong
+  dung toi.
