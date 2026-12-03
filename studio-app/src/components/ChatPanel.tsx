@@ -205,13 +205,10 @@ export default function ChatPanel({
           {busy ? (
             <span className="composer-send-busy">…</span>
           ) : (
-            <svg viewBox="0 0 36 36" width="40" height="40" aria-hidden="true" focusable="false">
-              {/* translate: căn hộp bao mực (x 5–30.5, y 7.7–29.2) vào tâm ô 46px —
-                  đo trên render composer thật, xem ss đợt S. */}
+            <svg viewBox="0 0 24 24" width="27" height="27" aria-hidden="true" focusable="false">
               <path
-                d="M30.5 7.7 L23 26.2 L16.5 21.7 L5 29.2 L9.5 15.2 Z"
-                transform="translate(0.25 -0.45)"
-                fill="currentColor"
+                d="M21.94 4.6l-3.14 14.81c-.23 1.04-.86 1.29-1.73.81l-4.8-3.54-2.31 2.23c-.26.26-.47.47-.97.47l.35-4.96 9.03-8.16c.39-.35-.09-.55-.61-.19L7.72 13.66 2.92 12.17c-1.05-.33-1.07-1.05.22-1.55l18.79-7.25c.87-.32 1.63.2 1.01 1.16z"
+                fill="#fff"
               />
             </svg>
           )}
