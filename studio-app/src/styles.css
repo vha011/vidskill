@@ -898,6 +898,10 @@ textarea:focus {
   text-decoration: underline;
 }
 
+.thumb-reload.loading svg {
+  animation: pstep-spin 0.9s linear infinite;
+}
+
 .output-confirm {
   position: fixed;
   top: 54px;

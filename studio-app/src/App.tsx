@@ -50,6 +50,8 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
     label: string;
     dir: string;
   } | null>(null);
+  const [thumbVersion, setThumbVersion] = useState(0);
+  const [reloadingThumbs, setReloadingThumbs] = useState(false);
   const [videos, setVideos] = useState<VideoItem[]>([]);
   const [activePath, setActivePath] = useState<string | null>(null);
 
@@ -155,21 +157,37 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
     })();
   }, []);
 
-  // Preset từ Thin Server (GET /showreels): server là nguồn chính khi đã cấu
+  // Preset từ Media Server (GET /showreels): server là nguồn chính khi đã cấu
   // hình + có mạng; lỗi/offline thì giữ cache local hoặc catalog đóng gói.
-  useEffect(() => {
-    let alive = true;
-    void (async () => {
+  // `manual` = người dùng bấm nút tải lại hình thẻ: luôn báo kết quả bằng toast
+  // và ép PresetThumb nạp lại hình kể cả khi payload không đổi.
+  const reloadShowreels = useCallback(
+    async (manual: boolean) => {
       try {
         const data = await api.serverShowreels();
-        if (!alive || !data) return;
+        if (!data) {
+          if (manual) {
+            toast(
+              "Media Server chưa trả danh sách preset — kiểm tra cấu hình server hoặc server đang ngủ.",
+              "err",
+            );
+          }
+          return;
+        }
         const settings = await api.serverGetSettings().catch(() => null);
-        if (!alive) return;
         const baseUrl = settings?.base_url || undefined;
         const merged = mergeServerPresets(data.presets, baseUrl);
         setPresets(merged);
         writeLS(LS_PRESETS_CACHE, JSON.stringify({ presets: data.presets, baseUrl }));
-      } catch {
+        if (manual) {
+          setThumbVersion((v) => v + 1);
+          toast(`Đã tải lại hình thẻ: ${merged.length} preset từ Media Server.`);
+        }
+      } catch (e) {
+        if (manual) {
+          toast(`Không tải lại được hình thẻ: ${e}`, "err");
+          return;
+        }
         /* offline hoặc chưa cấu hình server — giữ danh sách hiện tại */
         try {
           const lock = await api.serverKeyLock();
@@ -178,11 +196,22 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
           /* bỏ qua */
         }
       }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, []);
+    },
+    [onKeyLock, toast],
+  );
+
+  useEffect(() => {
+    void reloadShowreels(false);
+  }, [reloadShowreels]);
+
+  const onReloadThumbs = useCallback(async () => {
+    setReloadingThumbs(true);
+    try {
+      await reloadShowreels(true);
+    } finally {
+      setReloadingThumbs(false);
+    }
+  }, [reloadShowreels]);
 
   // Watcher phía Rust thấy .mp4 mới trong output/ → nạp lại và mở video đó.
   useEffect(() => {
@@ -714,6 +743,28 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
             <span>Đang dò đường dẫn repo…</span>
           )}
         </div>
+        <button
+          className={`ghost icon-btn thumb-reload${reloadingThumbs ? " loading" : ""}`}
+          onClick={() => void onReloadThumbs()}
+          disabled={reloadingThumbs}
+          title="Tải lại hình thẻ"
+          aria-label="Tải lại hình thẻ"
+        >
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <polyline points="23 4 23 10 17 10" />
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+          </svg>
+        </button>
         <button className="ghost" onClick={() => setShowServer(true)}>
           Media Server
         </button>
@@ -762,6 +813,7 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
           onPushToChat={() => pushToChat("")}
           canPush={!!preset}
           repoPath={paths?.repo ?? null}
+          thumbVersion={thumbVersion}
         />
 
         <div className="panels" style={{ ["--split" as string]: `${split}fr`, ["--split-b" as string]: `${100 - split}fr` }}>

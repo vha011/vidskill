@@ -19,6 +19,8 @@ type Props = {
   canPush: boolean;
   /** Thư mục repo — dựng đường dẫn tuyệt đối cho ảnh thumbnail của preset. */
   repoPath: string | null;
+  /** Tăng mỗi lần người dùng bấm tải lại hình thẻ — ép PresetThumb remount để xin lại hình. */
+  thumbVersion?: number;
 };
 
 const LS_COLLAPSED = "vidskill.presetCollapsed";
@@ -186,6 +188,7 @@ export default function PresetCarousel({
   onPushToChat,
   canPush,
   repoPath,
+  thumbVersion = 0,
 }: Props) {
   const themedCount = useMemo(() => presets.filter((p) => (p.themes?.length ?? 0) > 0).length, [presets]);
   const fixedCount = presets.length - themedCount;
@@ -347,7 +350,7 @@ export default function PresetCarousel({
                     }
                   }}
                 >
-                  <PresetThumb key={`${p.id}|${p.img}|${p.img2 ?? ""}`} preset={p} repoPath={repoPath} />
+                  <PresetThumb key={`${p.id}|${p.img}|${p.img2 ?? ""}|${thumbVersion}`} preset={p} repoPath={repoPath} />
                   <div className="preset-main">
                     <div className="row-1">
                       <span className="name" title={p.name}>
