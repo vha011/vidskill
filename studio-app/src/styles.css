@@ -985,6 +985,7 @@ textarea:focus {
 }
 
 .composer textarea {
+  display: block;
   width: 100%;
   resize: none;
   min-height: 76px;
@@ -996,8 +997,8 @@ textarea:focus {
 
 .composer .composer-send {
   position: absolute;
-  right: 15px;
-  bottom: 14px;
+  right: 18px;
+  bottom: 17px;
   width: 46px;
   height: 46px;
   padding: 0;

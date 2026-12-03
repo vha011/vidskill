@@ -297,7 +297,6 @@ export default function PresetCarousel({
         </span>
         <span className="spacer" />
         <span className="count-picker" role="group" aria-label="Số card hiển thị cùng lúc">
-          <span className="hint">Số card:</span>
           {[2, 3, 4, 5, 6].map((n) => (
             <button
               key={n}
