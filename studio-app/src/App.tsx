@@ -45,6 +45,11 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
   // ---------- trạng thái dữ liệu ----------
   const [paths, setPaths] = useState<PathsInfo | null>(null);
   const [pendingOutput, setPendingOutput] = useState<string | null>(null);
+  const [pendingDir, setPendingDir] = useState<{
+    kind: "root" | "voice_samples" | "muse2api";
+    label: string;
+    dir: string;
+  } | null>(null);
   const [videos, setVideos] = useState<VideoItem[]>([]);
   const [activePath, setActivePath] = useState<string | null>(null);
 
@@ -216,6 +221,38 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
       toast(`Không đổi được thư mục lưu: ${e}`, "err");
     }
   }, [pendingOutput, refresh, toast]);
+
+  // ---------- đổi thư mục root / voices / muse2api ----------
+  const pickCustomDir = useCallback(
+    async (
+      kind: "root" | "voice_samples" | "muse2api",
+      label: string,
+      current: string,
+      title: string,
+    ) => {
+      try {
+        const picked = await api.pickFolder(title);
+        if (!picked) return;
+        if (displayPath(picked) === displayPath(current)) return;
+        setPendingDir({ kind, label, dir: picked });
+      } catch (e) {
+        toast(`Không mở được hộp chọn thư mục: ${e}`, "err");
+      }
+    },
+    [toast],
+  );
+
+  const confirmCustomDir = useCallback(async () => {
+    if (!pendingDir) return;
+    try {
+      await api.setCustomDir(pendingDir.kind, pendingDir.dir);
+      setPendingDir(null);
+      await refresh();
+      toast(`Đã đổi thư mục ${pendingDir.label}.`);
+    } catch (e) {
+      toast(`Không đổi được thư mục ${pendingDir.label}: ${e}`, "err");
+    }
+  }, [pendingDir, refresh, toast]);
 
   // ---------- preset ----------
   const preset: Preset | null = useMemo(
@@ -642,9 +679,13 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
         <div className="paths">
           {paths ? (
             <>
-              <span>
+              <button
+                className="path-link"
+                onClick={() => void pickCustomDir("root", "ROOT", paths.root, "Chọn thư mục gốc (ROOT)")}
+                title="Bấm để đổi thư mục gốc (ROOT)"
+              >
                 ROOT <b>{displayPath(paths.root)}</b>
-              </span>
+              </button>
               <button
                 className="path-link"
                 onClick={() => void pickOutput()}
@@ -652,9 +693,22 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
               >
                 OUTPUT <b>{displayPath(paths.output)}</b>
               </button>
-              <span>
+              <button
+                className="path-link"
+                onClick={() =>
+                  void pickCustomDir("voice_samples", "VOICES", paths.voice_samples, "Chọn thư mục giọng mẫu (VOICES)")
+                }
+                title="Bấm để đổi thư mục giọng mẫu (VOICES)"
+              >
                 VOICES <b>{displayPath(paths.voice_samples)}</b>
-              </span>
+              </button>
+              <button
+                className="path-link"
+                onClick={() => void pickCustomDir("muse2api", "MUSE2API", paths.muse2api, "Chọn thư mục muse2api")}
+                title="Bấm để đổi thư mục muse2api"
+              >
+                MUSE2API <b>{displayPath(paths.muse2api)}</b>
+              </button>
             </>
           ) : (
             <span>Đang dò đường dẫn repo…</span>
@@ -678,6 +732,21 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
             Chọn thư mục lưu
           </button>
           <button className="ghost" onClick={() => setPendingOutput(null)}>
+            Hủy thay đổi
+          </button>
+        </div>
+      ) : null}
+
+      {pendingDir ? (
+        <div className="output-confirm" role="alertdialog" aria-label={`Xác nhận đổi thư mục ${pendingDir.label}`}>
+          <span>
+            Đổi thư mục {pendingDir.label} thành: <b>{displayPath(pendingDir.dir)}</b>
+          </span>
+          <span className="spacer" />
+          <button className="primary" onClick={() => void confirmCustomDir()}>
+            Áp dụng
+          </button>
+          <button className="ghost" onClick={() => setPendingDir(null)}>
             Hủy thay đổi
           </button>
         </div>

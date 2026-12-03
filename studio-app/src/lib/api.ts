@@ -348,6 +348,10 @@ function demo<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
       return Promise.resolve(null as unknown as T);
     case "set_output_dir":
       return Promise.resolve(String(args?.dir ?? "") as unknown as T);
+    case "pick_folder":
+      return Promise.resolve(null as unknown as T);
+    case "set_custom_dir":
+      return Promise.resolve(String(args?.dir ?? "") as unknown as T);
     case "draft_script": {
       const topic = String(args?.topic ?? "chủ đề mẫu");
       const sentences: ScriptSentence[] = [
@@ -543,6 +547,11 @@ export const api = {
   pickOutputDir: () => call<string | null>("pick_output_dir"),
   /** Áp dụng + lưu bền thư mục output mới, trả về đường dẫn đã chuẩn hoá. */
   setOutputDir: (dir: string) => call<string>("set_output_dir", { dir }),
+  /** Mở hộp chọn thư mục với tiêu đề tùy biến; null khi người dùng huỷ chọn. */
+  pickFolder: (title: string) => call<string | null>("pick_folder", { title }),
+  /** Áp dụng + lưu bền một thư mục tự chọn (root / voice_samples / muse2api). */
+  setCustomDir: (kind: "root" | "voice_samples" | "muse2api", dir: string) =>
+    call<string>("set_custom_dir", { kind, dir }),
 
   // ---------- Phase 2: soạn kịch bản ----------
   draftScript: (

@@ -839,8 +839,9 @@ async fn pick_audio_files(app: tauri::AppHandle) -> Result<Vec<String>, String> 
         .collect())
 }
 
-/// File cấu hình riêng của studio (app config dir): hiện chỉ giữ thư mục
-/// output do người dùng tự chọn, tách khỏi `server.json` của Media Server.
+/// File cấu hình riêng của studio (app config dir): giữ các thư mục do
+/// người dùng tự chọn (output, root, voice_samples, muse2api), tách khỏi
+/// `server.json` của Media Server.
 fn studio_settings_path(app: &tauri::AppHandle) -> Option<PathBuf> {
     app.path()
         .app_config_dir()
@@ -848,12 +849,61 @@ fn studio_settings_path(app: &tauri::AppHandle) -> Option<PathBuf> {
         .map(|d| d.join("studio-settings.json"))
 }
 
-pub(crate) fn load_output_override(app: &tauri::AppHandle) -> Option<PathBuf> {
-    let raw = std::fs::read_to_string(studio_settings_path(app)?).ok()?;
-    let v: serde_json::Value = serde_json::from_str(&raw).ok()?;
-    let p = PathBuf::from(v.get("output_dir")?.as_str()?);
-    // Bản lưu cũ có thể chứa tiền tố `\\?\` (canonicalize trước đây) — làm sạch khi nạp.
+#[derive(Deserialize, Serialize, Default)]
+struct StudioSettings {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    output_dir: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    root_dir: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    voice_samples_dir: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    muse2api_dir: Option<String>,
+}
+
+fn load_studio_settings(app: &tauri::AppHandle) -> StudioSettings {
+    let raw = studio_settings_path(app)
+        .and_then(|f| std::fs::read_to_string(f).ok())
+        .unwrap_or_default();
+    serde_json::from_str(&raw).unwrap_or_default()
+}
+
+fn save_studio_settings(app: &tauri::AppHandle, settings: &StudioSettings) -> Result<(), String> {
+    let file = studio_settings_path(app).ok_or("Không dò được thư mục cấu hình của app")?;
+    if let Some(parent) = file.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    let json = serde_json::to_string(settings).map_err(|e| e.to_string())?;
+    std::fs::write(&file, json).map_err(|e| e.to_string())
+}
+
+/// Một thư mục đã lưu trong settings — chỉ nhận khi còn tồn tại trên đĩa.
+/// Bản lưu cũ có thể chứa tiền tố `\\?\` (canonicalize trước đây) — làm sạch khi nạp.
+fn saved_dir(raw: Option<&str>) -> Option<PathBuf> {
+    let p = PathBuf::from(raw?);
     p.is_dir().then_some(config::strip_extended_prefix(&p))
+}
+
+pub(crate) fn load_output_override(app: &tauri::AppHandle) -> Option<PathBuf> {
+    saved_dir(load_studio_settings(app).output_dir.as_deref())
+}
+
+/// Áp các thư mục người dùng đã chọn (nếu còn tồn tại) lên `Paths` sau
+/// `detect()` — lựa chọn của người dùng luôn thắng kết quả tự dò.
+fn apply_saved_dirs(app: &tauri::AppHandle, paths: &mut config::Paths) {
+    let s = load_studio_settings(app);
+    if let Some(p) = saved_dir(s.output_dir.as_deref()) {
+        paths.output = p;
+    }
+    if let Some(p) = saved_dir(s.root_dir.as_deref()) {
+        paths.root = p;
+    }
+    if let Some(p) = saved_dir(s.voice_samples_dir.as_deref()) {
+        paths.voice_samples = p;
+    }
+    if let Some(p) = saved_dir(s.muse2api_dir.as_deref()) {
+        paths.muse2api = p;
+    }
 }
 
 /// Mở hộp chọn thư mục lưu video (plugin dialog phía Rust).
@@ -891,14 +941,66 @@ fn set_output_dir(
         let mut paths = state.lock().map_err(|e| e.to_string())?;
         paths.output = canon.clone();
     }
-    if let Some(file) = studio_settings_path(&app) {
-        if let Some(parent) = file.parent() {
-            let _ = std::fs::create_dir_all(parent);
-        }
-        let json = serde_json::json!({ "output_dir": canon.display().to_string() });
-        std::fs::write(&file, json.to_string()).map_err(|e| e.to_string())?;
-    }
+    let mut settings = load_studio_settings(&app);
+    settings.output_dir = Some(canon.display().to_string());
+    save_studio_settings(&app, &settings)?;
     Ok(canon.display().to_string())
+}
+
+/// Mở hộp chọn thư mục với tiêu đề tùy biến (dùng cho root / voices / muse2api).
+#[tauri::command]
+async fn pick_folder(app: tauri::AppHandle, title: String) -> Result<Option<String>, String> {
+    use tauri_plugin_dialog::DialogExt;
+
+    let picked = tauri::async_runtime::spawn_blocking(move || {
+        app.dialog()
+            .file()
+            .set_title(title)
+            .blocking_pick_folder()
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+
+    Ok(picked.map(|f| f.to_string()))
+}
+
+/// Áp dụng một thư mục người dùng tự chọn (`root` / `voice_samples` /
+/// `muse2api`): cập nhật `Paths` dùng chung ngay trong phiên và ghi
+/// `studio-settings.json` để lần mở app sau vẫn dùng (thắng `detect()`).
+#[tauri::command]
+fn set_custom_dir(
+    app: tauri::AppHandle,
+    state: tauri::State<Mutex<config::Paths>>,
+    kind: String,
+    dir: String,
+) -> Result<String, String> {
+    let p = PathBuf::from(&dir);
+    if !p.is_dir() {
+        return Err(format!("Thư mục không tồn tại: {dir}"));
+    }
+    let canon = config::strip_extended_prefix(&std::fs::canonicalize(&p).unwrap_or(p));
+    let value = canon.display().to_string();
+    let mut settings = load_studio_settings(&app);
+    {
+        let mut paths = state.lock().map_err(|e| e.to_string())?;
+        match kind.as_str() {
+            "root" => {
+                paths.root = canon.clone();
+                settings.root_dir = Some(value.clone());
+            }
+            "voice_samples" => {
+                paths.voice_samples = canon.clone();
+                settings.voice_samples_dir = Some(value.clone());
+            }
+            "muse2api" => {
+                paths.muse2api = canon;
+                settings.muse2api_dir = Some(value.clone());
+            }
+            _ => return Err(format!("Loại thư mục không hỗ trợ: {kind}")),
+        }
+    }
+    save_studio_settings(&app, &settings)?;
+    Ok(value)
 }
 
 /// Soạn `script.json` + `storyboard.json` từ chủ đề — bước còn thiếu trước khi sinh giọng.
@@ -1186,10 +1288,8 @@ pub fn run() {    let paths = config::detect();
                 .app_config_dir()
                 .unwrap_or_else(|_| std::path::PathBuf::from("."));
             app.manage(server_client::ServerState::load(dir.join("server.json")));
-            if let Some(out) = load_output_override(app.handle()) {
-                if let Ok(mut p) = app.state::<Mutex<config::Paths>>().lock() {
-                    p.output = out;
-                }
+            if let Ok(mut p) = app.state::<Mutex<config::Paths>>().lock() {
+                apply_saved_dirs(app.handle(), &mut p);
             }
             // Resource dir của bản cài có thể chứa bundled/ (khai trong
             // tauri.conf.json bundle.resources) — ưu tiên nó cho CODE nếu
@@ -1248,6 +1348,8 @@ pub fn run() {    let paths = config::detect();
             pick_audio_files,
             pick_output_dir,
             set_output_dir,
+            pick_folder,
+            set_custom_dir,
             scaffold_project,
             read_timing,
             draft_script,
