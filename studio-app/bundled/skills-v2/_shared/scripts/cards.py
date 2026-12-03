@@ -474,6 +474,41 @@ def localize_vi(body):
     return body
 
 
+# Giá trị mặc định hardcode sẵn trong một số template gốc (herk) có chứa chữ thương hiệu
+# VOX. Khi storyboard KHÔNG điền slot đó, giá trị mặc định này lọt nguyên vào hình.
+# Tẩy ở tầng ghép card theo danh sách literal mặc định dưới đây (KHÔNG sửa file template):
+# chỉ áp dụng cho slot storyboard không điền — giá trị người dùng điền thật luôn giữ nguyên.
+TEMPLATE_BRAND_DEFAULTS = {
+    "A VOX EXPLAINER",
+    "VOX",
+    "VOX STYLE",
+    "SENIOR CORRESPONDENT · VOX",
+    "SENIOR POLICY CORRESPONDENT · VOX",
+    "INVESTIGATIVE REPORTER · VOX",
+    "CLIMATE & ENERGY REPORTER · VOX",
+    "ECONOMICS CORRESPONDENT · VOX",
+}
+
+
+def _slot_plain_text(inner_html):
+    txt = re.sub(r"<[^>]+>", "", inner_html)
+    return re.sub(r"\s+", " ", htmllib.unescape(txt)).strip().upper()
+
+
+def strip_template_brand_defaults(body, filled_names):
+    """Xoá giá trị mặc định chứa chữ VOX của template khỏi các slot storyboard không điền."""
+    pat = re.compile(r'(<(\w+)([^>]*\bdata-slot="([^"]+)"[^>]*)>)(.*?)(</\2>)', re.S)
+
+    def _sub(m):
+        if m.group(4) in filled_names:
+            return m.group(0)
+        if _slot_plain_text(m.group(5)) in TEMPLATE_BRAND_DEFAULTS:
+            return m.group(1) + m.group(6)
+        return m.group(0)
+
+    return pat.sub(_sub, body)
+
+
 def move_scale_zero_to_gsap(styles, body):
     # lint gsap_css_transform_conflict: CSS `transform: scaleX(0)` + tween scaleX → đặt trạng thái đầu bằng gsap.set
     sels = []
@@ -585,7 +620,9 @@ def compile_card_comp(card, b, new_id, dur, tokens_css, proj, warns, label, lang
     slot_types = {s["name"]: s["type"] for s in card.get("slots", [])}
     grayscale = b.get("grayscale", True)
     wordmark_empty = True
+    filled = set()
     for name, val in b.get("slots", {}).items():
+        filled.add(name)
         if name == "config" or isinstance(val, (dict, list)):
             body = fill_slot(body, name, json.dumps(val, ensure_ascii=False), False)
             continue
@@ -614,11 +651,13 @@ def compile_card_comp(card, b, new_id, dur, tokens_css, proj, warns, label, lang
     if "config" in b:
         body = fill_slot(body, "config", json.dumps(b["config"], ensure_ascii=False), False)
     for name, img in b.get("images", {}).items():
+        filled.add(name)
         if not os.path.exists(os.path.join(proj, img)):
             warns.append(f"{label}.{name}: thiếu file ảnh {img} (fetch_assets.py hoặc ảnh AI)")
         if slot_types.get(name) != "image":
             warns.append(f"{label}: slot ảnh '{name}' không có trong card {card['id']}")
         body = fill_slot(body, name, htmllib.escape(img), True, grayscale=grayscale)
+    body = strip_template_brand_defaults(body, filled)
     styles_n = styles.replace(cid, new_id)
     body_n = body.replace(cid, new_id)
     # Luật chữ tiếng Việt an toàn cho MỌI card (dãn dòng chống đè dấu/mất dấu + ẩn watermark VOX)
