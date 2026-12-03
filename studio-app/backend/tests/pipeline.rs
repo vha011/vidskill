@@ -6,8 +6,9 @@ use std::path::PathBuf;
 
 use vidskill_studio_lib::testing::{
     invocation_for_test, new_project_invocation_for_test, parse_command_for_test,
-    precheck_for_test, slugify_for_test, step_args_for_test, steps_for_project_for_test,
-    steps_for_test, valid_slug_for_test, PathsForTest,
+    precheck_for_test, project_preset_for_test, record_project_preset_for_test,
+    slugify_for_test, step_args_for_test, steps_for_project_for_test, steps_for_test,
+    valid_slug_for_test, PathsForTest,
 };
 
 /// Dựng `PathsForTest` với cấu trúc thư mục tối thiểu (không cần repo thật).
@@ -415,6 +416,148 @@ fn du_an_geo_route_khong_bi_nhan_nham_sang_stage_pan() {
             "voiceover", "mix", "assets", "cards", "lint", "render", "package", "qa"
         ]
     );
+}
+
+#[test]
+fn du_an_stickman_split_style_preset_nhung_beats_card_van_vao_engine() {
+    // Ca thật 2-ba-noi-tro-ke-chuyen-con-di-hoc: runner ghi style =
+    // stickman-split-comedy nhưng beats lại là card vox (theme cyber_violet).
+    // Định tuyến phải theo preset -> nhánh engine, không rơi vào họ cards.
+    let (p, _d) = tmp_paths("stk-style-split");
+    let a = step_args_for_test(&p, "demo-stk-style");
+    fs::create_dir_all(a.project.join("assets")).unwrap();
+    fs::write(
+        a.project.join("storyboard.json"),
+        r#"{"style":"stickman-split-comedy","theme":"cyber_violet","lang":"vi","beats":[{"card":"vox-explainer.t1.section.fullbleed","from":1,"to":2,"slots":{},"images":{},"config":{}}]}"#,
+    )
+    .unwrap();
+    fs::write(a.project.join("assets").join("vo.wav"), b"RIFF").unwrap();
+    stub_engine(&p, "stickman-split-comedy", "split_engine.py");
+
+    let ids: Vec<String> = steps_for_project_for_test(&a.project)
+        .into_iter()
+        .map(|(id, _)| id)
+        .collect();
+    assert_eq!(
+        ids,
+        vec!["voiceover", "mix", "assets", "engine", "package", "qa"]
+    );
+    let inv = invocation_for_test(&p, "engine", &a).unwrap();
+    assert!(inv.args[0].ends_with("split_engine.py"));
+}
+
+#[test]
+fn du_an_stickman_stage_pan_style_preset_van_vao_engine() {
+    let (p, _d) = tmp_paths("stk-style-pan");
+    let a = step_args_for_test(&p, "demo-stk-pan");
+    fs::create_dir_all(a.project.join("assets")).unwrap();
+    fs::write(
+        a.project.join("storyboard.json"),
+        r#"{"style":"stickman-stage-pan","theme":"cyber_violet","lang":"vi","beats":[{"card":"vox-explainer.t1.section.fullbleed","from":1,"to":1,"slots":{},"images":{},"config":{}}]}"#,
+    )
+    .unwrap();
+    fs::write(a.project.join("assets").join("vo.wav"), b"RIFF").unwrap();
+    stub_engine(&p, "stickman-stage-pan", "stagepan_engine.py");
+
+    let inv = invocation_for_test(&p, "engine", &a).unwrap();
+    assert!(inv.args[0].ends_with("stagepan_engine.py"));
+}
+
+#[test]
+fn meta_preset_split_thang_storyboard_beats_thieu_style() {
+    // Dự án tạo trước khi storyboard mang style: chỉ còn meta ghi preset
+    // stickman-split-comedy, storyboard beats không style vẫn phải đi
+    // đường engine — không rơi vào họ cards như ca lỗi 19:59.
+    let (p, _d) = tmp_paths("meta-split");
+    let a = step_args_for_test(&p, "demo-meta-split");
+    fs::create_dir_all(a.project.join("assets")).unwrap();
+    fs::write(
+        a.project.join("storyboard.json"),
+        r#"{"theme":"cyber_violet","beats":[{"card":"vox-explainer.t1.section.fullbleed","from":1,"to":2}]}"#,
+    )
+    .unwrap();
+    fs::write(a.project.join("assets").join("vo.wav"), b"RIFF").unwrap();
+    stub_engine(&p, "stickman-split-comedy", "split_engine.py");
+    assert!(record_project_preset_for_test(&a.project, "stickman-split-comedy"));
+
+    let ids: Vec<String> = steps_for_project_for_test(&a.project)
+        .into_iter()
+        .map(|(id, _)| id)
+        .collect();
+    assert_eq!(
+        ids,
+        vec!["voiceover", "mix", "assets", "engine", "package", "qa"]
+    );
+    let inv = invocation_for_test(&p, "engine", &a).unwrap();
+    assert!(inv.args[0].ends_with("split_engine.py"));
+}
+
+#[test]
+fn meta_preset_stagepan_thang_ca_schema_shots() {
+    // Meta là nguồn chính: preset stage-pan thắng storyboard shots[]
+    // (schema của split) — engine phải là stagepan_engine.
+    let (p, _d) = tmp_paths("meta-pan");
+    let a = step_args_for_test(&p, "demo-meta-pan");
+    fs::create_dir_all(a.project.join("assets")).unwrap();
+    fs::write(
+        a.project.join("storyboard.json"),
+        r#"{"shots":[{"location":"A","speaker":"a","text":"Xin chào","duration":2.8}]}"#,
+    )
+    .unwrap();
+    fs::write(a.project.join("assets").join("vo.wav"), b"RIFF").unwrap();
+    stub_engine(&p, "stickman-stage-pan", "stagepan_engine.py");
+    assert!(record_project_preset_for_test(&a.project, "stickman-stage-pan"));
+
+    let inv = invocation_for_test(&p, "engine", &a).unwrap();
+    assert!(inv.args[0].ends_with("stagepan_engine.py"));
+}
+
+#[test]
+fn meta_preset_vox_thang_ca_schema_shots() {
+    // Preset thường ghi trong meta: storyboard shots[] lạc vào dự án vox
+    // vẫn đi đường cards/lint/render như cũ.
+    let (p, _d) = tmp_paths("meta-vox");
+    let a = step_args_for_test(&p, "demo-meta-vox");
+    fs::create_dir_all(&a.project).unwrap();
+    fs::write(
+        a.project.join("storyboard.json"),
+        r#"{"shots":[{"location":"A","speaker":"a","text":"Xin chào","duration":2.8}]}"#,
+    )
+    .unwrap();
+    assert!(record_project_preset_for_test(&a.project, "explained-vox-cards"));
+
+    let ids: Vec<String> = steps_for_project_for_test(&a.project)
+        .into_iter()
+        .map(|(id, _)| id)
+        .collect();
+    assert_eq!(
+        ids,
+        vec![
+            "voiceover", "mix", "assets", "cards", "lint", "render", "package", "qa"
+        ]
+    );
+}
+
+#[test]
+fn ghi_preset_vao_meta_giu_nguyen_cac_truong_khac() {
+    let (_p, _d) = tmp_paths("meta-keep");
+    let a = step_args_for_test(&_p, "demo-meta-keep");
+    fs::create_dir_all(&a.project).unwrap();
+    fs::write(
+        a.project.join("meta.json"),
+        r#"{"id":"starter","name":"Your next great edit","width":1920,"height":1080,"fps":30}"#,
+    )
+    .unwrap();
+    assert_eq!(project_preset_for_test(&a.project), None);
+    assert!(record_project_preset_for_test(&a.project, "stickman-split-comedy"));
+    assert_eq!(
+        project_preset_for_test(&a.project).as_deref(),
+        Some("stickman-split-comedy")
+    );
+    let meta: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(a.project.join("meta.json")).unwrap()).unwrap();
+    assert_eq!(meta["id"], "starter");
+    assert_eq!(meta["width"], 1920);
 }
 
 #[test]

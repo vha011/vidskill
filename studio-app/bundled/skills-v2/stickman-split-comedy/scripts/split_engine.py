@@ -443,9 +443,30 @@ def cmd_stills(args):
     print("frame check: OK")
 
 
+def _apply_timing(sb: dict, sb_path: Path, key: str) -> dict:
+    """Khớp duration từng shot/beat theo timing.json thật của bản thu
+    (assets/timing.json cạnh storyboard) khi số câu khớp 1-1. Bản soạn chỉ
+    ước lượng duration — không khớp theo tiếng thật thì hình/lời lệch dần
+    và ffmpeg -shortest cắt mất phần lời cuối."""
+    try:
+        timing = json.loads((sb_path.parent / "assets" / "timing.json").read_text(encoding="utf-8"))
+        starts = [float(s["start"]) for s in timing["sentences"]]
+        total = float(timing["total"])
+    except Exception:
+        return sb
+    units = sb.get(key) or []
+    if not units or len(units) != len(starts):
+        return sb
+    edges = [0.0] + starts[1:] + [total]
+    for i, u in enumerate(units):
+        u["duration"] = max(0.5, round(edges[i + 1] - edges[i], 3))
+    return sb
+
+
 def cmd_full(args):
     sb_path = Path(args.storyboard)
     sb = ensure_planned(json.loads(sb_path.read_text(encoding="utf-8")))
+    sb = _apply_timing(sb, sb_path, "shots")
     errs = check_storyboard(sb)
     if errs:
         for e in errs:
@@ -467,7 +488,7 @@ def cmd_full(args):
         if args.voice and Path(args.voice).exists():
             audio_inputs = ["-i", str(args.voice), "-i", str(bed_wav)]
             audio_map = [
-                "-filter_complex", "[1:a]volume=1.0[v];[2:a]volume=0.22[b];[v][b]amix=inputs=2:duration=longest[a]",
+                "-filter_complex", "[1:a]volume=1.0[v];[2:a]volume=0.22[b];[v][b]amix=inputs=2:duration=longest:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[a]",
                 "-map", "0:v:0", "-map", "[a]",
             ]
         cmd = [

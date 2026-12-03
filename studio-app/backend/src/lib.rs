@@ -710,6 +710,8 @@ async fn scaffold_project(
         pipeline::write_script_json(&project, &js)?;
     }
 
+    pipeline::record_project_preset(&project, &skill);
+
     Ok(ScaffoldResult {
         slug: slug.clone(),
         project: project.display().to_string(),
@@ -1285,6 +1287,7 @@ async fn ai_draft_script(
     }
     let project = pipeline::project_dir(&p, &slug);
     std::fs::create_dir_all(&project).map_err(|e| e.to_string())?;
+    pipeline::record_project_preset(&project, &preset);
 
     let server_state = app.state::<server_client::ServerState>();
     let mut notes: Vec<String> = Vec::new();
@@ -1649,6 +1652,16 @@ pub mod testing {
             .into_iter()
             .map(|s| (s.id, s.label))
             .collect()
+    }
+
+    /// Ghi preset vào meta.json của dự án.
+    pub fn record_project_preset_for_test(project: &std::path::Path, preset: &str) -> bool {
+        crate::pipeline::record_project_preset(project, preset)
+    }
+
+    /// Đọc preset đã ghi trong meta.json của dự án.
+    pub fn project_preset_for_test(project: &std::path::Path) -> Option<String> {
+        crate::pipeline::project_preset(project)
     }
 
     /// Bỏ dấu tiếng Việt một ký tự.

@@ -123,12 +123,92 @@ def validate_storyboard(storyboard, sentence_count: int | None = None) -> list[s
     return errors
 
 
+def _check_text_field(obj, key: str, path: str, errors: list[str]) -> None:
+    value = obj.get(key)
+    if not isinstance(value, str) or not value.strip():
+        errors.append(f"{path}.{key} phải là chuỗi không rỗng")
+    elif len(value) > TEXT_MAX:
+        errors.append(f"{path}.{key} dài {len(value)} ký tự, vượt giới hạn {TEXT_MAX}")
+
+
+def validate_storyboard_split(storyboard, sentence_count: int | None = None) -> list[str]:
+    """Schema của stickman-split-comedy: shots[] — mỗi câu thoại đúng một shot."""
+    errors: list[str] = []
+    shots = storyboard.get("shots")
+    if not isinstance(shots, list) or not shots:
+        return ["storyboard.shots phải là mảng không rỗng"]
+    if len(shots) > BEATS_MAX:
+        errors.append(f"storyboard.shots vượt quá {BEATS_MAX} shot")
+    if sentence_count is not None and len(shots) != sentence_count:
+        errors.append(
+            f"shots có {len(shots)} shot nhưng script có {sentence_count} câu (mỗi câu một shot)")
+    for i, shot in enumerate(shots):
+        if not isinstance(shot, dict):
+            errors.append(f"shots[{i}] phải là object")
+            continue
+        _check_text_field(shot, "text", f"shots[{i}]", errors)
+        for key in ("speaker", "location"):
+            value = shot.get(key)
+            if not isinstance(value, str) or not value.strip():
+                errors.append(f"shots[{i}].{key} phải là chuỗi không rỗng")
+        dur = shot.get("duration")
+        if dur is not None and (not _is_number(dur) or dur <= 0):
+            errors.append(f"shots[{i}].duration phải là số > 0")
+    return errors
+
+
+def validate_storyboard_stagepan(storyboard, sentence_count: int | None = None) -> list[str]:
+    """Schema của stickman-stage-pan: beats[] có speaker + cảm xúc hai nhân vật."""
+    errors: list[str] = []
+    beats = storyboard.get("beats")
+    if not isinstance(beats, list) or not beats:
+        return ["storyboard.beats phải là mảng không rỗng"]
+    if len(beats) > BEATS_MAX:
+        errors.append(f"storyboard.beats vượt quá {BEATS_MAX} beat")
+    if sentence_count is not None and len(beats) != sentence_count:
+        errors.append(
+            f"beats có {len(beats)} beat nhưng script có {sentence_count} câu (mỗi câu một beat)")
+    for i, beat in enumerate(beats):
+        if not isinstance(beat, dict):
+            errors.append(f"beats[{i}] phải là object")
+            continue
+        _check_text_field(beat, "text", f"beats[{i}]", errors)
+        for key in ("speaker", "left_emotion", "right_emotion"):
+            value = beat.get(key)
+            if not isinstance(value, str) or not value.strip():
+                errors.append(f"beats[{i}].{key} phải là chuỗi không rỗng")
+        dur = beat.get("duration")
+        if dur is not None and (not _is_number(dur) or dur <= 0):
+            errors.append(f"beats[{i}].duration phải là số > 0")
+    return errors
+
+
+def storyboard_family(storyboard) -> str:
+    """Họ schema của storyboard: "split" | "stagepan" | "cards" — cùng quy tắc
+    nhận diện với pipeline của app (shots[] -> split; beats có speaker -> stage-pan)."""
+    if isinstance(storyboard, dict):
+        shots = storyboard.get("shots")
+        if isinstance(shots, list) and shots:
+            return "split"
+        beats = storyboard.get("beats")
+        if (isinstance(beats, list) and beats
+                and all(isinstance(b, dict) and "speaker" in b for b in beats)):
+            return "stagepan"
+    return "cards"
+
+
 def validate(script, storyboard) -> list[str]:
     errors = validate_script(script)
     count = None
     if isinstance(script, dict) and isinstance(script.get("sentences"), list):
         count = len(script["sentences"])
-    errors += validate_storyboard(storyboard, count)
+    family = storyboard_family(storyboard)
+    if family == "split":
+        errors += validate_storyboard_split(storyboard, count)
+    elif family == "stagepan":
+        errors += validate_storyboard_stagepan(storyboard, count)
+    else:
+        errors += validate_storyboard(storyboard, count)
     return errors
 
 

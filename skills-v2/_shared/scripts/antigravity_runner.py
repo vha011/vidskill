@@ -173,6 +173,45 @@ Hãy viết kịch bản video giải thích và trả về DUY NHẤT một obj
 Các beat phải phủ kín mọi câu theo thứ tự (from của beat sau = to của beat trước + 1),
 mỗi câu tối đa 500 ký tự. Không thêm bất kỳ chữ nào ngoài JSON."""
 
+# Hai preset stickman có engine riêng với schema storyboard riêng — KHÔNG dùng
+# schema card ở trên. Prompt theo đúng template của từng preset.
+STICKMAN_FAMILIES = {"stickman-split-comedy": "split", "stickman-stage-pan": "stagepan"}
+
+CREATE_PROMPT_SPLIT = """Chủ đề: {topic}
+Preset: {preset_id} (stickman hài màn hình chia đôi, hai nhân vật a và b) · Giọng đọc: {voice} · Thời lượng mục tiêu: {seconds} giây.
+
+Hãy viết một đoạn hội thoại hài hai nhân vật theo đúng skill được cấp và trả về DUY NHẤT một object JSON dạng:
+{{"script": {{"voice": "{voice}", "pauses": {{"sentence": 0.7, "scene": 1.3, "question": 1.5}},
+"lead": 0.4, "tail": 0.8, "sentences": [{{"text": "...", "pause": "sentence|scene|question"}}]}},
+"storyboard": {{"slug": "{slug}", "hook_banner": "<câu hook ngắn, IN HOA>", "hook_emoji": "laugh",
+"characters": {{"a": {{"hair": "ponytail", "hair_color": "#E6C174", "body": "dress"}}, "b": {{"hair": "cap_orange", "body": "shirt"}}}},
+"shots": [{{"location": "A", "speaker": "a", "cast": ["a"], "emotion": "suspicious", "text": "<nguyên văn câu thoại>", "duration": 2.8}}]}}}}
+Bắt buộc: mỗi câu trong script.sentences có ĐÚNG một shot theo cùng thứ tự và shot.text trùng nguyên văn câu thoại đó.
+location là "A" khi speaker là "a", "B" khi speaker là "b"; cast là mảng nhân vật xuất hiện trong shot.
+Mỗi câu tối đa 500 ký tự. Không thêm bất kỳ chữ nào ngoài JSON."""
+
+CREATE_PROMPT_STAGEPAN = """Chủ đề: {topic}
+Preset: {preset_id} (stickman sân khấu hai nhân vật left và right) · Giọng đọc: {voice} · Thời lượng mục tiêu: {seconds} giây.
+
+Hãy viết một đoạn hội thoại hài hai nhân vật theo đúng skill được cấp và trả về DUY NHẤT một object JSON dạng:
+{{"script": {{"voice": "{voice}", "pauses": {{"sentence": 0.7, "scene": 1.3, "question": 1.5}},
+"lead": 0.4, "tail": 0.8, "sentences": [{{"text": "...", "pause": "sentence|scene|question"}}]}},
+"storyboard": {{"slug": "{slug}", "header_text": "<tiêu đề ngắn>", "header_emoji": "laugh", "show_subtitles": true,
+"characters": {{"left": {{"hair": "bun"}}, "right": {{"hair": "spiky"}}}},
+"beats": [{{"focus": "left", "speaker": "left", "left_emotion": "smug", "right_emotion": "neutral", "text": "<nguyên văn câu thoại>", "duration": 2.8}}]}}}}
+Bắt buộc: mỗi câu trong script.sentences có ĐÚNG một beat theo cùng thứ tự và beat.text trùng nguyên văn câu thoại đó.
+focus trùng với speaker của beat. Mỗi câu tối đa 500 ký tự. Không thêm bất kỳ chữ nào ngoài JSON."""
+
+EDIT_SYSTEM_STICKMAN = """Bạn là Edit Agent của Vidskill Studio. Storyboard hiện tại thuộc họ stickman
+(schema riêng: "shots" với speaker/location/emotion, hoặc "beats" với speaker/left_emotion/right_emotion).
+Chỉ sửa nội dung theo yêu cầu, GIỮ NGUYÊN cấu trúc schema đó: không đổi sang schema card,
+không thêm/bớt trường lạ. Mỗi shot/beat vẫn ứng với đúng một câu trong script theo thứ tự
+và trường text của shot/beat phải trùng nguyên văn câu thoại tương ứng (nếu sửa lời thoại
+thì sửa đồng thời ở cả script.sentences và shot/beat).
+script: {"voice": str, "pauses": {"sentence": float, "scene": float, "question": float},
+"lead": float, "tail": float, "sentences": [{"text": str (<= 500 ký tự), "pause": "sentence|scene|question"}]}
+Trả về DUY NHẤT một object JSON {"script": ..., "storyboard": ...} là bản đầy đủ sau khi sửa."""
+
 EDIT_SYSTEM = """Bạn là Edit Agent của Vidskill Studio. Bạn chỉ được sửa storyboard/script
 hiện tại theo yêu cầu của người dùng, dựa trên schema công khai dưới đây.
 TUYỆT ĐỐI không bịa thêm trường ngoài schema, không đổi preset (storyboard.style).
@@ -257,6 +296,75 @@ def _stub_create(form: dict) -> tuple[dict, dict]:
     return script, storyboard
 
 
+def _stub_stickman(form: dict, family: str) -> tuple[dict, dict]:
+    """Stub tất định cho hai preset stickman: dùng lại câu của _stub_create
+    nhưng storyboard theo schema của engine (shots[] / beats có speaker)."""
+    script, _ = _stub_create(form)
+    script["pauses"] = {"sentence": 0.7, "scene": 1.3, "question": 1.5}
+    topic = (form.get("topic") or "Chuyện hài").strip()
+    sentences = script["sentences"]
+    if family == "split":
+        emotions = ["suspicious", "smug", "worried", "excited", "tired", "neutral"]
+        shots = []
+        for i, s in enumerate(sentences):
+            sp = "a" if i % 2 == 0 else "b"
+            shots.append({"location": sp.upper(), "speaker": sp, "cast": [sp],
+                          "emotion": emotions[i % len(emotions)],
+                          "text": s["text"], "duration": 2.8})
+        storyboard = {
+            "hook_banner": topic.upper()[:60], "hook_emoji": "laugh",
+            "characters": {"a": {"hair": "ponytail", "hair_color": "#E6C174", "body": "dress"},
+                           "b": {"hair": "cap_orange", "body": "shirt"}},
+            "shots": shots,
+        }
+    else:
+        pairs = [("smug", "neutral"), ("neutral", "deadpan"),
+                 ("deadpan", "smug"), ("smug", "deadpan")]
+        beats = []
+        for i, s in enumerate(sentences):
+            sp = "left" if i % 2 == 0 else "right"
+            le, ri = pairs[i % len(pairs)]
+            beats.append({"focus": sp, "speaker": sp, "left_emotion": le,
+                          "right_emotion": ri, "text": s["text"], "duration": 2.8})
+        storyboard = {
+            "header_text": topic[:60], "header_emoji": "laugh", "show_subtitles": True,
+            "characters": {"left": {"hair": "bun"}, "right": {"hair": "spiky"}},
+            "beats": beats,
+        }
+    return script, storyboard
+
+
+def _resync_stickman(script: dict, storyboard: dict, family: str) -> tuple[dict, dict]:
+    """Ép storyboard stickman khớp 1-1 với script.sentences (theo thứ tự, text
+    nguyên văn) — engine ghép shot/beat với tiếng theo chỉ số. Giữ lại các
+    trường dàn cảnh (speaker/emotion/location...) của unit cùng vị trí; thiếu
+    thì xoay vòng unit đã có, hết mẫu thì dùng dàn cảnh mặc định."""
+    sentences = (script or {}).get("sentences") or []
+    key = "shots" if family == "split" else "beats"
+    units = storyboard.get(key)
+    if not isinstance(units, list):
+        units = []
+    out: list[dict] = []
+    for i, s in enumerate(sentences):
+        if i < len(units) and isinstance(units[i], dict):
+            unit = dict(units[i])
+        elif out:
+            unit = dict(out[i % len(out)])
+        elif family == "split":
+            sp = "a" if i % 2 == 0 else "b"
+            unit = {"location": sp.upper(), "speaker": sp, "cast": [sp],
+                    "emotion": "neutral", "duration": 2.8}
+        else:
+            sp = "left" if i % 2 == 0 else "right"
+            unit = {"focus": sp, "speaker": sp, "left_emotion": "neutral",
+                    "right_emotion": "neutral", "duration": 2.8}
+        unit["text"] = s.get("text", "") if isinstance(s, dict) else ""
+        out.append(unit)
+    storyboard = dict(storyboard)
+    storyboard[key] = out
+    return script, storyboard
+
+
 # ---------------------------------------------------------------------------
 # Diff summary cho Edit (code tự sinh, không dùng lời của AI)
 # ---------------------------------------------------------------------------
@@ -309,6 +417,9 @@ def do_create(req: dict) -> dict:
         return {"ok": False, "code": "bad_request", "error": "project_dir không tồn tại"}
     skill = req.get("skill") or ""
     notes: list[str] = []
+    preset_id = form.get("preset_id", "")
+    family = STICKMAN_FAMILIES.get(preset_id)
+    slug = os.path.basename(os.path.normpath(project_dir))
     # Style trong storyboard.json la style cua engine cards (vd vox-explainer),
     # KHONG phai preset id: ban mau scaffold trong project_dir la nguon dung.
     # Ban sinh (AI hoac stub) thuong tra style = preset id khien cards.py tu
@@ -322,10 +433,20 @@ def do_create(req: dict) -> dict:
     try:
         if not skill:
             raise SdkUnavailable("Chưa nhận được skill từ server")
-        raw = _sdk_generate(skill, CREATE_PROMPT.format(
-            topic=form.get("topic", ""), preset_id=form.get("preset_id", ""),
-            style=tpl_style or form.get("preset_id", ""),
-            theme=form.get("theme", ""), voice=form.get("voice", ""), seconds=form.get("seconds", 60)))
+        if family == "split":
+            prompt = CREATE_PROMPT_SPLIT.format(
+                topic=form.get("topic", ""), preset_id=preset_id, slug=slug,
+                voice=form.get("voice", ""), seconds=form.get("seconds", 60))
+        elif family == "stagepan":
+            prompt = CREATE_PROMPT_STAGEPAN.format(
+                topic=form.get("topic", ""), preset_id=preset_id, slug=slug,
+                voice=form.get("voice", ""), seconds=form.get("seconds", 60))
+        else:
+            prompt = CREATE_PROMPT.format(
+                topic=form.get("topic", ""), preset_id=preset_id,
+                style=tpl_style or preset_id,
+                theme=form.get("theme", ""), voice=form.get("voice", ""), seconds=form.get("seconds", 60))
+        raw = _sdk_generate(skill, prompt)
         data = _extract_json_object(raw)
         script, storyboard = data.get("script"), data.get("storyboard")
         if script is None or storyboard is None:
@@ -333,19 +454,29 @@ def do_create(req: dict) -> dict:
     except SdkError as e:
         return {"ok": False, "code": "sdk_error", "error": f"Antigravity SDK lỗi: {e}"}
     except SdkUnavailable as e:
-        script, storyboard = _stub_create(form)
+        if family:
+            script, storyboard = _stub_stickman(form, family)
+        else:
+            script, storyboard = _stub_create(form)
         notes.append(f"DEV STUB: chưa dùng AI thật ({e}). Kịch bản dưới đây do bộ sinh tất định tạo để chạy thông chuỗi.")
-    if tpl_style:
+    if family:
+        # Storyboard stickman theo schema của engine — không ép style/theme của
+        # họ cards; slug luôn là slug của thư mục dự án.
+        storyboard["slug"] = slug
+    elif tpl_style:
         storyboard["style"] = tpl_style
     # Model đôi khi nhồi cả đoạn văn vào một sentence (vài nghìn ký tự):
     # tách về <= 500 ký tự/câu trước khi validate, kẻo fail toàn bộ lần tạo.
     script, storyboard = sentence_split.normalize_script(script, storyboard)
+    if family:
+        script, storyboard = _resync_stickman(script, storyboard, family)
     errors = validator.validate(script, storyboard)
     if errors:
         return {"ok": False, "code": "validation", "error": "; ".join(errors)}
     _write_json(os.path.join(project_dir, "script.json"), script)
     _write_json(os.path.join(project_dir, "storyboard.json"), storyboard)
-    return {"ok": True, "mode": "create", "sentences": len(script["sentences"]), "beats": len(storyboard["beats"]), "notes": notes}
+    units = storyboard.get("shots") or storyboard.get("beats") or []
+    return {"ok": True, "mode": "create", "sentences": len(script["sentences"]), "beats": len(units), "notes": notes}
 
 
 def do_edit(req: dict) -> dict:
@@ -362,8 +493,10 @@ def do_edit(req: dict) -> dict:
         + "\n\nstoryboard hiện tại:\n" + json.dumps(old_sb, ensure_ascii=False)
         + "\n\nscript hiện tại:\n" + json.dumps(old_script, ensure_ascii=False)
     )
+    sb_family = validator.storyboard_family(old_sb)
+    system = EDIT_SYSTEM_STICKMAN if sb_family in ("split", "stagepan") else EDIT_SYSTEM
     try:
-        raw = _sdk_generate(EDIT_SYSTEM, prompt)
+        raw = _sdk_generate(system, prompt)
     except SdkError as e:
         return {"ok": False, "code": "sdk_error", "error": f"Antigravity SDK lỗi: {e}"}
     except SdkUnavailable as e:
@@ -377,6 +510,8 @@ def do_edit(req: dict) -> dict:
     if old_sb.get("style"):
         new_sb["style"] = old_sb["style"]
     new_script, new_sb = sentence_split.normalize_script(new_script, new_sb)
+    if sb_family in ("split", "stagepan"):
+        new_script, new_sb = _resync_stickman(new_script, new_sb, sb_family)
     errors = validator.validate(new_script, new_sb)
     if errors:
         return {"ok": False, "code": "validation", "error": "; ".join(errors)}

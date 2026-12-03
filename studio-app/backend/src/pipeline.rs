@@ -77,9 +77,9 @@ pub fn steps() -> Vec<Step> {
     steps_of(STEPS)
 }
 
-/// Họ dây chuyền của một dự án. Scaffold không ghi preset vào thư mục
-/// dự án, nên họ được suy từ schema của `storyboard.json` — dấu vết duy
-/// nhất còn lại của preset.
+/// Họ dây chuyền của một dự án. Nguồn chính là preset đã ghi trong
+/// `meta.json` của dự án (scaffold và khâu soạn đều ghi); dự án tạo
+/// trước khi có bản ghi đó thì suy từ `storyboard.json` như cũ.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Family {
     /// `cards.py` + HyperFrames (mọi preset không phải stickman).
@@ -103,6 +103,16 @@ impl Family {
 /// stage-pan dùng `beats[]` mang `focus`/cảm xúc hai nhân vật và không
 /// beat nào có `card` (beat Vox luôn có `card` + `from`/`to`).
 pub fn family_of_storyboard(sb: &serde_json::Value) -> Family {
+    // Ưu tiên preset ghi trong storyboard (`style` do runner ép = preset id):
+    // hai preset stickman phải vào nhánh engine của chúng kể cả khi khâu soạn
+    // lỡ xuất storyboard dạng beats của họ cards (ca dự án
+    // 2-ba-noi-tro-ke-chuyen-con-di-hoc: style = stickman-split-comedy nhưng
+    // beats là card vox -> trước đây rơi vào họ cards và chết ở cả hai đường).
+    match sb.get("style").and_then(|v| v.as_str()) {
+        Some("stickman-split-comedy") => return Family::StickmanSplit,
+        Some("stickman-stage-pan") => return Family::StickmanStagePan,
+        _ => {}
+    }
     if sb
         .get("shots")
         .and_then(|v| v.as_array())
@@ -131,8 +141,44 @@ pub fn family_of_storyboard(sb: &serde_json::Value) -> Family {
     }
 }
 
-/// Họ của dự án trên đĩa; storyboard thiếu/hỏng thì rơi về họ cards.
+/// Ghi preset của dự án vào `meta.json` (file mẫu của new-project, giữ
+/// nguyên các trường sẵn có). Trả về false nếu không ghi được — định
+/// tuyến còn các lớp dự phòng nên lỗi ở đây không chặn tạo dự án.
+pub fn record_project_preset(project: &Path, preset: &str) -> bool {
+    let path = project.join("meta.json");
+    let mut meta = std::fs::read_to_string(&path)
+        .ok()
+        .and_then(|raw| serde_json::from_str::<serde_json::Value>(&raw).ok())
+        .filter(|v| v.is_object())
+        .unwrap_or_else(|| serde_json::json!({}));
+    meta["preset"] = serde_json::Value::String(preset.to_string());
+    let Ok(text) = serde_json::to_string_pretty(&meta) else {
+        return false;
+    };
+    std::fs::write(&path, text + "\n").is_ok()
+}
+
+/// Preset đã ghi trong `meta.json` của dự án, nếu có.
+pub fn project_preset(project: &Path) -> Option<String> {
+    let raw = std::fs::read_to_string(project.join("meta.json")).ok()?;
+    let meta: serde_json::Value = serde_json::from_str(&raw).ok()?;
+    meta.get("preset")?
+        .as_str()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+}
+
+/// Họ của dự án trên đĩa: preset trong meta là nguồn chính; dự án cũ
+/// chưa có bản ghi thì suy từ storyboard, storyboard thiếu/hỏng thì
+/// rơi về họ cards.
 pub fn family_of_project(project: &Path) -> Family {
+    match project_preset(project).as_deref() {
+        Some("stickman-split-comedy") => return Family::StickmanSplit,
+        Some("stickman-stage-pan") => return Family::StickmanStagePan,
+        Some(_) => return Family::Cards,
+        None => {}
+    }
     let Ok(raw) = std::fs::read_to_string(project.join("storyboard.json")) else {
         return Family::Cards;
     };
