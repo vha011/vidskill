@@ -110,6 +110,13 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
   const [savedRun, setSavedRun] = useState<RunSummary | null>(null);
   const slugRef = useRef<string | null>(null);
   slugRef.current = slug;
+
+  // Đổi dự án → nạp lại danh sách bước theo họ của dự án đó (dự án
+  // stickman dùng bước engine thay cụm cards/lint/render).
+  const loadSteps = pipe.loadSteps;
+  useEffect(() => {
+    void loadSteps(slug);
+  }, [slug, loadSteps]);
   const handledRunRef = useRef<RunSummary | null>(null);
 
   // Mở dự án nào thì nạp tổng kết lượt chạy gần nhất của đúng dự án đó.
@@ -608,7 +615,7 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
               `${theme ? ` (theme ${theme.name})` : ""}, giọng **${voiceId}**.\n\n` +
               `Kịch bản: **${nCau} câu** · ~${estSeconds}s · ` +
               `**${nBeat} beat** (${usedTheme}).\n\n` +
-              "Dây chuyền chạy 8 bước; bấm ▸ ở từng bước để xem log, ✕ Huỷ để dừng.\n\n" +
+              "Dây chuyền chạy các bước ở bảng Bước; bấm ▸ ở từng bước để xem log, ✕ Huỷ để dừng.\n\n" +
               (srv?.has_key
                 ? "_Kịch bản do Create Agent soạn từ skill tối giản trên Media Server._"
                 : "_Kịch bản do app soạn theo khuôn tất định — sửa `script.json` rồi chạy lại bước voiceover nếu muốn nội dung khác._"),

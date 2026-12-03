@@ -6,8 +6,8 @@ use std::path::PathBuf;
 
 use vidskill_studio_lib::testing::{
     invocation_for_test, new_project_invocation_for_test, parse_command_for_test,
-    precheck_for_test, slugify_for_test, step_args_for_test, steps_for_test,
-    valid_slug_for_test, PathsForTest,
+    precheck_for_test, slugify_for_test, step_args_for_test, steps_for_project_for_test,
+    steps_for_test, valid_slug_for_test, PathsForTest,
 };
 
 /// Dựng `PathsForTest` với cấu trúc thư mục tối thiểu (không cần repo thật).
@@ -316,6 +316,134 @@ fn thieu_thu_muc_du_an_thi_bao_loi() {
     a.script_json = None;
     let err = precheck_for_test(&p, "assets", &a).unwrap_err();
     assert!(err.contains("Chưa có thư mục dự án"), "thông báo: {err}");
+}
+
+// ---------------------------------------------------------------------------
+// Họ stickman — engine riêng thay cụm cards/lint/render
+// ---------------------------------------------------------------------------
+
+/// Tạo stub engine của preset trong repo fixture (invocation kiểm tra file có thật).
+fn stub_engine(p: &PathsForTest, preset: &str, file: &str) {
+    let engine = p
+        .repo
+        .join("skills-v2")
+        .join(preset)
+        .join("scripts")
+        .join(file);
+    fs::create_dir_all(engine.parent().unwrap()).unwrap();
+    fs::write(&engine, b"# stub").unwrap();
+}
+
+#[test]
+fn du_an_stickman_split_dung_buoc_engine_va_split_engine() {
+    let (p, d) = tmp_paths("stk-split");
+    let a = step_args_for_test(&p, "demo-split");
+    fs::create_dir_all(a.project.join("assets")).unwrap();
+    fs::write(
+        a.project.join("storyboard.json"),
+        r#"{"slug":"demo-split","shots":[{"location":"A","speaker":"a","text":"Xin chào","duration":2.8}]}"#,
+    )
+    .unwrap();
+    fs::write(a.project.join("assets").join("vo.wav"), b"RIFF").unwrap();
+    stub_engine(&p, "stickman-split-comedy", "split_engine.py");
+
+    let ids: Vec<String> = steps_for_project_for_test(&a.project)
+        .into_iter()
+        .map(|(id, _)| id)
+        .collect();
+    assert_eq!(
+        ids,
+        vec!["voiceover", "mix", "assets", "engine", "package", "qa"]
+    );
+
+    let inv = invocation_for_test(&p, "engine", &a).unwrap();
+    assert!(
+        inv.program.ends_with("python.exe"),
+        "engine phải dùng python của venv (Pillow/numpy), nhận {}",
+        inv.program
+    );
+    assert!(inv.args[0].ends_with("split_engine.py"));
+    assert_eq!(inv.args[1], "full");
+    let out = inv.args.iter().position(|x| x == "--out").unwrap();
+    assert_eq!(
+        PathBuf::from(&inv.args[out + 1]),
+        d.join("output/demo-split/demo-split.mp4")
+    );
+    let voice = inv.args.iter().position(|x| x == "--voice").unwrap();
+    assert_eq!(
+        PathBuf::from(&inv.args[voice + 1]),
+        a.project.join("assets").join("vo.wav")
+    );
+}
+
+#[test]
+fn du_an_stickman_stage_pan_dung_stagepan_engine() {
+    let (p, _d) = tmp_paths("stk-stage");
+    let a = step_args_for_test(&p, "demo-stage");
+    fs::create_dir_all(a.project.join("assets")).unwrap();
+    fs::write(
+        a.project.join("storyboard.json"),
+        r#"{"slug":"demo-stage","beats":[{"focus":"left","speaker":"left","left_emotion":"smug","text":"Chào anh","duration":2.8}]}"#,
+    )
+    .unwrap();
+    fs::write(a.project.join("assets").join("vo.wav"), b"RIFF").unwrap();
+    stub_engine(&p, "stickman-stage-pan", "stagepan_engine.py");
+
+    let inv = invocation_for_test(&p, "engine", &a).unwrap();
+    assert!(inv.args[0].ends_with("stagepan_engine.py"));
+}
+
+#[test]
+fn du_an_vox_giu_nguyen_cum_cards_lint_render() {
+    let (p, _d) = tmp_paths("stk-vox");
+    let a = step_args_for_test(&p, "demo-vox");
+    fs::create_dir_all(&a.project).unwrap();
+    fs::write(
+        a.project.join("storyboard.json"),
+        br#"{"style":"explained-vox-cards","beats":[{"card":"vox-explainer.t1.title","from":1,"to":1}]}"#,
+    )
+    .unwrap();
+    let ids: Vec<String> = steps_for_project_for_test(&a.project)
+        .into_iter()
+        .map(|(id, _)| id)
+        .collect();
+    assert_eq!(
+        ids,
+        vec![
+            "voiceover", "mix", "assets", "cards", "lint", "render", "package", "qa"
+        ]
+    );
+}
+
+#[test]
+fn buoc_engine_tren_du_an_vox_thi_bao_loi() {
+    let (p, _d) = tmp_paths("stk-engine-vox");
+    let a = step_args_for_test(&p, "demo-vox");
+    fs::create_dir_all(&a.project).unwrap();
+    fs::write(
+        a.project.join("storyboard.json"),
+        br#"{"style":"explained-vox-cards","beats":[{"card":"vox-explainer.t1.title","from":1,"to":1}]}"#,
+    )
+    .unwrap();
+    let err = invocation_for_test(&p, "engine", &a).unwrap_err();
+    assert!(err.contains("stickman"), "thông báo: {err}");
+}
+
+#[test]
+fn buoc_engine_thieu_vo_wav_thi_bao_loi() {
+    let (p, _d) = tmp_paths("stk-engine-pre");
+    let a = step_args_for_test(&p, "demo-split");
+    fs::create_dir_all(a.project.join("assets")).unwrap();
+    fs::write(
+        a.project.join("storyboard.json"),
+        r#"{"slug":"demo-split","shots":[{"location":"A","speaker":"a","text":"Xin chào","duration":2.8}]}"#,
+    )
+    .unwrap();
+    let err = precheck_for_test(&p, "engine", &a).unwrap_err();
+    assert!(err.contains("vo.wav"), "thông báo: {err}");
+
+    fs::write(a.project.join("assets").join("vo.wav"), b"RIFF").unwrap();
+    assert!(precheck_for_test(&p, "engine", &a).is_ok());
 }
 
 #[test]

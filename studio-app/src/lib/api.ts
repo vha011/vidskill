@@ -431,7 +431,8 @@ export const api = {
   readVoiceChoice: () => call<string | null>("read_voice_choice"),
 
   // ---------- Phase 2: pipeline ----------
-  pipelineSteps: () => call<PipelineStep[]>("pipeline_steps"),
+  pipelineSteps: (slug?: string | null) =>
+    call<PipelineStep[]>("pipeline_steps", { slug: slug ?? null }),
   checkEnv: () => call<EnvReport>("check_env"),
   runtimeStatus: () => call<RuntimeStatus>("runtime_status"),
   runtimeSetup: () => call<RuntimeStatus>("runtime_setup"),

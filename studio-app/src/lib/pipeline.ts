@@ -130,6 +130,24 @@ export function usePipeline() {
     })();
   }, []);
 
+  /**
+   * Nạp lại danh sách bước theo họ của một dự án (stickman thay cụm
+   * cards/lint/render bằng bước engine). Trả danh sách mới, hoặc `null`
+   * khi nạp lỗi — nơi gọi giữ danh sách hiện tại.
+   */
+  const loadSteps = useCallback(async (slug: string | null): Promise<PipelineStep[] | null> => {
+    try {
+      const s = await api.pipelineSteps(slug);
+      if (s && s.length) {
+        setSteps(s);
+        return s;
+      }
+    } catch {
+      // Giữ danh sách hiện tại.
+    }
+    return null;
+  }, []);
+
   // Đăng ký event (chỉ khi chạy trong Tauri).
   useEffect(() => {
     if (!isTauri()) return;
@@ -229,7 +247,10 @@ export function usePipeline() {
   const run = useCallback(
     async (args: RunStepArgs): Promise<{ id: string | null; error: string | null }> => {
       setError(null);
-      const ids = steps.map((s) => s.id);
+      // Bước theo họ của chính dự án sắp chạy — nạp lại cho chắc, vì
+      // storyboard có thể vừa được soạn lại sang họ khác.
+      const fresh = args.slug ? await loadSteps(args.slug) : null;
+      const ids = (fresh ?? steps).map((s) => s.id);
       const from = ids.indexOf(args.step);
       const affected = args.chain && from >= 0 ? ids.slice(from) : [args.step];
       // Đặt lại trạng thái các bước sắp chạy.
@@ -255,7 +276,7 @@ export function usePipeline() {
         return { id: null, error: msg };
       }
     },
-    [steps],
+    [steps, loadSteps],
   );
 
   const cancel = useCallback(async () => {
@@ -288,7 +309,7 @@ export function usePipeline() {
 
   const busy = runId !== null;
 
-  return { steps, state, env, timing, error, runId, busy, run, cancel, loadTiming, reset, runStartedAt, lastRun };
+  return { steps, state, env, timing, error, runId, busy, run, cancel, loadSteps, loadTiming, reset, runStartedAt, lastRun };
 }
 
 export type PipelineApi = ReturnType<typeof usePipeline>;

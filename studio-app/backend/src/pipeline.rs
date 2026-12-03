@@ -32,7 +32,7 @@ use crate::config::Paths;
 /// Một bước trong dây chuyền dựng video — dùng cho test và cho event.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Step {
-    /// Định danh dùng trong event + UI: `voiceover`, `mix`, `assets`, `cards`, `lint`, `render`, `package`, `qa`.
+    /// Định danh dùng trong event + UI: `voiceover`, `mix`, `assets`, `cards`, `lint`, `render`, `engine`, `package`, `qa`.
     pub id: String,
     /// Tên hiển thị.
     pub label: String,
@@ -50,10 +50,21 @@ pub const STEPS: &[(&str, &str)] = &[
     ("qa", "Kiểm tra thành phẩm"),
 ];
 
-/// Danh sách bước dưới dạng struct (cho UI).
-pub fn steps() -> Vec<Step> {
-    STEPS
-        .iter()
+/// Các bước của họ stickman: engine Python của preset tự dựng MP4 từ
+/// storyboard (schema riêng, không qua HTML), nên cụm `cards`/`lint`/
+/// `render` của HyperFrames được thay bằng một bước `engine` ở vị trí
+/// của `render`.
+pub const STICKMAN_STEPS: &[(&str, &str)] = &[
+    ("voiceover", "Sinh giọng đọc"),
+    ("mix", "Trộn nhạc + chuẩn hoá −14 LUFS"),
+    ("assets", "Tải ảnh/bản đồ thật"),
+    ("engine", "Dựng hình stickman"),
+    ("package", "Đóng gói output"),
+    ("qa", "Kiểm tra thành phẩm"),
+];
+
+fn steps_of(list: &[(&str, &str)]) -> Vec<Step> {
+    list.iter()
         .map(|(id, label)| Step {
             id: (*id).to_string(),
             label: (*label).to_string(),
@@ -61,9 +72,85 @@ pub fn steps() -> Vec<Step> {
         .collect()
 }
 
-/// Bước cần python của voiceclone (có `torch`, `vieneu`).
+/// Danh sách bước dưới dạng struct (cho UI).
+pub fn steps() -> Vec<Step> {
+    steps_of(STEPS)
+}
+
+/// Họ dây chuyền của một dự án. Scaffold không ghi preset vào thư mục
+/// dự án, nên họ được suy từ schema của `storyboard.json` — dấu vết duy
+/// nhất còn lại của preset.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Family {
+    /// `cards.py` + HyperFrames (mọi preset không phải stickman).
+    Cards,
+    StickmanSplit,
+    StickmanStagePan,
+}
+
+impl Family {
+    /// (preset, script engine) của họ stickman; `None` với họ cards.
+    fn engine(self) -> Option<(&'static str, &'static str)> {
+        match self {
+            Family::StickmanSplit => Some(("stickman-split-comedy", "split_engine.py")),
+            Family::StickmanStagePan => Some(("stickman-stage-pan", "stagepan_engine.py")),
+            Family::Cards => None,
+        }
+    }
+}
+
+/// Nhận họ từ storyboard đã parse: split-comedy dùng `shots[]`;
+/// stage-pan dùng `beats[]` mang `focus`/cảm xúc hai nhân vật và không
+/// beat nào có `card` (beat Vox luôn có `card` + `from`/`to`).
+pub fn family_of_storyboard(sb: &serde_json::Value) -> Family {
+    if sb
+        .get("shots")
+        .and_then(|v| v.as_array())
+        .is_some_and(|shots| !shots.is_empty())
+    {
+        return Family::StickmanSplit;
+    }
+    let stage_pan = sb
+        .get("beats")
+        .and_then(|v| v.as_array())
+        .is_some_and(|beats| {
+            !beats.is_empty()
+                && beats.iter().all(|b| b.get("card").is_none())
+                && beats
+                    .iter()
+                    .any(|b| b.get("focus").is_some() || b.get("left_emotion").is_some())
+        });
+    if stage_pan {
+        Family::StickmanStagePan
+    } else {
+        Family::Cards
+    }
+}
+
+/// Họ của dự án trên đĩa; storyboard thiếu/hỏng thì rơi về họ cards.
+pub fn family_of_project(project: &Path) -> Family {
+    let Ok(raw) = std::fs::read_to_string(project.join("storyboard.json")) else {
+        return Family::Cards;
+    };
+    let Ok(sb) = serde_json::from_str::<serde_json::Value>(&raw) else {
+        return Family::Cards;
+    };
+    family_of_storyboard(&sb)
+}
+
+/// Danh sách bước của một dự án — UI và driver dùng chung một nguồn.
+pub fn steps_for_project(project: &Path) -> Vec<Step> {
+    match family_of_project(project) {
+        Family::Cards => steps(),
+        _ => steps_of(STICKMAN_STEPS),
+    }
+}
+
+/// Bước cần python của voiceclone: `voiceover`/`clone` có `torch`,
+/// `vieneu`; `engine` stickman cần `Pillow`/`numpy` — python hệ thống
+/// không có hai gói này.
 fn needs_venv(step: &str) -> bool {
-    matches!(step, "voiceover" | "clone")
+    matches!(step, "voiceover" | "clone" | "engine")
 }
 
 /// Script Python của từng bước (tương đối so với `<repo>/skills-v2/_shared/scripts`).
@@ -176,7 +263,7 @@ pub fn precheck(p: &Paths, step: &str, a: &StepArgs) -> Result<(), String> {
                 ));
             }
         }
-        "cards" => {
+        "cards" | "engine" => {
             let s = a
                 .storyboard_json
                 .clone()
@@ -186,6 +273,15 @@ pub fn precheck(p: &Paths, step: &str, a: &StepArgs) -> Result<(), String> {
                     "Chưa có storyboard.json ({}). Cần dựng kịch bản hình ảnh trước.",
                     s.display()
                 ));
+            }
+            if step == "engine" {
+                let vo = project.join("assets").join("vo.wav");
+                if !vo.is_file() {
+                    return Err(format!(
+                        "Chưa có {}. Chạy bước “Sinh giọng đọc” trước.",
+                        vo.display()
+                    ));
+                }
             }
         }
         "qa" => {
@@ -232,6 +328,43 @@ pub fn invocation(p: &Paths, step: &str, a: &StepArgs) -> Result<Invocation, Str
             program: program.to_string(),
             args,
             cwd: kit,
+            envs: layout_envs(p),
+        });
+    }
+
+    if step == "engine" {
+        let (preset, script) = family_of_project(&project).engine().ok_or_else(|| {
+            "Bước engine chỉ dùng cho preset stickman — storyboard này không thuộc họ stickman.".to_string()
+        })?;
+        let engine_path = p
+            .repo
+            .join("skills-v2")
+            .join(preset)
+            .join("scripts")
+            .join(script);
+        if !engine_path.is_file() {
+            return Err(format!(
+                "Không thấy engine stickman: {}",
+                engine_path.display()
+            ));
+        }
+        let py = python_for(p, step)?;
+        let sb = a
+            .storyboard_json
+            .clone()
+            .unwrap_or_else(|| project.join("storyboard.json"));
+        return Ok(Invocation {
+            program: py.display().to_string(),
+            args: vec![
+                engine_path.display().to_string(),
+                "full".to_string(),
+                sb.display().to_string(),
+                "--out".to_string(),
+                out_mp4.display().to_string(),
+                "--voice".to_string(),
+                project.join("assets").join("vo.wav").display().to_string(),
+            ],
+            cwd: project,
             envs: layout_envs(p),
         });
     }

@@ -100,8 +100,20 @@ fn read_voice_choice(state: tauri::State<Mutex<config::Paths>>) -> Option<String
 // ---------------------------------------------------------------------------
 
 #[tauri::command]
-fn pipeline_steps() -> Vec<pipeline::Step> {
-    pipeline::steps()
+fn pipeline_steps(
+    state: tauri::State<Mutex<config::Paths>>,
+    slug: Option<String>,
+) -> Vec<pipeline::Step> {
+    // Có slug dự án thì trả danh sách bước theo họ của dự án đó (stickman
+    // dùng engine riêng thay cụm cards/lint/render); chưa có dự án thì
+    // danh sách mặc định.
+    let Some(slug) = slug.filter(|s| pipeline::valid_slug(s)) else {
+        return pipeline::steps();
+    };
+    let Ok(p) = state.lock() else {
+        return pipeline::steps();
+    };
+    pipeline::steps_for_project(&pipeline::project_dir(&p, &slug))
 }
 
 #[tauri::command]
@@ -204,17 +216,15 @@ async fn run_step(
     let p = state.lock().map_err(|e| e.to_string())?.clone();
     let sa = step_args(&p, &args)?;
 
-    let start = pipeline::STEPS
+    let step_list = pipeline::steps_for_project(&sa.project);
+    let start = step_list
         .iter()
-        .position(|(id, _)| *id == args.step)
+        .position(|s| s.id == args.step)
         .ok_or_else(|| format!("Bước không hợp lệ: {}", args.step))?;
     let plan: Vec<String> = if args.chain {
-        pipeline::STEPS[start..]
-            .iter()
-            .map(|(id, _)| (*id).to_string())
-            .collect()
+        step_list[start..].iter().map(|s| s.id.clone()).collect()
     } else {
-        vec![pipeline::STEPS[start].0.to_string()]
+        vec![step_list[start].id.clone()]
     };
 
     // Tiền kiểm CHỈ bước bắt đầu (để lệnh hỏng ngay, rõ ràng, khi bước đầu
@@ -1630,6 +1640,14 @@ pub mod testing {
         crate::pipeline::STEPS
             .iter()
             .map(|(a, b)| (a.to_string(), b.to_string()))
+            .collect()
+    }
+
+    /// Danh sách bước của một dự án, theo họ preset của storyboard.
+    pub fn steps_for_project_for_test(project: &std::path::Path) -> Vec<(String, String)> {
+        crate::pipeline::steps_for_project(project)
+            .into_iter()
+            .map(|s| (s.id, s.label))
             .collect()
     }
 
