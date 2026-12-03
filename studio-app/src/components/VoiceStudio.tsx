@@ -156,7 +156,7 @@ export default function VoiceStudio({
     [clones],
   );
 
-  /** Nghe thử giọng clone: sinh preview.wav bằng `say` rồi phát qua audio element. */
+  /** Nghe thử giọng clone: phát file preview đã cache; chưa có mới sinh bằng `say` (chậm, nạp engine) rồi cache lại. */
   const previewClone = async (v: Voice) => {
     const a = audioRef.current;
     if (!a) return;
@@ -165,7 +165,6 @@ export default function VoiceStudio({
       setPlayingId(null);
       return;
     }
-    setSayingId(v.id);
     try {
       if (!pathsRef.current) {
         const p = await api.getPaths();
@@ -173,17 +172,30 @@ export default function VoiceStudio({
       }
       const safe = v.id.replace(/[^\p{L}\p{N}-]+/gu, "-");
       const out = `${pathsRef.current.output}\\clone-preview\\${safe}.wav`;
-      const r = await api.cloneVoice({
-        action: "say",
-        name: v.id,
-        text: "Xin chào, đây là giọng nói đã nhân bản của tôi.",
-        outPath: out,
-      });
-      if (!r.ok) {
-        onToast("Không tạo được bản nghe thử cho giọng clone.", "err");
-        return;
+      // Cache: file nghe thử đã có sẵn (bản gen lúc clone ghi đúng đường này,
+      // hoặc lần Play trước đã tạo) thì phát ngay — không tổng hợp lại.
+      // Tổng hợp một lần tốn ~16 giây vì phải nạp engine + model từ đầu.
+      let url: string | null = null;
+      try {
+        url = await api.videoUrl(out);
+      } catch {
+        url = null;
       }
-      const url = await api.videoUrl(out);
+      if (!url) {
+        setSayingId(v.id);
+        onToast("Đang tạo bản nghe thử… lần đầu hơi lâu, từ lần sau sẽ phát ngay.");
+        const r = await api.cloneVoice({
+          action: "say",
+          name: v.id,
+          text: "Xin chào, đây là giọng nói đã nhân bản của tôi.",
+          outPath: out,
+        });
+        if (!r.ok) {
+          onToast("Không tạo được bản nghe thử cho giọng clone.", "err");
+          return;
+        }
+        url = await api.videoUrl(out);
+      }
       a.src = url;
       await a.play();
       setPlayingId(v.id);
