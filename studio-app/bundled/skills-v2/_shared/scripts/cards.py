@@ -477,8 +477,13 @@ def localize_vi(body):
 def move_scale_zero_to_gsap(styles, body):
     # lint gsap_css_transform_conflict: CSS `transform: scaleX(0)` + tween scaleX → đặt trạng thái đầu bằng gsap.set
     sels = []
+
+    def clean_selector(raw):
+        # Selector is embedded into a JS string: CSS comments and newlines must never leak into it
+        return " ".join(re.sub(r"/\*.*?\*/", "", raw, flags=re.S).split())
+
     styles = re.sub(r"([^{}]+)\{([^}]*?)(transform:\s*scale([XY])\(0\);?)([^}]*)\}",
-                    lambda m: (sels.append((m.group(1).strip(), m.group(4))) or
+                    lambda m: (sels.append((clean_selector(m.group(1)), m.group(4))) or
                                m.group(1) + "{" + m.group(2) + m.group(5) + "}"), styles)
     if sels:
         sets = "".join(f'gsap.set({json.dumps(s)},{{scale{ax}:0}});' for s, ax in sels)
