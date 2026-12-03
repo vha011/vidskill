@@ -108,6 +108,46 @@ pub fn scripts_dir(p: &Paths) -> PathBuf {
     p.repo.join("skills-v2").join("_shared").join("scripts")
 }
 
+/// Tìm skill LOCAL của một preset: file `skills-v2/<preset>/SKILL.md` trong
+/// các nguồn code app đã phân giải. `repo` là điểm `detect()` chốt theo thứ
+/// tự bundled → runtime → dev; vẫn rà thêm các gốc còn lại (bundled, runtime,
+/// repo dev cạnh ROOT) để preset chỉ có ở một nguồn cũng tìm thấy. Trả về
+/// đường dẫn + nội dung khi thấy; `None` khi mọi nguồn đều không có.
+pub fn local_skill(p: &Paths, preset_id: &str) -> Option<(PathBuf, String)> {
+    if preset_id.is_empty()
+        || !preset_id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+    {
+        return None;
+    }
+    let mut roots: Vec<PathBuf> = vec![p.repo.clone()];
+    if let Some(b) = &p.bundled {
+        roots.push(b.clone());
+    }
+    if let Some(r) = &p.runtime {
+        roots.push(r.clone());
+    }
+    roots.push(p.root.join("vidskill"));
+    roots.push(p.root.clone());
+    let mut seen: Vec<PathBuf> = Vec::new();
+    for root in roots {
+        if seen.contains(&root) {
+            continue;
+        }
+        seen.push(root.clone());
+        let file = root.join("skills-v2").join(preset_id).join("SKILL.md");
+        if file.is_file() {
+            if let Ok(text) = std::fs::read_to_string(&file) {
+                if !text.trim().is_empty() {
+                    return Some((file, text));
+                }
+            }
+        }
+    }
+    None
+}
+
 // ---------------------------------------------------------------------------
 // Dựng lệnh cho từng bước (thuần, test được)
 // ---------------------------------------------------------------------------
@@ -1079,5 +1119,53 @@ fn parse_seconds(s: &str) -> Option<u32> {
         Some(n)
     } else {
         Some(n)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn paths_with_repo(repo: PathBuf) -> Paths {
+        Paths {
+            root: repo.clone(),
+            repo,
+            kit: PathBuf::new(),
+            output: PathBuf::new(),
+            voice_samples: PathBuf::new(),
+            vieneu: PathBuf::new(),
+            muse2api: PathBuf::new(),
+            runtime: None,
+            bundled: None,
+        }
+    }
+
+    #[test]
+    fn local_skill_reads_preset_skill_md() {
+        let base = std::env::temp_dir().join(format!(
+            "vidskill-local-skill-test-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or(0)
+        ));
+        let dir = base.join("skills-v2").join("explained-cartoon-story-hyd");
+        std::fs::create_dir_all(&dir).unwrap();
+        let content = "# SKILL test\nNội dung skill mẫu — không phải stub.";
+        std::fs::write(dir.join("SKILL.md"), content).unwrap();
+
+        let p = paths_with_repo(base.clone());
+        let found = local_skill(&p, "explained-cartoon-story-hyd");
+        assert!(found.is_some());
+        let (path, text) = found.unwrap();
+        assert_eq!(text, content);
+        assert!(path.ends_with("SKILL.md"));
+
+        assert!(local_skill(&p, "preset-khong-ton-tai").is_none());
+        assert!(local_skill(&p, "../secret").is_none());
+        assert!(local_skill(&p, "").is_none());
+
+        let _ = std::fs::remove_dir_all(&base);
     }
 }

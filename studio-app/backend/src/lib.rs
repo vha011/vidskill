@@ -1156,15 +1156,40 @@ async fn ai_draft_script(
     let server_state = app.state::<server_client::ServerState>();
     let mut notes: Vec<String> = Vec::new();
     let mut skill_text: Option<zeroize::Zeroizing<String>> = None;
+    let mut server_err: Option<String> = None;
     if server_state.view().has_key {
         match server_client::fetch_skill(server_state.inner(), &preset, theme.as_deref()).await {
             Ok(s) => skill_text = Some(s),
-            Err(e) => notes.push(format!(
-                "Không lấy được skill từ Thin Server ({e}) — runner dùng bản tất định."
-            )),
+            Err(e) => server_err = Some(e),
         }
     }
     let used_server_skill = skill_text.is_some();
+    if skill_text.is_none() {
+        // Server không có / không lấy được skill (vd 404: preset server chưa
+        // từng nạp) → tìm skill LOCAL app đã phân giải sẵn trên máy. Chỉ khi
+        // cả local cũng không có mới để runner rơi xuống bản stub tất định.
+        match pipeline::local_skill(&p, &preset) {
+            Some((path, text)) => {
+                notes.push(match &server_err {
+                    Some(e) => format!(
+                        "Media Server không có skill của preset này — dùng skill local trên máy ({}). Lỗi server: {e}",
+                        path.display()
+                    ),
+                    None => format!(
+                        "Dùng skill local trên máy cho preset này ({}).",
+                        path.display()
+                    ),
+                });
+                skill_text = Some(zeroize::Zeroizing::new(text));
+            }
+            None => notes.push(match &server_err {
+                Some(e) => format!(
+                    "Không lấy được skill từ Media Server ({e}) và máy cũng không có skill local của preset này — dùng bản STUB tất định."
+                ),
+                None => "Không có skill của preset này ở Media Server lẫn local — dùng bản STUB tất định.".to_string(),
+            }),
+        }
+    }
     let request = serde_json::json!({
         "mode": "create",
         "skill": skill_text.as_deref().map(|s| s.as_str()).unwrap_or(""),
