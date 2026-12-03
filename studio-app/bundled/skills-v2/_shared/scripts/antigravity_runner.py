@@ -34,6 +34,7 @@ for _stream in (sys.stdin, sys.stdout, sys.stderr):
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import validator  # noqa: E402
+import sentence_split  # noqa: E402
 
 
 class SdkUnavailable(Exception):
@@ -336,6 +337,9 @@ def do_create(req: dict) -> dict:
         notes.append(f"DEV STUB: chưa dùng AI thật ({e}). Kịch bản dưới đây do bộ sinh tất định tạo để chạy thông chuỗi.")
     if tpl_style:
         storyboard["style"] = tpl_style
+    # Model đôi khi nhồi cả đoạn văn vào một sentence (vài nghìn ký tự):
+    # tách về <= 500 ký tự/câu trước khi validate, kẻo fail toàn bộ lần tạo.
+    script, storyboard = sentence_split.normalize_script(script, storyboard)
     errors = validator.validate(script, storyboard)
     if errors:
         return {"ok": False, "code": "validation", "error": "; ".join(errors)}
@@ -372,6 +376,7 @@ def do_edit(req: dict) -> dict:
     new_sb = data.get("storyboard") or old_sb
     if old_sb.get("style"):
         new_sb["style"] = old_sb["style"]
+    new_script, new_sb = sentence_split.normalize_script(new_script, new_sb)
     errors = validator.validate(new_script, new_sb)
     if errors:
         return {"ok": False, "code": "validation", "error": "; ".join(errors)}
