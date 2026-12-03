@@ -83,6 +83,23 @@ export default function MuseConnect({ open, onClose, onToast }: Props) {
     }
   };
 
+  // Bấm vào đường dẫn muse2api ngay trong hộp thoại để đổi thư mục tại đây
+  // (dùng lại pick_folder + set_custom_dir như bộ chọn thư mục trên header).
+  // Đổi xong refresh() để trạng thái (thư mục / tiến trình) nạp lại theo
+  // đường dẫn mới.
+  const changeDir = async () => {
+    try {
+      const picked = await api.pickFolder("Chọn thư mục muse2api");
+      if (!picked) return;
+      if (status && picked === status.dir) return;
+      await api.setCustomDir("muse2api", picked);
+      onToast("Đã đổi thư mục muse2api.");
+      await refresh();
+    } catch (e) {
+      onToast(`Không đổi được thư mục muse2api: ${e}`, "err");
+    }
+  };
+
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal-card" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Kết nối tài khoản Muse">
@@ -99,7 +116,17 @@ export default function MuseConnect({ open, onClose, onToast }: Props) {
           <>
             <p className="ok-line">✓ Đã kết nối Muse</p>
             <ul className="status-list">
-              <li>Thư mục muse2api: ✓ {status.dir}</li>
+              <li>
+                Thư mục muse2api: ✓{" "}
+                <button
+                  type="button"
+                  className="muse-dir-link"
+                  title="Bấm để đổi thư mục muse2api"
+                  onClick={() => void changeDir()}
+                >
+                  {status.dir}
+                </button>
+              </li>
               <li>Tiến trình: {status.running ? "✓ đang chạy (127.0.0.1:18610)" : "✗ chưa chạy"}</li>
               <li>Tài khoản: ✓ {accountList(status.accounts).length} tài khoản</li>
               {accountList(status.accounts).map((a, i) => {
@@ -123,7 +150,24 @@ export default function MuseConnect({ open, onClose, onToast }: Props) {
               assets.
             </p>
             <ul className="status-list">
-              <li>Thư mục muse2api: {status.installed ? `✓ ${status.dir}` : "✗ chưa có (runtime chưa được tải)"}</li>
+              <li>
+                Thư mục muse2api:{" "}
+                {status.installed ? (
+                  <>
+                    ✓{" "}
+                    <button
+                      type="button"
+                      className="muse-dir-link"
+                      title="Bấm để đổi thư mục muse2api"
+                      onClick={() => void changeDir()}
+                    >
+                      {status.dir}
+                    </button>
+                  </>
+                ) : (
+                  "✗ chưa có (runtime chưa được tải)"
+                )}
+              </li>
               <li>Tiến trình: {status.running ? "✓ đang chạy" : "✗ chưa chạy"}</li>
               <li>Tài khoản: ✗ chưa kết nối</li>
             </ul>
