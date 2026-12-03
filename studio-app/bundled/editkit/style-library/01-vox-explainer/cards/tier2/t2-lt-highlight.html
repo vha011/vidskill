@@ -47,9 +47,7 @@
         background: var(--yellow);
         z-index: 0;
         transform-origin: left center;
-        transform: scaleX(0);
-        /* slight skew for that hand-marker feel */
-        transform: skewX(var(--marker-skew)) scaleX(0);
+        /* transform owned by GSAP below: fromTo scaleX 0->1 with skewX -1.4deg (= var(--marker-skew)) */
       }
       #t2-lt-hl .name {
         position: relative;
@@ -107,8 +105,10 @@
           duration: 0.32, ease: "back.out(1.7)"
         }, 0.0)
         // Highlight band sweeps left-to-right BEHIND the name text
-        .to("#t2-lt-hl .highlight-band", {
-          scaleX: 1, transformOrigin: "left center",
+        .fromTo("#t2-lt-hl .highlight-band", {
+          scaleX: 0, skewX: -1.4, transformOrigin: "left center"
+        }, {
+          scaleX: 1, skewX: -1.4, transformOrigin: "left center",
           duration: 0.38, ease: "power3.out"
         }, 0.28)
         // tag drops in above
