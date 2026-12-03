@@ -225,6 +225,177 @@ Các beat phải phủ kín mọi câu theo thứ tự. Trả về DUY NHẤT m�
 
 
 # ---------------------------------------------------------------------------
+# Lớp chặn card id cho họ cards: prompt soạn chỉ được dùng card id có thật
+# trong kit, và id lạ nào lọt qua khâu soạn đều bị sửa trước khi ghi đĩa —
+# cards.py sys.exit ngay khi gặp id không có trong registry, nên id lạ tới
+# được bước cards là cả video chết oan.
+# ---------------------------------------------------------------------------
+
+def _find_kit() -> str | None:
+    # Cùng danh sách ứng viên như find_kit() của cards.py (trừ đối số --kit):
+    # runner nằm cùng thư mục với cards.py nên các đường tương đối theo HERE
+    # trỏ đúng kit mà pipeline truyền cho cards.py qua --kit.
+    here = os.path.dirname(os.path.abspath(__file__))
+    candidates = []
+    env_root = os.environ.get("VIDSKILL_ROOT")
+    if env_root:
+        candidates.append(os.path.join(env_root, "editkit"))
+    candidates += [
+        os.path.join(here, "..", "..", "..", "editkit"),
+        os.path.join(here, "..", "..", "..", "..", "editkit"),
+        os.path.join(os.getcwd(), "editkit"),
+        os.path.join(here, "..", "..", "..", "..", "herk-edit-kit"),
+        os.path.join(os.getcwd(), "herk-edit-kit"),
+    ]
+    for k in candidates:
+        if k and os.path.exists(os.path.join(k, "style-library", "registry.json")):
+            return os.path.abspath(k)
+    return None
+
+
+_CARD_IDS_CACHE: dict[str, frozenset | None] = {}
+
+
+def _valid_card_ids(style: str) -> frozenset | None:
+    """Tập card id mà cards.py chấp nhận cho `style`, nạp đúng cách
+    load_style() của cards.py nạp: registry.json -> style.json của style,
+    cộng custom-cards.json nếu là vox-explainer. None = style không thuộc
+    kit (FDI/stickman...) hoặc không tìm thấy kit -> lớp chặn không can thiệp."""
+    if style in _CARD_IDS_CACHE:
+        return _CARD_IDS_CACHE[style]
+    ids: frozenset | None = None
+    kit = _find_kit()
+    if kit:
+        try:
+            reg = json.load(open(os.path.join(kit, "style-library", "registry.json"), encoding="utf-8"))
+            entry = next((s for s in reg.get("styles", []) if s.get("id") == style), None)
+            if entry is not None:
+                lib = os.path.join(kit, "style-library")
+                folder = os.path.join(lib, (entry.get("folder") or "").strip("/") or "")
+                if not os.path.isdir(folder):
+                    folder = next(os.path.join(lib, d) for d in os.listdir(lib) if d.endswith(style))
+                sj = json.load(open(os.path.join(folder, "style.json"), encoding="utf-8"))
+                found = {c["id"] for c in sj.get("cards", []) if isinstance(c, dict) and c.get("id")}
+                if style == "vox-explainer":
+                    here = os.path.dirname(os.path.abspath(__file__))
+                    cjson = os.path.join(here, "..", "..", "explained-vox-cards", "custom-cards", "custom-cards.json")
+                    if os.path.exists(cjson):
+                        cj = json.load(open(cjson, encoding="utf-8"))
+                        found |= {c["id"] for c in cj.get("cards", []) if isinstance(c, dict) and c.get("id")}
+                ids = frozenset(found)
+        except Exception:
+            ids = None
+    _CARD_IDS_CACHE[style] = ids
+    return ids
+
+
+def _card_id_prompt_block(style: str) -> str:
+    valid = _valid_card_ids(style)
+    if not valid:
+        return ""
+    return (
+        f"\n\nDANH SÁCH CARD ID HỢP LỆ của style {style}: trường \"card\" (và \"overlay.card\") "
+        "của mỗi beat CHỈ được dùng đúng một id trong danh sách sau, chép nguyên văn, "
+        "không tự chế id ngoài danh sách:\n" + ", ".join(sorted(valid))
+    )
+
+
+# Card trung tính thay cho id bịa không ánh xạ được — luôn kiểm tra lại có
+# thật trong kit tại runtime trước khi dùng.
+_FALLBACK_CARD = {
+    "vox-explainer": "vox-explainer.t1.overview.card-deck",
+    "kallaway": "kallaway.t1.section.chaptercard",
+}
+
+
+def _tail_segments(card_id: str, style: str) -> list[str]:
+    parts = card_id.split(".")
+    if parts and parts[0] == style:
+        parts = parts[1:]
+    return parts
+
+
+def _map_card_id(fake: str, style: str, valid: frozenset) -> str | None:
+    """Ánh xạ id bịa sang id thật gần nhất có cơ sở: khớp hậu tố dài nhất
+    trong cùng style (tên card, rồi nhóm+tên, rồi tier+nhóm+tên). Hòa thì ưu
+    tiên tier t1 trước t2 trước các tier còn lại, rồi thứ tự chữ cái — tất định."""
+    fake_tail = _tail_segments(fake, style)
+    if not fake_tail:
+        return None
+    best = None
+    best_key = None
+    for cand in valid:
+        cand_tail = _tail_segments(cand, style)
+        n = 0
+        while n < len(fake_tail) and n < len(cand_tail) and fake_tail[-1 - n] == cand_tail[-1 - n]:
+            n += 1
+        if n == 0:
+            continue
+        tier_rank = {"t1": 0, "t2": 1}.get(cand_tail[0] if cand_tail else "", 2)
+        key = (-n, tier_rank, cand)
+        if best_key is None or key < best_key:
+            best_key = key
+            best = cand
+    return best
+
+
+def _fallback_card(style: str, valid: frozenset) -> str:
+    named = _FALLBACK_CARD.get(style)
+    if named and named in valid:
+        return named
+    sections = sorted(c for c in valid if ".section." in c)
+    return sections[0] if sections else sorted(valid)[0]
+
+
+def _engine_style(storyboard: dict) -> str | None:
+    """Style engine của kit mà storyboard này sẽ chạy — cùng quy tắc với
+    local_engine_style() của backend app: giữ nguyên nếu style đã là style
+    của kit; storyboard mang id preset ở style nhưng beat dùng card
+    vox-explainer.* thì engine là vox-explainer; còn lại None."""
+    current = (storyboard.get("style") or "").strip()
+    if current in ("vox-explainer", "kallaway"):
+        return current
+    beats = storyboard.get("beats")
+    if isinstance(beats, list) and any(
+        isinstance(b, dict) and isinstance(b.get("card"), str)
+        and b["card"].startswith("vox-explainer.")
+        for b in beats
+    ):
+        return "vox-explainer"
+    return None
+
+
+def _repair_card_ids(storyboard: dict, notes: list[str]) -> None:
+    """Sửa tại chỗ mọi card id không có thật trong storyboard họ cards
+    (beat.card + beat.overlay.card): ánh xạ được thì thay bằng id thật gần
+    nhất, không thì thay bằng card trung tính của style, và ghi note từng
+    lần sửa. Không suy được style engine của kit -> giữ nguyên storyboard."""
+    if not isinstance(storyboard, dict):
+        return
+    style = _engine_style(storyboard) or ""
+    valid = _valid_card_ids(style)
+    if not valid:
+        return
+    beats = storyboard.get("beats")
+    if not isinstance(beats, list):
+        return
+    for i, beat in enumerate(beats):
+        if not isinstance(beat, dict):
+            continue
+        holders = [beat]
+        overlay = beat.get("overlay")
+        if isinstance(overlay, dict):
+            holders.append(overlay)
+        for holder in holders:
+            old = holder.get("card")
+            if not isinstance(old, str) or not old.strip() or old in valid:
+                continue
+            new = _map_card_id(old, style, valid) or _fallback_card(style, valid)
+            holder["card"] = new
+            notes.append(f"Đã sửa card id không có thật ở beat {i + 1}: '{old}' → '{new}'.")
+
+
+# ---------------------------------------------------------------------------
 # Bộ sinh tất định (dev stub) — chỉ để chạy thông chuỗi khi chưa có SDK
 # ---------------------------------------------------------------------------
 
@@ -446,6 +617,7 @@ def do_create(req: dict) -> dict:
                 topic=form.get("topic", ""), preset_id=preset_id,
                 style=tpl_style or preset_id,
                 theme=form.get("theme", ""), voice=form.get("voice", ""), seconds=form.get("seconds", 60))
+            prompt += _card_id_prompt_block(tpl_style or preset_id)
         raw = _sdk_generate(skill, prompt)
         data = _extract_json_object(raw)
         script, storyboard = data.get("script"), data.get("storyboard")
@@ -470,6 +642,7 @@ def do_create(req: dict) -> dict:
     script, storyboard = sentence_split.normalize_script(script, storyboard)
     if family:
         script, storyboard = _resync_stickman(script, storyboard, family)
+    _repair_card_ids(storyboard, notes)
     errors = validator.validate(script, storyboard)
     if errors:
         return {"ok": False, "code": "validation", "error": "; ".join(errors)}
@@ -495,6 +668,8 @@ def do_edit(req: dict) -> dict:
     )
     sb_family = validator.storyboard_family(old_sb)
     system = EDIT_SYSTEM_STICKMAN if sb_family in ("split", "stagepan") else EDIT_SYSTEM
+    if sb_family == "cards":
+        system += _card_id_prompt_block((old_sb.get("style") or "").strip())
     try:
         raw = _sdk_generate(system, prompt)
     except SdkError as e:
@@ -512,6 +687,7 @@ def do_edit(req: dict) -> dict:
     new_script, new_sb = sentence_split.normalize_script(new_script, new_sb)
     if sb_family in ("split", "stagepan"):
         new_script, new_sb = _resync_stickman(new_script, new_sb, sb_family)
+    _repair_card_ids(new_sb, [])
     errors = validator.validate(new_script, new_sb)
     if errors:
         return {"ok": False, "code": "validation", "error": "; ".join(errors)}
