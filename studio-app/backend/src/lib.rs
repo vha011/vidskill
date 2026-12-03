@@ -230,13 +230,23 @@ async fn run_step(
     let app2 = app.clone();
     let rid = run_id.clone();
     std::thread::spawn(move || {
+        // Lý do đường server của bước cards đã lỗi (nếu có) — giữ lại để
+        // khi cards.py local cũng lỗi thì lỗi chat báo cả hai đường.
+        let mut cards_server_error: Option<String> = None;
         for step in plan {
             if let Err(e) = pipeline::precheck(&p, &step, &sa) {
                 let _ = app2.emit("pipeline:error", (rid.clone(), step.clone(), e));
                 return;
             }
-            if step == "cards" && server_cards(&app2, &sa, &rid) {
-                continue;
+            if step == "cards" {
+                match server_cards(&app2, &sa, &rid) {
+                    CardsOutcome::Done => continue,
+                    CardsOutcome::Fallback(reason) => {
+                        if reason.is_some() {
+                            cards_server_error = reason;
+                        }
+                    }
+                }
             }
             let inv = match pipeline::invocation(&p, &step, &sa) {
                 Ok(i) => i,
@@ -248,11 +258,36 @@ async fn run_step(
             match pipeline::run_streaming(&app2, &svc, &rid, &step, &inv) {
                 Ok(Some(0)) => continue,
                 Ok(code) => {
+                    if step == "cards" {
+                        if let Some(server_err) = &cards_server_error {
+                            let _ = app2.emit(
+                                "pipeline:error",
+                                (
+                                    rid.clone(),
+                                    step.clone(),
+                                    format!(
+                                        "Bước cards lỗi cả hai đường — server compile đã lỗi: {server_err}; cards.py local cũng lỗi (mã {}).",
+                                        code.map(|c| c.to_string()).unwrap_or_else(|| "?".to_string())
+                                    ),
+                                ),
+                            );
+                        }
+                    }
                     let _ = app2.emit("pipeline:abort", (rid.clone(), step.clone(), code));
                     return;
                 }
                 Err(e) => {
-                    let _ = app2.emit("pipeline:error", (rid.clone(), step.clone(), e));
+                    let msg = if step == "cards" {
+                        match &cards_server_error {
+                            Some(server_err) => format!(
+                                "Bước cards lỗi cả hai đường — server compile đã lỗi: {server_err}; cards.py local không chạy được: {e}"
+                            ),
+                            None => e,
+                        }
+                    } else {
+                        e
+                    };
+                    let _ = app2.emit("pipeline:error", (rid.clone(), step.clone(), msg));
                     return;
                 }
             }
@@ -263,12 +298,20 @@ async fn run_step(
     Ok(run_id)
 }
 
+/// Kết quả đường server của bước `cards`: server đã lo xong, hoặc rơi về
+/// `cards.py` local. `Fallback(Some(lý do))` khi lần thử server thật sự lỗi
+/// (compile HTTP lỗi, giải nén bundle lỗi) — lý do được giữ lại để báo gộp
+/// vào lỗi chat nếu cả đường local cũng lỗi; `Fallback(None)` khi bỏ qua
+/// thụ động (chưa kích hoạt, thiếu storyboard).
+enum CardsOutcome {
+    Done,
+    Fallback(Option<String>),
+}
+
 /// Bước `cards`: ưu tiên biên dịch trên Thin Server (`POST /api/v1/compile`,
-/// plan Phase 3B mục 4). Trả `true` khi server đã lo xong bước này; trả
-/// `false` khi chưa cấu hình activation key, thiếu storyboard, hoặc server
-/// lỗi — pipeline khi đó chạy `cards.py` local như cũ và UI thấy lý do qua
-/// event `pipeline:line`.
-fn server_cards(app: &tauri::AppHandle, sa: &pipeline::StepArgs, run_id: &str) -> bool {
+/// plan Phase 3B mục 4). Mọi lý do rơi về `cards.py` local đều được ghi vào
+/// log của bước qua event `pipeline:line` — không rơi im lặng.
+fn server_cards(app: &tauri::AppHandle, sa: &pipeline::StepArgs, run_id: &str) -> CardsOutcome {
     let emit_line = |text: String| {
         let _ = app.emit(
             "pipeline:line",
@@ -282,15 +325,22 @@ fn server_cards(app: &tauri::AppHandle, sa: &pipeline::StepArgs, run_id: &str) -
     };
     let state = app.state::<server_client::ServerState>();
     if !state.view().has_key {
-        return false;
+        emit_line("Chưa kích hoạt Media Server (chưa có key) — dùng cards.py local.".to_string());
+        return CardsOutcome::Fallback(None);
     }
     let raw = match std::fs::read_to_string(sa.project.join("storyboard.json")) {
         Ok(r) => r,
-        Err(_) => return false,
+        Err(e) => {
+            emit_line(format!("Không đọc được storyboard.json ({e}) — dùng cards.py local."));
+            return CardsOutcome::Fallback(None);
+        }
     };
     let storyboard: serde_json::Value = match serde_json::from_str(&raw) {
         Ok(v) => v,
-        Err(_) => return false,
+        Err(e) => {
+            emit_line(format!("storyboard.json không phải JSON hợp lệ ({e}) — dùng cards.py local."));
+            return CardsOutcome::Fallback(None);
+        }
     };
     let preset = storyboard
         .get("style")
@@ -334,16 +384,16 @@ fn server_cards(app: &tauri::AppHandle, sa: &pipeline::StepArgs, run_id: &str) -
                         secs: started.elapsed().as_secs_f64(),
                     },
                 );
-                true
+                CardsOutcome::Done
             }
             Err(e) => {
                 emit_line(format!("Giải nén bundle server lỗi ({e}) — chuyển sang cards.py local."));
-                false
+                CardsOutcome::Fallback(Some(format!("giải nén bundle server lỗi: {e}")))
             }
         },
         Err(e) => {
             emit_line(format!("Thin Server không biên dịch được ({e}) — chuyển sang cards.py local."));
-            false
+            CardsOutcome::Fallback(Some(e))
         }
     }
 }
