@@ -303,13 +303,19 @@ fn server_cards(app: &tauri::AppHandle, sa: &pipeline::StepArgs, run_id: &str) -
         .filter(|t| !t.trim().is_empty())
         .or_else(|| storyboard.get("theme").and_then(|v| v.as_str()).map(str::to_string));
     let durations = beat_durations(&sa.project, &storyboard);
+    let (sent_storyboard, normalized) = compile_storyboard(&storyboard);
+    if normalized > 0 {
+        emit_line(format!(
+            "Đã chuẩn hoá {normalized} beat đơn-câu (to = from + 1) trong bản gửi server cho khớp validator — storyboard của dự án không đổi."
+        ));
+    }
     emit_line(format!("Biên dịch cards trên Thin Server (preset {preset})…"));
     let started = std::time::Instant::now();
     let result = tauri::async_runtime::block_on(server_client::compile(
         state.inner(),
         &preset,
         theme.as_deref(),
-        &storyboard,
+        &sent_storyboard,
         &durations,
     ));
     match result {
@@ -385,6 +391,33 @@ fn beat_durations_from(timing: &serde_json::Value, storyboard: &serde_json::Valu
             }
         })
         .collect()
+}
+
+/// Bản sao storyboard dùng riêng cho `/compile`. Quy ước chung của
+/// `cards.py` là khoảng câu 1-based hai đầu đóng — beat một câu có
+/// `from == to` là hợp lệ, và `cards.py` không đọc `to` khi tính timing.
+/// Validator server lại đòi `to > from`, nên trên BẢN SAO gửi đi, beat nào
+/// có `to <= from` được nâng thành `to = from + 1`; kết quả biên dịch
+/// không đổi và file storyboard của dự án giữ nguyên. Trả về (bản sao đã
+/// chuẩn hoá, số beat đã sửa).
+fn compile_storyboard(storyboard: &serde_json::Value) -> (serde_json::Value, usize) {
+    let mut out = storyboard.clone();
+    let mut fixed = 0;
+    if let Some(beats) = out.get_mut("beats").and_then(|v| v.as_array_mut()) {
+        for beat in beats.iter_mut() {
+            let range = (
+                beat.get("from").and_then(|v| v.as_i64()),
+                beat.get("to").and_then(|v| v.as_i64()),
+            );
+            if let (Some(f), Some(t)) = range {
+                if t <= f {
+                    beat["to"] = serde_json::json!(f + 1);
+                    fixed += 1;
+                }
+            }
+        }
+    }
+    (out, fixed)
 }
 
 /// Giải nén bundle HTML của server vào thư mục dự án (chặn path traversal
@@ -1394,7 +1427,7 @@ pub mod testing {
 
 #[cfg(test)]
 mod tests {
-    use super::beat_durations_from;
+    use super::{beat_durations_from, compile_storyboard};
 
     #[test]
     fn beat_durations_are_a_per_beat_list() {
@@ -1416,5 +1449,23 @@ mod tests {
         // Beat 1-2 spans sentences 1..2 (0→5s), beat 3 is sentence 3 alone
         // (5→9s), beat 4 is out of range and pads to 0.0 to stay 1-1.
         assert_eq!(beat_durations_from(&timing, &storyboard), vec![5.0, 4.0, 0.0]);
+    }
+
+    #[test]
+    fn compile_storyboard_widens_single_sentence_beats_only() {
+        let storyboard = serde_json::json!({
+            "beats": [
+                {"from": 1, "to": 29},
+                {"from": 30, "to": 30},
+                {"from": 31, "to": 57}
+            ]
+        });
+        let (sent, fixed) = compile_storyboard(&storyboard);
+        assert_eq!(fixed, 1);
+        assert_eq!(sent["beats"][0]["to"], 29);
+        assert_eq!(sent["beats"][1]["to"], 31);
+        assert_eq!(sent["beats"][2]["to"], 57);
+        // The project's own storyboard is untouched.
+        assert_eq!(storyboard["beats"][1]["to"], 30);
     }
 }
