@@ -25,6 +25,8 @@ from __future__ import annotations
 import importlib
 import json
 import os
+import re
+import subprocess
 import sys
 
 # Windows: ép stdio sang UTF-8 để JSON tiếng Việt không chết vì charmap.
@@ -394,6 +396,132 @@ def _repair_card_ids(storyboard: dict, notes: list[str]) -> None:
             holder["card"] = new
             notes.append(f"Đã sửa card id không có thật ở beat {i + 1}: '{old}' → '{new}'.")
 
+_SLOT_TYPES_CACHE: dict[str, dict | None] = {}
+
+
+def _card_slot_types(style: str) -> dict | None:
+    """{card_id: {slot_name: slot_type}} nạp từ cùng nguồn registry với
+    _valid_card_ids (style.json của style + custom-cards.json nếu là
+    vox-explainer). None = style không thuộc kit hoặc không nạp được ->
+    lớp chặn ảnh không can thiệp."""
+    if style in _SLOT_TYPES_CACHE:
+        return _SLOT_TYPES_CACHE[style]
+    result = None
+    kit = _find_kit()
+    if kit:
+        try:
+            reg = json.load(open(os.path.join(kit, "style-library", "registry.json"), encoding="utf-8"))
+            entry = next((s for s in reg.get("styles", []) if s.get("id") == style), None)
+            if entry is not None:
+                lib = os.path.join(kit, "style-library")
+                folder = os.path.join(lib, (entry.get("folder") or "").strip("/") or "")
+                if not os.path.isdir(folder):
+                    folder = next(os.path.join(lib, d) for d in os.listdir(lib) if d.endswith(style))
+                sj = json.load(open(os.path.join(folder, "style.json"), encoding="utf-8"))
+                cards = [c for c in sj.get("cards", []) if isinstance(c, dict) and c.get("id")]
+                if style == "vox-explainer":
+                    here = os.path.dirname(os.path.abspath(__file__))
+                    cjson = os.path.join(here, "..", "..", "explained-vox-cards", "custom-cards", "custom-cards.json")
+                    if os.path.exists(cjson):
+                        cj = json.load(open(cjson, encoding="utf-8"))
+                        cards += [c for c in cj.get("cards", []) if isinstance(c, dict) and c.get("id")]
+                result = {
+                    c["id"]: {s["name"]: s.get("type", "") for s in c.get("slots", [])
+                              if isinstance(s, dict) and s.get("name")}
+                    for c in cards
+                }
+        except Exception:
+            result = None
+    _SLOT_TYPES_CACHE[style] = result
+    return result
+
+
+def _promised_asset_paths(project_dir: str) -> set:
+    """Đường dẫn file mà bước assets (fetch_assets.py) sẽ tạo từ
+    assets.json của dự án: tham chiếu tới các đường này là hợp lệ dù
+    file chưa tồn tại ở khâu soạn."""
+    promised = set()
+    try:
+        items = json.load(open(os.path.join(project_dir, "assets.json"), encoding="utf-8"))
+    except Exception:
+        return promised
+    if isinstance(items, list):
+        for it in items:
+            if not isinstance(it, dict):
+                continue
+            if it.get("file"):
+                promised.add(str(it["file"]).replace("\\", "/"))
+            iid = it.get("id")
+            if iid:
+                if it.get("kind") == "map":
+                    promised.add(f"assets/maps/{iid}.svg")
+                else:
+                    promised.add(f"assets/img/{iid}.jpg")
+    return promised
+
+
+def _image_ref_ok(project_dir: str, value, promised: set) -> bool:
+    if not isinstance(value, str) or not value.strip():
+        return False
+    if value.startswith(("http://", "https://", "data:")):
+        return True
+    if value.replace("\\", "/") in promised:
+        return True
+    return os.path.exists(os.path.join(project_dir, value))
+
+
+def _repair_image_refs(storyboard: dict, project_dir: str, notes: list[str]) -> None:
+    """Gỡ tham chiếu ảnh không trỏ tới file có thật trong dự án (mục
+    trong beat.images, slot kiểu image của card, backdrop.images/image,
+    overlay.images). Bản soạn hay điền cụm từ tìm kiếm vào ô ảnh;
+    cards.py gắn nguyên văn thành <img src="cụm từ"> và bước lint chặn
+    cả video vì file không tồn tại. Ô ảnh bị gỡ -> card dựng ở trạng
+    thái không ảnh, người dùng thêm ảnh thật sau. Chỉ áp cho storyboard
+    họ cards (suy được style engine của kit); họ khác giữ nguyên."""
+    if not isinstance(storyboard, dict) or not project_dir:
+        return
+    style = _engine_style(storyboard) or ""
+    slot_types = _card_slot_types(style)
+    if slot_types is None:
+        return
+    beats = storyboard.get("beats")
+    if not isinstance(beats, list):
+        return
+    promised = _promised_asset_paths(project_dir)
+    for i, beat in enumerate(beats):
+        if not isinstance(beat, dict):
+            continue
+        types = slot_types.get(beat.get("card")) or {}
+        images = beat.get("images")
+        if isinstance(images, dict):
+            for name in list(images):
+                if not _image_ref_ok(project_dir, images[name], promised):
+                    notes.append(f"Đã gỡ ô ảnh '{name}' ở beat {i + 1}: '{images[name]}' không phải file ảnh có trong dự án.")
+                    del images[name]
+        slots = beat.get("slots")
+        if isinstance(slots, dict):
+            for name in list(slots):
+                if types.get(name) == "image" and not _image_ref_ok(project_dir, slots[name], promised):
+                    notes.append(f"Đã gỡ slot ảnh '{name}' ở beat {i + 1}: '{slots[name]}' không phải file ảnh có trong dự án.")
+                    del slots[name]
+        backdrop = beat.get("backdrop")
+        if isinstance(backdrop, dict):
+            bimg = backdrop.get("images")
+            if isinstance(bimg, list):
+                kept = [v for v in bimg if _image_ref_ok(project_dir, v, promised)]
+                if len(kept) != len(bimg):
+                    notes.append(f"Đã gỡ ảnh nền không có file thật ở beat {i + 1}.")
+                    backdrop["images"] = kept
+            if isinstance(backdrop.get("image"), str) and not _image_ref_ok(project_dir, backdrop["image"], promised):
+                notes.append(f"Đã gỡ ảnh nền không có file thật ở beat {i + 1}.")
+                backdrop.pop("image", None)
+        overlay = beat.get("overlay")
+        if isinstance(overlay, dict) and isinstance(overlay.get("images"), dict):
+            for name in list(overlay["images"]):
+                if not _image_ref_ok(project_dir, overlay["images"][name], promised):
+                    del overlay["images"][name]
+
+
 
 # ---------------------------------------------------------------------------
 # Bộ sinh tất định (dev stub) — chỉ để chạy thông chuỗi khi chưa có SDK
@@ -581,6 +709,143 @@ def _write_json(path: str, data: dict) -> None:
     os.replace(tmp, path)
 
 
+# ---------------------------------------------------------------------------
+# Preset bds-review-sales: khâu soạn sinh INPUT.md + ảnh thật trích từ video
+# nguồn. Engine của preset tự sinh lời đọc, bản đồ vệ tinh, giọng, nhạc và
+# render từ bảng đó ở bước `engine` (qua bds_bridge.py).
+# ---------------------------------------------------------------------------
+
+BDS_INPUT_PROMPT = """Chủ đề / dữ liệu bất động sản người dùng cấp:
+{topic}
+
+Giọng đọc: {voice} · Thời lượng mục tiêu: {seconds} giây.
+
+Hãy điền BẢNG NHẬP LIỆU (INPUT.md) của preset bds-review-sales theo đúng
+hướng dẫn trong skill: chỉ dùng dữ liệu người dùng đã cấp, TUYỆT ĐỐI không
+bịa giá bán hay số liệu không có nguồn — mục nào không có dữ liệu thì để
+trống (engine tự bỏ cảnh tương ứng). Trả về DUY NHẤT nội dung file INPUT.md
+(markdown, bắt đầu bằng "# INPUT"), không thêm chữ nào khác."""
+
+
+def _bds_find_video(topic: str) -> str:
+    """Đường dẫn video nguồn người dùng dán trong chủ đề (nếu có)."""
+    m = re.search(r'"([A-Za-z]:\\[^"]+?\.(?:mp4|mov|mkv|webm))"', topic, re.I)
+    if not m:
+        m = re.search(r"([A-Za-z]:\\[^\s\"']+?\.(?:mp4|mov|mkv|webm))", topic, re.I)
+    return m.group(1) if m else ""
+
+
+def _bds_extract_frames(topic: str, project_dir: str, notes: list) -> list:
+    """Trích frame từ video nguồn thành ảnh thật assets/img/anh-N.jpg.
+
+    Preset chỉ nhận ảnh tĩnh (Bảng 4 của INPUT.md) — video nguồn được khâu
+    soạn chuyển thành các khung hình đại diện theo thứ tự thời gian.
+    """
+    video = _bds_find_video(topic)
+    if not video:
+        return []
+    if not os.path.isfile(video):
+        notes.append(f"Không thấy video nguồn '{video}' trên máy — bỏ qua khâu trích ảnh thật.")
+        return []
+    img_dir = os.path.join(project_dir, "assets", "img")
+    os.makedirs(img_dir, exist_ok=True)
+    dur = 0.0
+    try:
+        out = subprocess.run(
+            ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+             "-of", "csv=p=0", video],
+            capture_output=True, text=True, timeout=30)
+        dur = float((out.stdout or "0").strip() or 0)
+    except Exception:
+        dur = 0.0
+    frames = []
+    for i, frac in enumerate([0.08, 0.32, 0.55, 0.8], 1):
+        t = dur * frac if dur > 0 else [2.0, 12.0, 24.0, 36.0][i - 1]
+        dest = os.path.join(img_dir, f"anh-{i}.jpg")
+        r = subprocess.run(
+            ["ffmpeg", "-y", "-v", "error", "-ss", f"{t:.2f}", "-i", video,
+             "-frames:v", "1", "-vf", "scale=720:-2", "-q:v", "3", dest],
+            capture_output=True, timeout=60)
+        if r.returncode == 0 and os.path.isfile(dest):
+            frames.append(f"assets/img/anh-{i}.jpg")
+    if frames:
+        notes.append(f"Đã trích {len(frames)} khung hình từ video nguồn làm ảnh thật (assets/img/).")
+    else:
+        notes.append("Không trích được khung hình nào từ video nguồn — video sẽ thiếu ảnh thật.")
+    return frames
+
+
+def _bds_set_voice(text: str, voice: str) -> str:
+    """Gán/cập nhật dòng 'Giọng đọc' trong Bảng 1 của INPUT.md."""
+    pat = re.compile(r"(\|\s*Giọng đọc\s*\|)[^|]*(\|)")
+    if pat.search(text):
+        return pat.sub(lambda m: f"{m.group(1)} {voice} {m.group(2)}", text, count=1)
+    m = re.search(r"(\|\s*Tên dự án\s*\|[^\n]*\n)", text)
+    if m:
+        return text[: m.end()] + f"| Giọng đọc | {voice} |\n" + text[m.end():]
+    return text
+
+
+def _bds_input_text(topic: str, form: dict, skill: str, notes: list) -> str:
+    """Nội dung INPUT.md: bảng người dùng dán sẵn → dùng nguyên văn; chưa
+    có thì nhờ AI điền theo skill của server; AI không khả dụng → khung
+    tối thiểu kèm ghi chú (engine tự bỏ cảnh thiếu dữ liệu, không bịa số)."""
+    if "Tên dự án" in topic and "|" in topic:
+        lines = [ln for ln in topic.splitlines() if not _bds_find_video(ln) or "|" in ln]
+        text = "\n".join(lines).strip()
+        if not text.startswith("#"):
+            text = "# INPUT — BẢNG NHẬP LIỆU BĐS\n\n" + text
+        notes.append("Dùng nguyên văn bảng dữ liệu người dùng dán cho INPUT.md.")
+        return text
+    if skill:
+        try:
+            raw = _sdk_generate(skill, BDS_INPUT_PROMPT.format(
+                topic=topic, voice=form.get("voice", ""), seconds=form.get("seconds", 60)))
+            text = raw.strip()
+            if "```" in text:
+                parts = text.split("```")
+                text = parts[1] if len(parts) >= 3 else text.replace("```", "")
+                text = text.strip()
+            if "Tên dự án" in text and "Vị trí lô đất" in text:
+                return text
+            notes.append("AI trả bảng nhập liệu chưa đạt cấu trúc — dùng khung tối thiểu.")
+        except SdkError as e:
+            notes.append(f"AI lỗi khi điền bảng nhập liệu ({e}) — dùng khung tối thiểu.")
+        except SdkUnavailable as e:
+            notes.append(f"Chưa dùng được AI ({e}) — dùng khung tối thiểu.")
+    first = next((ln.strip() for ln in topic.splitlines() if ln.strip()), "Review bất động sản")
+    notes.append("INPUT.md mới ở khung tối thiểu: cần bổ sung 'Vị trí lô đất' (link Google Maps) và các thông số trước khi dựng — engine tự bỏ cảnh thiếu dữ liệu.")
+    return (
+        "# INPUT — BẢNG NHẬP LIỆU BĐS\n\n"
+        "## Bảng 1 — Thông tin chính\n"
+        "| Mục | Giá trị |\n|---|---|\n"
+        f"| Tên dự án | {first[:80]} |\n"
+        "| Vị trí lô đất | |\n"
+        f"| Giọng đọc | {form.get('voice', '')} |\n"
+        "| Nhạc | upbeat |\n| Phụ đề | không |\n\n"
+        "## Ghi chú dữ liệu gốc\n\n" + topic + "\n"
+    )
+
+
+def _create_bds(form: dict, project_dir: str, skill: str, notes: list) -> dict:
+    topic = (form.get("topic") or "").strip()
+    if not topic:
+        return {"ok": False, "code": "bad_request", "error": "Chưa có dữ liệu bất động sản để soạn INPUT.md"}
+    frames = _bds_extract_frames(topic, project_dir, notes)
+    text = _bds_input_text(topic, form, skill, notes)
+    voice = (form.get("voice") or "").strip()
+    if voice:
+        text = _bds_set_voice(text, voice)
+    if frames and "assets/img/" not in text:
+        rows = "\n".join(f"| {src} | Ảnh thực tế {i} |" for i, src in enumerate(frames, 1))
+        text = (text.rstrip() + "\n\n## Bảng 4 — Ảnh thực tế\n"
+                "| Ảnh | Chữ chú thích |\n|---|---|\n" + rows + "\n")
+    with open(os.path.join(project_dir, "INPUT.md"), "w", encoding="utf-8") as f:
+        f.write(text)
+    notes.append("Đã tạo INPUT.md cho preset bds-review-sales — bước Dựng video sẽ chạy engine của preset (bản đồ vệ tinh, giọng đọc, nhạc, render) từ bảng này.")
+    return {"ok": True, "mode": "create", "sentences": 0, "beats": 0, "notes": notes}
+
+
 def do_create(req: dict) -> dict:
     form = req.get("form") or {}
     project_dir = req.get("project_dir") or ""
@@ -591,6 +856,10 @@ def do_create(req: dict) -> dict:
     preset_id = form.get("preset_id", "")
     family = STICKMAN_FAMILIES.get(preset_id)
     slug = os.path.basename(os.path.normpath(project_dir))
+    if preset_id == "bds-review-sales":
+        # Họ Bds: đầu ra của khâu soạn là INPUT.md (+ ảnh thật), không phải
+        # script/storyboard — xem `_create_bds`.
+        return _create_bds(form, project_dir, skill, notes)
     # Style trong storyboard.json la style cua engine cards (vd vox-explainer),
     # KHONG phai preset id: ban mau scaffold trong project_dir la nguon dung.
     # Ban sinh (AI hoac stub) thuong tra style = preset id khien cards.py tu
@@ -643,6 +912,7 @@ def do_create(req: dict) -> dict:
     if family:
         script, storyboard = _resync_stickman(script, storyboard, family)
     _repair_card_ids(storyboard, notes)
+    _repair_image_refs(storyboard, project_dir, notes)
     errors = validator.validate(script, storyboard)
     if errors:
         return {"ok": False, "code": "validation", "error": "; ".join(errors)}
@@ -688,6 +958,7 @@ def do_edit(req: dict) -> dict:
     if sb_family in ("split", "stagepan"):
         new_script, new_sb = _resync_stickman(new_script, new_sb, sb_family)
     _repair_card_ids(new_sb, [])
+    _repair_image_refs(new_sb, project_dir, [])
     errors = validator.validate(new_script, new_sb)
     if errors:
         return {"ok": False, "code": "validation", "error": "; ".join(errors)}

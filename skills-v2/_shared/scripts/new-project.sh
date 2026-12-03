@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Dùng: bash skills-v2/_shared/scripts/new-project.sh <skill> <slug> [--theme=<tên>] [thư-mục-herk-edit-kit]
 #   --theme=list  : liệt kê màu của skill (nếu skill có thư mục themes/)
-# Mã nguồn dự án: <OUTPUT>/<slug>/  (mặc định <ROOT>/output/<slug>; app truyền --dest theo OUTPUT ở header)
+# Mã nguồn dự án: <ROOT>/herk-edit-kit/video-projects/<slug>/
 # Video xuất ra : <ROOT>/output/   (cùng cấp với repo vidskill, không nằm trong herk-edit-kit)
 set -euo pipefail
-THEME=""; DEST=""; ARGS=()
-for a in "$@"; do case "$a" in --theme=*) THEME="${a#--theme=}";; --dest=*) DEST="${a#--dest=}";; *) ARGS+=("$a");; esac; done
+THEME=""; ARGS=()
+for a in "$@"; do case "$a" in --theme=*) THEME="${a#--theme=}";; *) ARGS+=("$a");; esac; done
 SKILL="${ARGS[0]:?thiếu tên skill}"; SLUG="${ARGS[1]:-}"
 HERE="$(cd "$(dirname "$0")/../.." && pwd)"          # skills-v2
 REPO="$(cd "$HERE/.." && pwd)"                        # vidskill
@@ -17,7 +17,7 @@ if [ "$THEME" = "list" ]; then
 fi
 [ -n "$SLUG" ] || { echo "thiếu slug"; exit 1; }
 [ -f "$HERE/$SKILL/template/index.html" ] || [ -f "$HERE/$SKILL/template/storyboard.json" ] || [ -f "$HERE/$SKILL/template/INPUT.md" ] || { echo "Không có template cho $SKILL"; exit 1; }
-DEST="${DEST:-$OUT/$SLUG}"
+DEST="$KIT/video-projects/$SLUG"
 [ ! -e "$DEST" ] || { echo "$DEST đã tồn tại"; exit 1; }
 
 mkdir -p "$DEST/assets/fonts" "$OUT"
@@ -39,5 +39,5 @@ if [ -n "$THEME" ]; then
 fi
 
 echo "Đã tạo $DEST"
-echo "Lint  : cd \"$KIT\" && npx hyperframes lint \\"$DEST\\""
-echo "Render: cd \"$KIT\" && npx hyperframes render \\"$DEST\\" --output \"$OUT/$SLUG/$SLUG.mp4\""
+echo "Lint  : cd \"$KIT\" && npx hyperframes lint video-projects/$SLUG"
+echo "Render: cd \"$KIT\" && npx hyperframes render video-projects/$SLUG --output \"$OUT/$SLUG.mp4\""

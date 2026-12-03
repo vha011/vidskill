@@ -55,7 +55,7 @@
       display: inline-flex; align-items: center; gap: 8px;
       background: linear-gradient(135deg, #cbf73e, #8ee82d);
       color: #0c0f14; font-weight: 700; font-size: 13.5px;
-      padding: 8px 16px; border-radius: 999px; text-decoration: none;
+      padding: 8px 16px; border-radius: 6px; text-decoration: none;
       box-shadow: 0 4px 18px rgba(203, 247, 62, 0.24);
       transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
@@ -65,7 +65,7 @@
 
     /* Hero Showreel Stage */
     .reel {
-      position: relative; border-radius: 18px; overflow: hidden;
+      position: relative; border-radius: 8px; overflow: hidden;
       border: 1px solid var(--border); background: #090c10;
       display: grid; grid-template-columns: 1.55fr 1fr; height: 440px;
       margin-bottom: 24px;
@@ -85,7 +85,7 @@
       position: absolute; left: 16px; top: 16px; z-index: 3;
       background: rgba(12, 15, 20, 0.86); border: 1px solid rgba(203, 247, 62, 0.4);
       color: var(--accent); font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em;
-      padding: 5px 12px; border-radius: 999px; text-transform: uppercase;
+      padding: 5px 12px; border-radius: 4px; text-transform: uppercase;
       backdrop-filter: blur(6px);
     }
     .reel-frame-dots {
@@ -95,7 +95,7 @@
     .frame-dot {
       border: 1px solid rgba(255,255,255,0.28); background: rgba(12, 15, 20, 0.76);
       color: #e2e8f0; font-size: 11px; font-weight: 700;
-      padding: 3px 9px; border-radius: 999px; cursor: pointer;
+      padding: 3px 9px; border-radius: 4px; cursor: pointer;
       backdrop-filter: blur(6px); transition: all 0.15s ease;
     }
     .frame-dot:hover { border-color: var(--accent); color: var(--accent); }
@@ -122,7 +122,7 @@
     .reel-desc { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
     .reel-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
     .pill {
-      font-size: 11.5px; padding: 3px 10px; border-radius: 999px;
+      font-size: 11.5px; padding: 3px 10px; border-radius: 4px;
       background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: #dbe3ee;
     }
     .pill.v2 { background: rgba(203, 247, 62, 0.12); border-color: rgba(203, 247, 62, 0.45); color: var(--accent); font-weight: 700; }
@@ -187,7 +187,7 @@
     .filter-pills { display: flex; flex-wrap: wrap; gap: 8px; }
     .fbtn {
       background: var(--card); color: var(--text); border: 1px solid var(--border);
-      padding: 7px 14px; border-radius: 999px; cursor: pointer; font-size: 13px; font-weight: 600;
+      padding: 7px 14px; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: 600;
       transition: all 0.15s ease;
     }
     .fbtn:hover { border-color: var(--border-hi); }
@@ -202,7 +202,7 @@
     }
     @media (max-width: 480px) { .grid { grid-template-columns: 1fr; } }
     .card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 8px;
       overflow: hidden; display: flex; flex-direction: column;
       transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
     }
@@ -232,22 +232,30 @@
     .scene-pill {
       border: 1px solid rgba(255,255,255,0.25); background: rgba(12, 15, 20, 0.78);
       color: #e2e8f0; font-size: 10.5px; font-weight: 700;
-      padding: 3px 8px; border-radius: 999px; cursor: pointer;
+      padding: 3px 8px; border-radius: 4px; cursor: pointer;
       backdrop-filter: blur(4px);
     }
     .scene-pill.active { background: var(--accent); color: #0c0f14; border-color: var(--accent); }
+    .card-index-tag {
+      position: absolute; left: 10px; top: 10px; z-index: 2;
+      background: rgba(12, 15, 20, 0.84); color: var(--accent);
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 4px;
+      border: 1px solid rgba(255,255,255,0.16); backdrop-filter: blur(4px);
+    }
     .card-ratio-tag {
       position: absolute; right: 10px; top: 10px;
       background: rgba(12, 15, 20, 0.82); color: #e2e8f0;
-      font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 4px;
       border: 1px solid rgba(255,255,255,0.16); backdrop-filter: blur(4px);
     }
 
     .card-body { padding: 17px; display: flex; flex-direction: column; flex: 1; gap: 11px; }
-    .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; min-height: 46px; }
     .card-title { margin: 0; font-size: 17.5px; font-weight: 800; line-height: 1.25; }
     .card-slug { font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; color: var(--accent); margin-top: 2px; }
-    .card-desc { margin: 0; font-size: 13.2px; color: var(--muted); }
+    .card-desc { margin: 0; font-size: 13.2px; line-height: 1.5; color: var(--muted); min-height: 62px; }
+    .card-best { font-size: 12px; line-height: 1.45; color: #b8c3d4; min-height: 36px; }
 
     /* Theme Studio inside card */
     .theme-box {
@@ -296,13 +304,14 @@
 
     /* Command preview inside card */
     .cmd-preview {
+      margin-top: auto;
       background: #0b0e14; border: 1px solid var(--border); border-radius: 8px;
       padding: 8px 10px; font-family: ui-monospace, Consolas, monospace; font-size: 11.5px;
       color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
 
     .card-foot {
-      margin-top: auto; padding-top: 8px; border-top: 1px solid var(--border);
+      padding-top: 8px; border-top: 1px solid var(--border);
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
     .card-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
@@ -360,6 +369,127 @@
       border: 1px solid var(--border); background: #000;
       box-shadow: 0 24px 60px rgba(0,0,0,0.7);
     }
+
+    /* Style Switcher Button */
+    .style-toggle {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: rgba(255, 255, 255, 0.06); color: var(--text);
+      border: 1px solid var(--border); border-radius: 6px;
+      padding: 8px 14px; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .style-toggle:hover { border-color: var(--accent); background: rgba(255, 255, 255, 0.1); }
+    .style-toggle strong { color: var(--accent); font-weight: 700; }
+
+    /* Modern Studio Style (default — Carbon + Ivory + Amber, sharp radii) */
+    html[data-ui-style="modern"] {
+      --bg: #0a0a0b;
+      --bg2: #121214;
+      --card: #161618;
+      --border: #27272a;
+      --border-hi: #52525b;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --accent: #f59e0b;
+      --blue: #38bdf8;
+      --pink: #fb7185;
+      --amber: #f59e0b;
+      --emerald: #10b981;
+    }
+    html[data-ui-style="modern"] body {
+      background: var(--bg);
+    }
+    html[data-ui-style="modern"] .topbar {
+      background: rgba(10, 10, 11, 0.88);
+      backdrop-filter: blur(12px);
+    }
+    html[data-ui-style="modern"] .brand-logo {
+      background: #f4f4f5;
+      color: #09090b;
+      border-radius: 4px;
+    }
+    html[data-ui-style="modern"] .style-toggle {
+      background: #18181b;
+      border-radius: 6px;
+    }
+    html[data-ui-style="modern"] .voice-link {
+      background: #f4f4f5;
+      color: #09090b;
+      border-radius: 6px;
+      box-shadow: none;
+    }
+    html[data-ui-style="modern"] .voice-link:hover {
+      background: #ffffff;
+      box-shadow: none;
+    }
+    html[data-ui-style="modern"] .reel {
+      background: #111113;
+      border-radius: 8px;
+      box-shadow: none;
+    }
+    html[data-ui-style="modern"] .reel-info {
+      background: #141416;
+    }
+    html[data-ui-style="modern"] .card {
+      border-radius: 8px;
+    }
+    html[data-ui-style="modern"] .card:hover {
+      box-shadow: none;
+      transform: translateY(-1px);
+    }
+    html[data-ui-style="modern"] .toolbar {
+      border-radius: 8px;
+    }
+    html[data-ui-style="modern"] .reel-badge,
+    html[data-ui-style="modern"] .card-ratio-tag,
+    html[data-ui-style="modern"] .pill,
+    html[data-ui-style="modern"] .fbtn,
+    html[data-ui-style="modern"] .frame-dot,
+    html[data-ui-style="modern"] .scene-pill {
+      border-radius: 4px;
+    }
+    html[data-ui-style="modern"] .reel-badge {
+      background: rgba(10, 10, 11, 0.88);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fbbf24;
+    }
+    html[data-ui-style="modern"] .frame-dot.active,
+    html[data-ui-style="modern"] .scene-pill.active,
+    html[data-ui-style="modern"] .fbtn.active,
+    html[data-ui-style="modern"] .seg button.active,
+    html[data-ui-style="modern"] .copy-btn:hover,
+    html[data-ui-style="modern"] .video-btn:hover {
+      background: #f4f4f5;
+      color: #09090b;
+      border-color: #f4f4f5;
+    }
+    html[data-ui-style="modern"] .pill.v2 {
+      background: rgba(245, 158, 11, 0.12);
+      border-color: rgba(245, 158, 11, 0.35);
+      color: #fbbf24;
+    }
+    html[data-ui-style="modern"] .pill.r16 {
+      border-color: rgba(56, 189, 248, 0.35);
+      color: #7dd3fc;
+    }
+    html[data-ui-style="modern"] .pill.r9 {
+      border-color: rgba(251, 113, 133, 0.35);
+      color: #fda4af;
+    }
+    html[data-ui-style="modern"] .video-btn {
+      background: rgba(245, 158, 11, 0.12);
+      color: #fbbf24;
+      border-color: rgba(245, 158, 11, 0.38);
+    }
+    html[data-ui-style="modern"] .swatch.active {
+      border-color: #f59e0b;
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.3);
+    }
+    html[data-ui-style="modern"] .cmd-preview,
+    html[data-ui-style="modern"] .reel-prompt-box {
+      background: #09090b;
+      border-radius: 6px;
+    }
   </style>
 </head>
 <body>
@@ -373,6 +503,9 @@
         </div>
       </div>
       <div class="nav-actions">
+        <button class="style-toggle" id="style-toggle" type="button" title="Đổi giao diện Modern / Classic">
+          🎨 Style: <strong id="style-toggle-label">Modern</strong>
+        </button>
         <a class="voice-link" href="nghe_thu_giong.html">🎙️ Nghe thử hơn 25 giọng đọc AI nhiều thứ tiếng →</a>
       </div>
     </div>
@@ -441,11 +574,11 @@
     <!-- Filter bar -->
     <div class="filters">
       <div class="filter-pills">
-        <button class="fbtn active" data-filter="all">Tất cả (14)</button>
-        <button class="fbtn" data-filter="16:9">Ngang 16:9 (9)</button>
-        <button class="fbtn" data-filter="9:16">Dọc 9:16 (8)</button>
-        <button class="fbtn" data-filter="themed">Có chọn bảng màu (10)</button>
-        <button class="fbtn" data-filter="special">Hoạt hình / AI Geek / Quay thật (6)</button>
+        <button class="fbtn active" data-filter="all">Tất cả (23)</button>
+        <button class="fbtn" data-filter="16:9">Ngang 16:9 (11)</button>
+        <button class="fbtn" data-filter="9:16">Dọc 9:16 (15)</button>
+        <button class="fbtn" data-filter="themed">Có chọn bảng màu (13)</button>
+        <button class="fbtn" data-filter="special">Hoạt hình / AI Geek / Quay thật (10)</button>
       </div>
       <span class="count-note">Chọn bảng màu · Đổi cảnh 1/2/3 trên thẻ · Click ảnh để phóng to</span>
     </div>
@@ -587,9 +720,9 @@
         badge: "MỚI · BẢNG CHỨNG CỨ",
         video: "video-reference/demo-aigeek-sarajevo.mp4",
         frames: [
-          { src: "showreel_thumbs/aigeek-documentary-1.jpg", label: "Mở bài Sarajevo 1914 (Evidence Board)" },
-          { src: "showreel_thumbs/aigeek-documentary-2.jpg", label: "Bản đồ dây đỏ & Thời Báo Viên" },
-          { src: "showreel_thumbs/aigeek-documentary-3.jpg", label: "Ảnh tư liệu ghim & Dấu mộc đỏ" }
+          { src: "showreel_thumbs/aigeek-documentary-2.jpg", label: "Phim câm 2D sepia (Trân Châu Cảng 1941)" },
+          { src: "showreel_thumbs/aigeek-documentary-3.jpg", label: "Toàn cảnh bảng chứng cứ & dây đỏ" },
+          { src: "showreel_thumbs/aigeek-documentary-1.jpg", label: "Hồ sơ Ra-đa & Dấu mộc BỎ QUA" }
         ],
         desc: "Phim tài liệu bảng chứng cứ xanh teal kiểu AI Geek: camera lia liên tục trên bản đồ lịch sử, ảnh tư liệu ghim đinh nối dây đỏ, trang báo cổ, dấu mộc đỏ và cảnh phim câm 2D sepia xen kẽ.",
         bestFor: "Phim tài liệu lịch sử · Điều tra hồ sơ · Sự kiện UFO / Bí ẩn",
@@ -607,9 +740,9 @@
         category: ["16:9", "9:16", "themed", "special"],
         badge: "MỚI · RADAR CRT + BLUEPRINT",
         frames: [
-          { src: "showreel_thumbs/aigeek-blueprint-1.jpg", label: "Tổng quan Hồ sơ Nimitz Blueprint" },
-          { src: "showreel_thumbs/aigeek-blueprint-2.jpg", label: "Màn Radar CRT Phosphor xanh" },
-          { src: "showreel_thumbs/aigeek-blueprint-3.jpg", label: "Khung khóa mục tiêu Tic Tac" }
+          { src: "showreel_thumbs/aigeek-blueprint-1.jpg", label: "Starship V3 Full Stack (Cyanotype)" },
+          { src: "showreel_thumbs/aigeek-blueprint-2.jpg", label: "Super Heavy V3 — Chú thích kỹ thuật" },
+          { src: "showreel_thumbs/aigeek-blueprint-3.jpg", label: "Starship Upper Stage — Khung khóa mục tiêu" }
         ],
         desc: "Biến thể bản vẽ kỹ thuật data-driven của AI Geek: tờ drafting lưới mm có tọa độ, icon nét vẽ plotter, chú thích đánh số, khung khóa mục tiêu và màn hình Radar CRT phosphor xanh ngay trên timeline.",
         bestFor: "Quân sự · Hàng không · Công nghệ · UFO / Radar phân tích kỹ thuật",
@@ -651,7 +784,7 @@
         badge: "DỌC 9:16 · TERMINAL",
         video: "video-reference/pnj-khung-hoang-tai-chinh.mp4",
         frames: [
-          { src: "showreel_thumbs/explained-data-finance-1.jpg", label: "PNJ Khủng hoảng & LNST 2025 (Midnight Bloomberg)" }
+          { src: "showreel_thumbs/explained-data-finance-1.jpg", label: "PNJ Khủng hoảng 2026 (Obsidian Gold)" }
         ],
         desc: "Chuyên báo cáo tài chính, doanh thu & cổ phiếu (kiểu PNJ): thanh ticker VN30/HOSE, thẻ đối chiếu 3D, biểu đồ cột lợi nhuận gradient, bento 3 trụ cột và phụ đề Karaoke.",
         bestFor: "Báo cáo tài chính · Cổ phiếu · Doanh nghiệp niêm yết",
@@ -770,6 +903,167 @@
         ]
       },
       {
+        id: "pro-editorial-9x16",
+        name: "Pro Editorial 9:16 (Tài chính · Điều tra)",
+        ratio: "9:16",
+        supportsB: false,
+        category: ["9:16"],
+        badge: "DỌC 9:16 · 8 KHỐI",
+        video: "video-reference/fastfood-pro-editorial.mp4",
+        frames: [
+          { src: "showreel_thumbs/pro-editorial-9x16-1.jpg", label: "Báo highlight · Cutout · Biểu đồ (Fastfood)" }
+        ],
+        desc: "Hợp nhất 4 skill dọc (FDI, Finance, Gym, Điều tra) vào một compiler build_editorial.py: báo highlight, cutout viền trắng, mộc đỏ, biểu đồ cột/đường, bảng giá và chuyển chất liệu nền dark/satellite/kraft/wood.",
+        bestFor: "Tài chính · Kinh tế · Phóng sự điều tra · Case study 9:16",
+        fixedColors: [
+          { hex: "#0E1114", label: "Nền tối lưới" },
+          { hex: "#CBF73E", label: "Lime nhấn" },
+          { hex: "#E3202E", label: "Mộc đỏ" }
+        ]
+      },
+      {
+        id: "pro-geobrief-16x9",
+        name: "Pro GeoBrief 16:9 (Phóng sự bản đồ)",
+        ratio: "16:9",
+        supportsB: false,
+        category: ["16:9"],
+        badge: "NGANG 16:9 · VỆ TINH",
+        video: "video-reference/fastfood-pro-geobrief.mp4",
+        frames: [
+          { src: "showreel_thumbs/pro-geobrief-16x9-1.jpg", label: "Bản đồ vệ tinh & Tuyến hàng hải" },
+          { src: "showreel_thumbs/pro-geobrief-16x9-2.jpg", label: "HUD thẻ kính KPI & Dữ liệu" },
+          { src: "showreel_thumbs/pro-geobrief-16x9-3.jpg", label: "Phân tích chuỗi cung ứng" }
+        ],
+        desc: "Bản đồ vệ tinh Esri/Sentinel-2 chạy liên tục toàn khung + camera pan/zoom mượt, tuyến vàng phát sáng, tuyến vòng nét đứt, hệ HUD thẻ kính tối (KPI, bar chart, chuỗi nút) và dải phụ đề đáy trái.",
+        bestFor: "Phóng sự bản đồ · Địa chính trị · Chuỗi cung ứng · Hàng hải",
+        fixedColors: [
+          { hex: "#0B1320", label: "Vệ tinh tối" },
+          { hex: "#FACC15", label: "Tuyến vàng" },
+          { hex: "#E2E8F0", label: "HUD kính" }
+        ]
+      },
+      {
+        id: "pro-geostory-9x16",
+        name: "Pro GeoStory 9:16 (Kể chuyện địa lý)",
+        ratio: "9:16",
+        supportsB: false,
+        category: ["9:16"],
+        badge: "DỌC 9:16 · ĐỊA LÝ",
+        video: "video-reference/fastfood-pro-geostory.mp4",
+        frames: [
+          { src: "showreel_thumbs/pro-geostory-9x16-1.jpg", label: "Vệ tinh Esri · Natural Earth · Nhãn pill" }
+        ],
+        desc: "Xen kẽ mượt vệ tinh thật Esri và bản đồ chính trị Natural Earth, vòng tròn vàng #FFD708, nhãn pill ✓/✕, ghim HQ và phụ đề viền đen nổi từ khóa vàng.",
+        bestFor: "Kể chuyện địa lý · Lịch sử vùng đất · Hạ tầng & đô thị 9:16",
+        fixedColors: [
+          { hex: "#0B1320", label: "Vệ tinh Esri" },
+          { hex: "#FFD708", label: "Vòng & Nhãn vàng" },
+          { hex: "#10B981", label: "Nhãn pill" }
+        ]
+      },
+      {
+        id: "stickman-split-comedy",
+        alias: "split-comedy",
+        name: "Stickman Split Comedy (Hài đa phòng)",
+        ratio: "9:16",
+        supportsB: false,
+        category: ["9:16", "themed", "special"],
+        badge: "DỌC 9:16 · 18 THEME",
+        video: "video-reference/doc-than-split-office.mp4",
+        frames: [
+          { src: "showreel_thumbs/stickman-split-comedy-1.jpg", label: "Văn phòng · Độc thân Sài Gòn · Về quê" }
+        ],
+        desc: "Hài đối thoại stickman 2D đầu tròn cắt cảnh giữa 12 bối cảnh phòng, 24 đồ vật, 18 theme màu × 6 kiểu tường × 4 ánh sáng, 8 transition, banner hook và phụ đề karaoke.",
+        bestFor: "Hài đối thoại · Tình huống công sở / gia đình · Shorts/Reels",
+        themes: [
+          { id: "warm-peach", name: "Warm Peach", bg: "#EBD5C5", ink: "#1E1B18", accent: "#FACC15", accentInk: "#1E1B18", red: "#E11D48", note: "Tông đào ấm căn hộ" },
+          { id: "office-mint", name: "Office Mint", bg: "#D7EAE3", ink: "#14211D", accent: "#F59E0B", accentInk: "#14211D", red: "#EF4444", note: "Xanh bạc hà văn phòng" },
+          { id: "midnight-room", name: "Midnight Room", bg: "#141824", ink: "#F8FAFC", accent: "#38BDF8", accentInk: "#141824", red: "#F43F5E", note: "Phòng tối ban đêm" },
+          { id: "cafe-cream", name: "Cafe Cream", bg: "#EFE5D5", ink: "#241C15", accent: "#D97706", accentInk: "#FFFFFF", red: "#DC2626", note: "Kem ấm quán cà phê" }
+        ]
+      },
+      {
+        id: "stickman-stage-pan",
+        alias: "stage-pan",
+        name: "Stickman Stage Pan (Sân khấu lia ngang)",
+        ratio: "9:16",
+        supportsB: false,
+        category: ["9:16", "themed", "special"],
+        badge: "DỌC 9:16 · 18 THEME",
+        video: "video-reference/doc-than-stage-coffee.mp4",
+        frames: [
+          { src: "showreel_thumbs/stickman-stage-pan-1.jpg", label: "Quán cà phê · Hẹn hò · Chốt hài bỏ đi" }
+        ],
+        desc: "Sân khấu toàn cảnh rộng 2700×2700 (32 địa điểm, 20 đồ bàn + 16 đồ cầm tay, 18 theme màu), hai nhân vật ngồi đối diện, camera whip-pan/glide qua lại và hành động đứng dậy bỏ đi chốt hài.",
+        bestFor: "Hài đối thoại 2 người · Hẹn hò / Quán cà phê · Meme lia ngang",
+        themes: [
+          { id: "coffee-warm", name: "Coffee Warm", bg: "#E6D3BF", ink: "#1F1710", accent: "#F59E0B", accentInk: "#1F1710", red: "#DC2626", note: "Nâu kem quán cà phê" },
+          { id: "neon-bistro", name: "Neon Bistro", bg: "#181424", ink: "#F8FAFC", accent: "#EC4899", accentInk: "#FFFFFF", red: "#FACC15", note: "Tối tím quán bar / hẹn hò" },
+          { id: "park-daylight", name: "Park Daylight", bg: "#DCECE2", ink: "#132219", accent: "#10B981", accentInk: "#FFFFFF", red: "#EF4444", note: "Ngoài trời sáng tươi" }
+        ]
+      },
+      {
+        id: "illustrated-geo-route",
+        alias: "geo-route",
+        name: "Illustrated Geo Route (Bản đồ minh họa)",
+        ratio: "9:16",
+        supportsB: false,
+        category: ["9:16", "themed", "special"],
+        badge: "DỌC 9:16 · MASCOT",
+        frames: [
+          { src: "showreel_thumbs/illustrated-geo-route-1.jpg", label: "Cao tốc TP.HCM · Tuyến đường · Sticker Chibi" }
+        ],
+        desc: "Bản đồ vẽ phẳng editorial 2200×2800 lia camera mượt liên tục, xe/tàu chạy dọc tuyến phát sáng, 20 icon sticker chibi viền trắng, 8 mascot góc màn hình, 18 theme màu và phụ đề karaoke.",
+        bestFor: "Hành trình hàng hóa · Kinh tế địa phương · Kể chuyện bản đồ vui",
+        themes: [
+          { id: "terracotta-atlas", name: "Terracotta Atlas", bg: "#C85A3B", ink: "#FFFBF5", accent: "#FACC15", accentInk: "#1F1710", red: "#B91C1C", note: "Đất nung & biển xanh xám" },
+          { id: "emerald-delta", name: "Emerald Delta", bg: "#1B4332", ink: "#ECFDF5", accent: "#FDE047", accentInk: "#1B4332", red: "#EF4444", note: "Xanh đồng bằng & tuyến vàng" },
+          { id: "vintage-parchment", name: "Vintage Parchment", bg: "#E7DFCD", ink: "#241E18", accent: "#D97706", accentInk: "#FFFFFF", red: "#DC2626", note: "Giấy cổ & mực nâu" }
+        ]
+      },
+      {
+        id: "bds-review-sales",
+        alias: "bds",
+        name: "BĐS Review Sales (Bán đất vệ tinh)",
+        ratio: "9:16",
+        supportsB: false,
+        category: ["9:16"],
+        badge: "DỌC 9:16 · NHẬP BẢNG",
+        video: "video-reference/bat-dong-san-review-sales.mp4",
+        frames: [
+          { src: "showreel_thumbs/bds-review-sales-1.jpg", label: "Vệ tinh Google Earth · Phân lô hồng · Thẻ giá vàng" }
+        ],
+        desc: "Chỉ cần điền bảng INPUT.md (giá, vị trí, quỹ đất, tiện ích liền kề): run_bds.py tự tìm bản đồ OSM, zoom ảnh vệ tinh, vẽ sơ đồ phân lô hồng, ranh giới tím/xanh và thẻ CTA vàng-đỏ.",
+        bestFor: "Review bất động sản · Quỹ đất · Phân lô · Video bán hàng 9:16",
+        fixedColors: [
+          { hex: "#14171C", label: "Thẻ lưới tối" },
+          { hex: "#FACC15", label: "Viền & CTA vàng" },
+          { hex: "#EC4899", label: "Phân lô hồng" }
+        ]
+      },
+      {
+        id: "promo-city-montage",
+        alias: "promo",
+        name: "Promo City Montage (Quảng bá điểm đến)",
+        ratio: "16:9",
+        supportsB: false,
+        category: ["16:9"],
+        badge: "NGANG 16:9 · MONTAGE",
+        video: "video-reference/vibrant-hcmc.mp4",
+        frames: [
+          { src: "showreel_thumbs/promo-city-montage-1.jpg", label: "Mở bài chữ lớn Stack (TP.HCM)" },
+          { src: "showreel_thumbs/promo-city-montage-2.jpg", label: "Montage cắt nhanh & Chữ Echo vàng" },
+          { src: "showreel_thumbs/promo-city-montage-3.jpg", label: "End-card Logo nhiều màu" }
+        ],
+        desc: "Montage cảnh thật cắt nhanh 0,8–2,5s; chữ lớn trắng/vàng chanh #F5FF0F (5 kiểu chữ động), nhãn địa danh song ngữ và end-card logo nhiều màu.",
+        bestFor: "Quảng bá thành phố · Du lịch · Thương hiệu · TVC 16:9",
+        fixedColors: [
+          { hex: "#0B0D12", label: "Nền tối" },
+          { hex: "#F5FF0F", label: "Vàng chanh" },
+          { hex: "#FFFFFF", label: "Chữ trắng" }
+        ]
+      },
+      {
         id: "talking-head-edit",
         name: "Talking Head (Dựng người nói quay thật)",
         ratio: "9:16 · 16:9",
@@ -789,6 +1083,26 @@
           { hex: "#0A0E14", label: "Nền Aurora tối" },
           { hex: "#38BDF8", label: "Card số liệu" },
           { hex: "#FFFFFF", label: "Phụ đề nổi" }
+        ]
+      },
+      {
+        id: "short-form-edit",
+        name: "Short-form Edit (Reel kiểu herk)",
+        ratio: "9:16",
+        supportsB: false,
+        category: ["9:16", "special"],
+        badge: "CHẾ ĐỘ C · KIỂU HERK",
+        promptKind: "short-form",
+        video: "video-reference/ai-edits-everything-reveal.mp4",
+        frames: [
+          { src: "showreel_thumbs/short-form-edit-1.jpg", label: "Split B-roll trên · Người nói dưới · Phụ đề động" }
+        ],
+        desc: "Chép từ short-form-edit của herk-edit-kit: cắt cứng 1–2s, B-roll trên – người nói dưới, phụ đề 1–3 từ in hoa, punch-in; AI chỉ viết shots.json rồi plan_tool.py + build_reel.py dựng.",
+        bestFor: "Reels / TikTok / Shorts người nói · Quảng cáo ngắn kiểu herk",
+        fixedColors: [
+          { hex: "#0D0F14", label: "Nền tối" },
+          { hex: "#FACC15", label: "Từ khóa vàng" },
+          { hex: "#FFFFFF", label: "Phụ đề in hoa" }
         ]
       }
     ];
@@ -814,6 +1128,9 @@
       const topic = customTopic.trim() || "[Chủ đề của anh]";
       if (p.promptKind === "talking-head") {
         return `C, dọc, file D:\\quay\\clip1.mp4`;
+      }
+      if (p.promptKind === "short-form") {
+        return `C, dọc, kiểu herk, file D:\\quay\\clip1.mp4`;
       }
       if (p.promptKind === "animated3d") {
         return `B, animated-story-ai, ${currentDuration}, ${topic}`;
@@ -854,7 +1171,7 @@
       const tags = document.getElementById("reel-tags");
       tags.innerHTML =
         `<span class="pill ${p.ratio.includes('16:9') ? 'r16' : 'r9'}">Tỉ lệ ${p.ratio}</span>` +
-        (p.themes ? `<span class="pill v2">${p.themes.length} bảng màu</span>` : `<span class="pill">Màu chuẩn cố định</span>`) +
+        (p.themes ? `<span class="pill v2">${p.themes.length} bảng màu</span>` : `<span class="pill">Màu gốc cố định</span>`) +
         (p.supportsB ? `<span class="pill">Hỗ trợ chế độ B (AI B-roll)</span>` : ``) +
         `<span class="pill">${p.bestFor}</span>`;
       reelTick = 0;
@@ -920,7 +1237,7 @@
     function renderGrid() {
       const grid = document.getElementById("preset-grid");
       const list = PRESETS.filter(p => currentFilter === "all" || p.category.includes(currentFilter));
-      grid.innerHTML = list.map(p => {
+      grid.innerHTML = list.map((p, idx) => {
         const fIdx = selectedCardFrame[p.id] || 0;
         const curFrame = p.frames[fIdx] || p.frames[0];
         const ratioClass = p.ratio.includes("16:9") ? "r16" : "r9";
@@ -956,13 +1273,14 @@
           const dots = p.fixedColors.map(c =>
             `<span style="display:inline-flex;align-items:center;gap:5px"><span class="fdot" style="background:${c.hex}"></span>${c.label}</span>`
           ).join("");
-          colorSection = `<div class="fixed-palette"><strong style="color:var(--text)">Màu chuẩn:</strong> ${dots}</div>`;
+          colorSection = `<div class="fixed-palette"><strong style="color:var(--text)">Màu gốc:</strong> ${dots}</div>`;
         }
 
         return `
           <article class="card">
             <div class="card-thumb" onclick="openLightbox('${p.id}', ${fIdx})">
               <img src="${curFrame.src}" alt="${p.name} — ${curFrame.label}" loading="lazy" />
+              <span class="card-index-tag">#${idx + 1}</span>
               <span class="card-ratio-tag">${p.ratio}</span>
               ${sceneBar}
               <span class="thumb-zoom">🔍 Phóng to</span>
@@ -976,7 +1294,7 @@
                 <span class="pill ${ratioClass}">${p.badge}</span>
               </div>
               <p class="card-desc">${p.desc}</p>
-              <div style="font-size:12px;color:#b8c3d4;"><strong>Hợp nhất:</strong> ${p.bestFor}</div>
+              <div class="card-best"><strong>Hợp nhất:</strong> ${p.bestFor}</div>
               ${colorSection}
               <div class="cmd-preview" title="${cmd}">${cmd}</div>
               <div class="card-foot">
@@ -1150,6 +1468,22 @@
         renderGrid();
       };
     });
+
+    // UI Style switcher (modern vs classic)
+    const STYLE_KEY = "vidskill_ui_style";
+    function applyUiStyle(style) {
+      const next = style === "classic" ? "classic" : "modern";
+      document.documentElement.dataset.uiStyle = next;
+      const lbl = document.getElementById("style-toggle-label");
+      if (lbl) lbl.textContent = next === "modern" ? "Modern" : "Classic";
+    }
+    applyUiStyle(localStorage.getItem(STYLE_KEY) || "modern");
+    document.getElementById("style-toggle").onclick = () => {
+      const cur = document.documentElement.dataset.uiStyle === "classic" ? "classic" : "modern";
+      const next = cur === "modern" ? "classic" : "modern";
+      localStorage.setItem(STYLE_KEY, next);
+      applyUiStyle(next);
+    };
 
     renderReel();
     renderGrid();

@@ -1,0 +1,65 @@
+{
+  "slug": "late-night-call",
+  "hook_banner": "ĐÀN ÔNG LUÔN LÀ ĐÀN ÔNG",
+  "hook_emoji": "laugh",
+  "characters": {
+    "wife": { "hair": "ponytail", "hair_color": "#E6C174", "body": "dress" },
+    "husband": { "hair": "cap_orange", "body": "bare_white" },
+    "partner": { "hair": "twin_buns", "hair_color": "#1E1F24", "body": "dress" }
+  },
+  "shots": [
+    {
+      "location": "A",
+      "speaker": "wife",
+      "cast": ["wife"],
+      "emotion": "happy",
+      "text": "Alo anh yêu, buổi họp hội đồng xong chưa anh?",
+      "duration": 2.8
+    },
+    {
+      "location": "B",
+      "speaker": "husband",
+      "cast": ["husband", "partner"],
+      "emotion": "worried",
+      "companion_emotion": "smug",
+      "text": "Báo cáo thanh tra trưởng, cuộc gọi này đang ghi âm!",
+      "duration": 3.0
+    },
+    {
+      "location": "A",
+      "speaker": "wife",
+      "cast": ["wife"],
+      "emotion": "shocked",
+      "text": "Gì vậy trời? Em chỉ hỏi anh ăn cơm chưa thôi mà!",
+      "duration": 2.8
+    },
+    {
+      "location": "B",
+      "speaker": "husband",
+      "cast": ["husband", "partner"],
+      "emotion": "suspicious",
+      "companion_emotion": "happy",
+      "text": "Tôi cam kết ngân sách chiến lược đã được phê duyệt!",
+      "duration": 3.0,
+      "punchline": true
+    },
+    {
+      "location": "A",
+      "speaker": "wife",
+      "cast": ["wife"],
+      "emotion": "happy_closed",
+      "text": "Thôi anh làm việc tiếp đi, em thương anh nhiều lắm!",
+      "duration": 2.8
+    },
+    {
+      "location": "B",
+      "speaker": "husband",
+      "cast": ["husband", "partner"],
+      "emotion": "smug",
+      "companion_emotion": "happy",
+      "text": "Cảm ơn ngài bộ trưởng, chúc một buổi tối an lành!",
+      "duration": 3.0,
+      "punchline": true
+    }
+  ]
+}
