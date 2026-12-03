@@ -63,6 +63,19 @@ pub const STICKMAN_STEPS: &[(&str, &str)] = &[
     ("qa", "Kiểm tra thành phẩm"),
 ];
 
+/// Các bước của họ blueprint: engine của preset tự dựng MP4 từ
+/// storyboard đã dịch sang schema `scenes` (cầu nối `app_bridge.py`
+/// trong preset lo phần dịch), nên cụm `cards`/`lint`/`render` cũng
+/// được thay bằng một bước `engine` như họ stickman.
+pub const BLUEPRINT_STEPS: &[(&str, &str)] = &[
+    ("voiceover", "Sinh giọng đọc"),
+    ("mix", "Trộn nhạc + chuẩn hoá −14 LUFS"),
+    ("assets", "Tải ảnh/bản đồ thật"),
+    ("engine", "Dựng hình blueprint"),
+    ("package", "Đóng gói output"),
+    ("qa", "Kiểm tra thành phẩm"),
+];
+
 fn steps_of(list: &[(&str, &str)]) -> Vec<Step> {
     list.iter()
         .map(|(id, label)| Step {
@@ -82,18 +95,20 @@ pub fn steps() -> Vec<Step> {
 /// trước khi có bản ghi đó thì suy từ `storyboard.json` như cũ.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Family {
-    /// `cards.py` + HyperFrames (mọi preset không phải stickman).
+    /// `cards.py` + HyperFrames (mọi preset không có engine riêng).
     Cards,
     StickmanSplit,
     StickmanStagePan,
+    Blueprint,
 }
 
 impl Family {
-    /// (preset, script engine) của họ stickman; `None` với họ cards.
+    /// (preset, script engine) của các họ có engine riêng; `None` với họ cards.
     fn engine(self) -> Option<(&'static str, &'static str)> {
         match self {
             Family::StickmanSplit => Some(("stickman-split-comedy", "split_engine.py")),
             Family::StickmanStagePan => Some(("stickman-stage-pan", "stagepan_engine.py")),
+            Family::Blueprint => Some(("aigeek-blueprint", "app_bridge.py")),
             Family::Cards => None,
         }
     }
@@ -111,6 +126,7 @@ pub fn family_of_storyboard(sb: &serde_json::Value) -> Family {
     match sb.get("style").and_then(|v| v.as_str()) {
         Some("stickman-split-comedy") => return Family::StickmanSplit,
         Some("stickman-stage-pan") => return Family::StickmanStagePan,
+        Some("aigeek-blueprint") => return Family::Blueprint,
         _ => {}
     }
     if sb
@@ -176,6 +192,7 @@ pub fn family_of_project(project: &Path) -> Family {
     match project_preset(project).as_deref() {
         Some("stickman-split-comedy") => return Family::StickmanSplit,
         Some("stickman-stage-pan") => return Family::StickmanStagePan,
+        Some("aigeek-blueprint") => return Family::Blueprint,
         Some(_) => return Family::Cards,
         None => {}
     }
@@ -192,13 +209,14 @@ pub fn family_of_project(project: &Path) -> Family {
 pub fn steps_for_project(project: &Path) -> Vec<Step> {
     match family_of_project(project) {
         Family::Cards => steps(),
+        Family::Blueprint => steps_of(BLUEPRINT_STEPS),
         _ => steps_of(STICKMAN_STEPS),
     }
 }
 
 /// Bước cần python của voiceclone: `voiceover`/`clone` có `torch`,
-/// `vieneu`; `engine` stickman cần `Pillow`/`numpy` — python hệ thống
-/// không có hai gói này.
+/// `vieneu`; `engine` của preset (stickman, blueprint) cần
+/// `Pillow`/`numpy`/`opencv` — python hệ thống không có các gói này.
 fn needs_venv(step: &str) -> bool {
     matches!(step, "voiceover" | "clone" | "engine")
 }
@@ -384,7 +402,7 @@ pub fn invocation(p: &Paths, step: &str, a: &StepArgs) -> Result<Invocation, Str
 
     if step == "engine" {
         let (preset, script) = family_of_project(&project).engine().ok_or_else(|| {
-            "Bước engine chỉ dùng cho preset stickman — storyboard này không thuộc họ stickman.".to_string()
+            "Bước engine chỉ dùng cho preset có engine riêng (stickman, aigeek-blueprint) — dự án này thuộc họ cards.".to_string()
         })?;
         let engine_path = p
             .repo
@@ -394,7 +412,7 @@ pub fn invocation(p: &Paths, step: &str, a: &StepArgs) -> Result<Invocation, Str
             .join(script);
         if !engine_path.is_file() {
             return Err(format!(
-                "Không thấy engine stickman: {}",
+                "Không thấy engine của preset: {}",
                 engine_path.display()
             ));
         }

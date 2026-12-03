@@ -560,6 +560,70 @@ fn ghi_preset_vao_meta_giu_nguyen_cac_truong_khac() {
     assert_eq!(meta["width"], 1920);
 }
 
+// ---------------------------------------------------------------------------
+// Họ blueprint — engine riêng qua cầu nối app_bridge.py
+// ---------------------------------------------------------------------------
+
+#[test]
+fn du_an_blueprint_meta_preset_dung_buoc_engine_va_bridge() {
+    // Ca thật ten-lua-spacex-kich-thuoc: meta ghi preset aigeek-blueprint,
+    // storyboard beats là card blueprint-* -> phải vào nhánh engine qua
+    // app_bridge.py, không rơi vào họ cards (cards.py không có style này).
+    let (p, d) = tmp_paths("bp-meta");
+    let a = step_args_for_test(&p, "demo-blueprint");
+    fs::create_dir_all(a.project.join("assets")).unwrap();
+    fs::write(
+        a.project.join("storyboard.json"),
+        r#"{"style":"aigeek-blueprint","theme":"cyanotype","lang":"vi","beats":[{"card":"blueprint-title","from":1,"to":1,"slots":{},"images":{},"config":{"intent":"title"}}]}"#,
+    )
+    .unwrap();
+    fs::write(a.project.join("assets").join("vo.wav"), b"RIFF").unwrap();
+    stub_engine(&p, "aigeek-blueprint", "app_bridge.py");
+    assert!(record_project_preset_for_test(&a.project, "aigeek-blueprint"));
+
+    let ids: Vec<String> = steps_for_project_for_test(&a.project)
+        .into_iter()
+        .map(|(id, _)| id)
+        .collect();
+    assert_eq!(
+        ids,
+        vec!["voiceover", "mix", "assets", "engine", "package", "qa"]
+    );
+
+    let inv = invocation_for_test(&p, "engine", &a).unwrap();
+    assert!(inv.args[0].ends_with("app_bridge.py"));
+    assert_eq!(inv.args[1], "full");
+    let out = inv.args.iter().position(|x| x == "--out").unwrap();
+    assert_eq!(
+        PathBuf::from(&inv.args[out + 1]),
+        d.join("output/demo-blueprint/demo-blueprint.mp4")
+    );
+    let voice = inv.args.iter().position(|x| x == "--voice").unwrap();
+    assert_eq!(
+        PathBuf::from(&inv.args[voice + 1]),
+        a.project.join("assets").join("vo.wav")
+    );
+}
+
+#[test]
+fn du_an_blueprint_style_preset_khong_meta_van_vao_engine() {
+    // Dự án chưa có meta: style = aigeek-blueprint trong storyboard cũng
+    // đủ để định tuyến sang engine blueprint.
+    let (p, _d) = tmp_paths("bp-style");
+    let a = step_args_for_test(&p, "demo-bp-style");
+    fs::create_dir_all(a.project.join("assets")).unwrap();
+    fs::write(
+        a.project.join("storyboard.json"),
+        r#"{"style":"aigeek-blueprint","theme":"cyanotype","beats":[{"card":"blueprint-stat","from":1,"to":1,"slots":{},"images":{},"config":{"intent":"stat"}}]}"#,
+    )
+    .unwrap();
+    fs::write(a.project.join("assets").join("vo.wav"), b"RIFF").unwrap();
+    stub_engine(&p, "aigeek-blueprint", "app_bridge.py");
+
+    let inv = invocation_for_test(&p, "engine", &a).unwrap();
+    assert!(inv.args[0].ends_with("app_bridge.py"));
+}
+
 #[test]
 fn du_an_vox_giu_nguyen_cum_cards_lint_render() {
     let (p, _d) = tmp_paths("stk-vox");
@@ -593,7 +657,7 @@ fn buoc_engine_tren_du_an_vox_thi_bao_loi() {
     )
     .unwrap();
     let err = invocation_for_test(&p, "engine", &a).unwrap_err();
-    assert!(err.contains("stickman"), "thông báo: {err}");
+    assert!(err.contains("engine riêng"), "thông báo: {err}");
 }
 
 #[test]
