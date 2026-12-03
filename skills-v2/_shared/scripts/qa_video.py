@@ -5,6 +5,8 @@
 
 Đo:
   - Độ lớn tổng (mục tiêu -14 LUFS ± 1,5) và độ sống động (LRA; < 3 LU = phẳng, đều đều).
+    Họ engine riêng (preset stickman / blueprint / FDI ghi trong meta.json của dự án) tự trộn
+    tiếng với nền drone/pulse hằng số theo thiết kế — bỏ qua mục LRA cho các preset đó.
   - Khoảng nghỉ của giọng: lấy từ assets/timing.json nếu có --project, không thì ước lượng từ đường bao âm lượng.
     Đạt: ≥ 70% khoảng giữa câu ≥ 0,6 s; không đoạn nào đọc liền > 15 s không nghỉ.
   - Hình đứng yên: đoạn hình không đổi > 3,5 s (người xem rời đi). Đạt: không có đoạn nào.
@@ -239,6 +241,40 @@ def check_word_swap_overflow(proj_files):
     return issues
 
 
+# Preset có engine riêng tự trộn tiếng (nền drone/pulse hằng số theo thiết kế
+# của preset, không qua mix_audio.py --acts của họ cards): LRA thấp là đúng
+# thiết kế, không phải lỗi — qa bỏ qua CHỈ mục LRA cho các preset này.
+ENGINE_NATIVE_PRESETS = {
+    "stickman-split-comedy",
+    "stickman-stage-pan",
+    "aigeek-blueprint",
+    "explained-fdi-timeline",
+}
+
+
+def project_preset(proj):
+    """Preset của dự án: meta.json trước (pipeline ghi lúc scaffold/soạn),
+    thiếu thì rơi về `style` trong storyboard.json — cùng thứ tự ưu tiên
+    với family_of_project phía app. Không đọc được thì trả None (họ cards)."""
+    if not proj:
+        return None
+    try:
+        meta = json.load(open(os.path.join(proj, "meta.json"), encoding="utf-8"))
+        preset = str(meta.get("preset") or "").strip()
+        if preset:
+            return preset
+    except Exception:
+        pass
+    try:
+        sb = json.load(open(os.path.join(proj, "storyboard.json"), encoding="utf-8"))
+        style = str(sb.get("style") or "").strip()
+        if style:
+            return style
+    except Exception:
+        pass
+    return None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("video", nargs="?", help="Đường dẫn video MP4 (bỏ qua nếu dùng --html-only)")
@@ -259,7 +295,11 @@ def main():
             if abs(i + 14) > 1.5:
                 fails.append(f"độ lớn {i:.1f} LUFS lệch mục tiêu -14 → chạy mix_audio.py")
             if lra < 3.0:
-                fails.append(f"âm thanh phẳng (LRA {lra:.1f} < 3): nhạc một màu, không có hồi → mix_audio.py --acts")
+                preset = project_preset(a.project)
+                if preset in ENGINE_NATIVE_PRESETS:
+                    rep.append(f"LRA {lra:.1f} < 3: bỏ qua mục nhạc theo hồi — preset {preset} thuộc họ engine riêng, tự trộn tiếng (nền hằng số theo thiết kế)")
+                else:
+                    fails.append(f"âm thanh phẳng (LRA {lra:.1f} < 3): nhạc một màu, không có hồi → mix_audio.py --acts")
 
         tpath = os.path.join(a.project, "assets", "timing.json") if a.project else ""
         if tpath and os.path.exists(tpath):
