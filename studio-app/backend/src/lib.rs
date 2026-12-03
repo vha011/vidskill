@@ -308,6 +308,15 @@ enum CardsOutcome {
     Fallback(Option<String>),
 }
 
+/// Engine server compile được coi là THẬT: có khai báo rõ ràng và không phải
+/// bản stub. Server chưa có kit ghép card thật trả HTTP 200 kèm bundle stub
+/// với engine "fallback"; thiếu header thì `compile()` nhận "unknown" — cả
+/// hai đều không được chấp nhận, phải rơi về `cards.py` local.
+fn is_real_engine(engine: &str) -> bool {
+    let e = engine.trim();
+    !e.is_empty() && !e.eq_ignore_ascii_case("fallback") && !e.eq_ignore_ascii_case("unknown")
+}
+
 /// Bước `cards`: ưu tiên biên dịch trên Thin Server (`POST /api/v1/compile`,
 /// plan Phase 3B mục 4). Mọi lý do rơi về `cards.py` local đều được ghi vào
 /// log của bước qua event `pipeline:line` — không rơi im lặng.
@@ -369,26 +378,36 @@ fn server_cards(app: &tauri::AppHandle, sa: &pipeline::StepArgs, run_id: &str) -
         &durations,
     ));
     match result {
-        Ok((zip_bytes, engine)) => match extract_bundle(&zip_bytes, &sa.project) {
-            Ok(n) => {
+        Ok((zip_bytes, engine)) => {
+            if !is_real_engine(&engine) {
                 emit_line(format!(
-                    "Server compile xong (engine {engine}) — {n} file vào thư mục dự án."
+                    "Server compile trả bundle STUB (engine \"{engine}\") — server chưa có engine ghép card thật, chuyển sang ghép card local bằng cards.py."
                 ));
-                let _ = app.emit(
-                    "pipeline:done",
-                    pipeline::DoneEvent {
-                        run_id: run_id.to_string(),
-                        step: "cards".to_string(),
-                        code: Some(0),
-                        cancelled: false,
-                        secs: started.elapsed().as_secs_f64(),
-                    },
-                );
-                CardsOutcome::Done
+                return CardsOutcome::Fallback(Some(format!(
+                    "server trả bundle stub (engine {engine})"
+                )));
             }
-            Err(e) => {
-                emit_line(format!("Giải nén bundle server lỗi ({e}) — chuyển sang cards.py local."));
-                CardsOutcome::Fallback(Some(format!("giải nén bundle server lỗi: {e}")))
+            match extract_bundle(&zip_bytes, &sa.project) {
+                Ok(n) => {
+                    emit_line(format!(
+                        "Server compile xong (engine {engine}) — {n} file vào thư mục dự án."
+                    ));
+                    let _ = app.emit(
+                        "pipeline:done",
+                        pipeline::DoneEvent {
+                            run_id: run_id.to_string(),
+                            step: "cards".to_string(),
+                            code: Some(0),
+                            cancelled: false,
+                            secs: started.elapsed().as_secs_f64(),
+                        },
+                    );
+                    CardsOutcome::Done
+                }
+                Err(e) => {
+                    emit_line(format!("Giải nén bundle server lỗi ({e}) — chuyển sang cards.py local."));
+                    CardsOutcome::Fallback(Some(format!("giải nén bundle server lỗi: {e}")))
+                }
             }
         },
         Err(e) => {
@@ -1572,7 +1591,7 @@ pub mod testing {
 
 #[cfg(test)]
 mod tests {
-    use super::{beat_durations_from, compile_storyboard};
+    use super::{beat_durations_from, compile_storyboard, is_real_engine};
 
     #[test]
     fn beat_durations_are_a_per_beat_list() {
@@ -1612,5 +1631,15 @@ mod tests {
         assert_eq!(sent["beats"][2]["to"], 57);
         // The project's own storyboard is untouched.
         assert_eq!(storyboard["beats"][1]["to"], 30);
+    }
+
+    #[test]
+    fn real_engine_rejects_stub_and_unknown() {
+        assert!(!is_real_engine("fallback"));
+        assert!(!is_real_engine(" FALLBACK "));
+        assert!(!is_real_engine(""));
+        assert!(!is_real_engine("unknown"));
+        assert!(is_real_engine("cards-v2"));
+        assert!(is_real_engine("hyperframes"));
     }
 }
