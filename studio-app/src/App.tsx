@@ -249,13 +249,14 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
     }
   }, [reloadShowreels]);
 
-  // Watcher phía Rust thấy .mp4 mới trong output/ → nạp lại và mở video đó.
+  // Watcher phía Rust thấy .mp4 mới trong output/ → chỉ nạp lại danh sách,
+  // KHÔNG tự chuyển video đang xem: refresh() giữ selection theo đường dẫn,
+  // chỉ rơi về video đầu khi chưa chọn gì hoặc file đang chọn đã bị xoá.
   useEffect(() => {
     let un: (() => void) | undefined;
     void api
-      .onVideoReady((item) => {
+      .onVideoReady(() => {
         void refresh();
-        setActivePath(item.path);
       })
       .then((u) => {
         un = u;

@@ -38,13 +38,17 @@ export default function VideoPlayerPanel({
   const [loading, setLoading] = useState(false);
 
   const active = videos.find((v) => v.path === activePath) ?? null;
+  const activeRef = useRef<VideoItem | null>(null);
+  activeRef.current = active;
 
-  // Nạp URL video khi slug đổi
+  // Nạp URL video — khoá theo CHUỖI activePath, không theo object `active`:
+  // mỗi lần danh sách được nạp lại, backend trả object mới cho cùng một file,
+  // nếu khoá theo object thì effect chạy lại, reset vị trí phát và nạp lại
+  // video dù người dùng vẫn đang xem đúng file đó.
   useEffect(() => {
     let cancelled = false;
-    if (!active) {
+    if (!activePath || !activeRef.current) {
       setUrl(null);
-      setQaImg(null);
       return;
     }
     setLoading(true);
@@ -53,18 +57,10 @@ export default function VideoPlayerPanel({
     setDuration(0);
     (async () => {
       try {
-        const u = await api.videoUrl(active.path);
+        const u = await api.videoUrl(activePath);
         if (cancelled) return;
         setUrl(u || null);
         if (!u) onToast("Không mở được video (file không nằm trong <ROOT>)", "err");
-        // Ảnh QA: list_videos đã biết đường dẫn chính xác → dùng luôn, khỏi dò lại
-        if (active.qa_path) {
-          const q = await api.videoUrl(active.qa_path);
-          if (!cancelled) setQaImg(q);
-        } else {
-          const q = await api.qaUrl(active.slug);
-          if (!cancelled) setQaImg(q);
-        }
       } catch (e) {
         if (!cancelled) onToast(String(e), "err");
       } finally {
@@ -74,7 +70,36 @@ export default function VideoPlayerPanel({
     return () => {
       cancelled = true;
     };
-  }, [active, onToast]);
+  }, [activePath, onToast]);
+
+  // Ảnh QA đi kèm — nạp theo qa_path/slug của video đang chọn, tách khỏi
+  // effect video để ảnh xuất hiện sau bước qa không đụng vào playback.
+  const qaPath = active?.qa_path ?? null;
+  const activeSlug = active?.slug ?? null;
+  useEffect(() => {
+    let cancelled = false;
+    if (!activePath) {
+      setQaImg(null);
+      return;
+    }
+    (async () => {
+      try {
+        // Ảnh QA: list_videos đã biết đường dẫn chính xác → dùng luôn, khỏi dò lại
+        if (qaPath) {
+          const q = await api.videoUrl(qaPath);
+          if (!cancelled) setQaImg(q);
+        } else if (activeSlug) {
+          const q = await api.qaUrl(activeSlug);
+          if (!cancelled) setQaImg(q);
+        }
+      } catch {
+        /* ảnh QA lỗi thì bỏ qua — không chặn video */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [activePath, qaPath, activeSlug]);
 
   const toggle = useCallback(() => {
     const v = videoRef.current;
