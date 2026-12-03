@@ -110,15 +110,19 @@ pub fn family_of_storyboard(sb: &serde_json::Value) -> Family {
     {
         return Family::StickmanSplit;
     }
+    // Beat stage-pan luôn có `speaker` + cảm xúc của hai nhân vật. Beat của
+    // illustrated-geo-route cũng mang `focus` nhưng không có speaker/cảm xúc,
+    // nên chỉ nhìn `focus` sẽ nhận nhầm geo-route sang engine stage-pan.
     let stage_pan = sb
         .get("beats")
         .and_then(|v| v.as_array())
         .is_some_and(|beats| {
             !beats.is_empty()
                 && beats.iter().all(|b| b.get("card").is_none())
+                && beats.iter().all(|b| b.get("speaker").is_some())
                 && beats
                     .iter()
-                    .any(|b| b.get("focus").is_some() || b.get("left_emotion").is_some())
+                    .any(|b| b.get("left_emotion").is_some() || b.get("right_emotion").is_some())
         });
     if stage_pan {
         Family::StickmanStagePan

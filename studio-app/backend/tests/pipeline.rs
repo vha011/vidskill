@@ -394,6 +394,30 @@ fn du_an_stickman_stage_pan_dung_stagepan_engine() {
 }
 
 #[test]
+fn du_an_geo_route_khong_bi_nhan_nham_sang_stage_pan() {
+    // Beat của illustrated-geo-route cũng có `focus` nhưng không có
+    // speaker/cảm xúc — phải ở họ cards, không được chạy stagepan_engine.
+    let (p, _d) = tmp_paths("geo-route");
+    let a = step_args_for_test(&p, "demo-geo");
+    fs::create_dir_all(&a.project).unwrap();
+    fs::write(
+        a.project.join("storyboard.json"),
+        r#"{"slug":"demo-geo","beats":[{"duration":3.0,"focus":"hub-a","route_progress":0.5,"show_title":true,"stickers":[],"text":"Đi thôi","zoom":1.2}]}"#,
+    )
+    .unwrap();
+    let ids: Vec<String> = steps_for_project_for_test(&a.project)
+        .into_iter()
+        .map(|(id, _)| id)
+        .collect();
+    assert_eq!(
+        ids,
+        vec![
+            "voiceover", "mix", "assets", "cards", "lint", "render", "package", "qa"
+        ]
+    );
+}
+
+#[test]
 fn du_an_vox_giu_nguyen_cum_cards_lint_render() {
     let (p, _d) = tmp_paths("stk-vox");
     let a = step_args_for_test(&p, "demo-vox");
