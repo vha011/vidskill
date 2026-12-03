@@ -958,18 +958,16 @@ textarea:focus {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: transparent;
+  background: var(--accent);
   border: none;
+  border-radius: 12px;
   box-shadow: none;
-  color: var(--accent);
+  color: #fff;
   cursor: pointer;
-  transition: filter 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
+  transition: opacity 0.15s ease;
 }
 
-.composer .composer-send:hover:not(:disabled) {
-  filter: brightness(1.2) drop-shadow(0 0 6px rgba(203, 247, 62, 0.45));
-  transform: scale(1.07);
-}
+/* Hover KHÔNG đổi hình thức (Voic chốt): không scale, không phát sáng. */
 
 .composer .composer-send:disabled {
   opacity: 0.35;
