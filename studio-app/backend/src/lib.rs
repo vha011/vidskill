@@ -238,6 +238,7 @@ async fn run_step(
                 let _ = app2.emit("pipeline:error", (rid.clone(), step.clone(), e));
                 return;
             }
+            let mut sa_step = sa.clone();
             if step == "cards" {
                 match server_cards(&app2, &sa, &rid) {
                     CardsOutcome::Done => continue,
@@ -245,10 +246,17 @@ async fn run_step(
                         if reason.is_some() {
                             cards_server_error = reason;
                         }
+                        // Đường local phải build bằng BẢN SAO storyboard đã
+                        // chuẩn hoá style (id preset → style engine của kit
+                        // mà cards.py tra được); file storyboard.json gốc
+                        // của dự án giữ nguyên.
+                        if let Some(local_sb) = prepare_local_storyboard(&app2, &sa, &rid) {
+                            sa_step.storyboard_json = Some(local_sb);
+                        }
                     }
                 }
             }
-            let inv = match pipeline::invocation(&p, &step, &sa) {
+            let inv = match pipeline::invocation(&p, &step, &sa_step) {
                 Ok(i) => i,
                 Err(e) => {
                     let _ = app2.emit("pipeline:error", (rid.clone(), step.clone(), e));
@@ -315,6 +323,101 @@ enum CardsOutcome {
 fn is_real_engine(engine: &str) -> bool {
     let e = engine.trim();
     !e.is_empty() && !e.eq_ignore_ascii_case("fallback") && !e.eq_ignore_ascii_case("unknown")
+}
+
+/// Style engine mà `cards.py` tra trực tiếp trong registry của kit
+/// (`style-library/registry.json` — hiện có `vox-explainer`, `kallaway`).
+/// Storyboard do app tự soạn (story.rs `plan_beats`) luôn mang sẵn style
+/// engine; nhưng storyboard do runner AI viết có thể mang id preset ở
+/// trường `style` (vd `explained-cartoon-story-hyd`) — cards.py không hiểu
+/// id preset và chết với "Không có style '<preset>'". Ánh xạ: giữ nguyên
+/// nếu đã là style của kit; nếu các beat dùng card `vox-explainer.*` thì
+/// style engine là `vox-explainer` (đúng style story.rs đóng dấu cho bộ
+/// card Vox, cũng là preset mặc định của đường compile server). Không suy
+/// được thì `None`.
+fn local_engine_style(storyboard: &serde_json::Value) -> Option<String> {
+    let current = storyboard
+        .get("style")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .trim()
+        .to_string();
+    if current == "vox-explainer" || current == "kallaway" {
+        return Some(current);
+    }
+    let uses_vox_cards = storyboard
+        .get("beats")
+        .and_then(|v| v.as_array())
+        .map(|beats| {
+            beats.iter().any(|b| {
+                b.get("card")
+                    .and_then(|v| v.as_str())
+                    .map(|c| c.starts_with("vox-explainer."))
+                    .unwrap_or(false)
+            })
+        })
+        .unwrap_or(false);
+    if uses_vox_cards {
+        Some("vox-explainer".to_string())
+    } else {
+        None
+    }
+}
+
+/// Khi bước `cards` rơi về đường local: nếu `storyboard.json` mang id
+/// preset ở trường `style`, ghi BẢN SAO `storyboard.local.json` trong thư
+/// mục dự án với `style` đã chuẩn hoá sang style engine của kit (file gốc
+/// giữ nguyên) và trả về đường dẫn bản sao để `invocation` dùng cho
+/// cards.py. Trả `None` khi style đã hợp lệ, không suy được style engine,
+/// hoặc đọc/ghi lỗi — khi đó đường local dùng file gốc như cũ và cards.py
+/// tự báo lỗi của nó.
+fn prepare_local_storyboard(
+    app: &tauri::AppHandle,
+    sa: &pipeline::StepArgs,
+    run_id: &str,
+) -> Option<std::path::PathBuf> {
+    let emit_line = |text: String| {
+        let _ = app.emit(
+            "pipeline:line",
+            pipeline::LineEvent {
+                run_id: run_id.to_string(),
+                step: "cards".to_string(),
+                stream: "stdout".to_string(),
+                text,
+            },
+        );
+    };
+    let src = sa.project.join("storyboard.json");
+    let raw = std::fs::read_to_string(&src).ok()?;
+    let mut storyboard: serde_json::Value = serde_json::from_str(&raw).ok()?;
+    let current = storyboard
+        .get("style")
+        .and_then(|v| v.as_str())
+        .unwrap_or("")
+        .to_string();
+    let engine = local_engine_style(&storyboard)?;
+    if engine == current {
+        return None;
+    }
+    storyboard["style"] = serde_json::json!(engine);
+    let dest = sa.project.join("storyboard.local.json");
+    let written = serde_json::to_string_pretty(&storyboard)
+        .map_err(|e| e.to_string())
+        .and_then(|text| std::fs::write(&dest, text).map_err(|e| e.to_string()));
+    match written {
+        Ok(()) => {
+            emit_line(format!(
+                "Storyboard mang style preset \"{current}\" — cards.py chỉ tra style engine của kit. Đã tạo bản sao storyboard.local.json với style \"{engine}\" cho đường local; file storyboard.json gốc giữ nguyên."
+            ));
+            Some(dest)
+        }
+        Err(e) => {
+            emit_line(format!(
+                "Không ghi được bản sao storyboard đã chuẩn hoá style ({e}) — dùng storyboard.json gốc."
+            ));
+            None
+        }
+    }
 }
 
 /// Bước `cards`: ưu tiên biên dịch trên Thin Server (`POST /api/v1/compile`,
@@ -1591,7 +1694,7 @@ pub mod testing {
 
 #[cfg(test)]
 mod tests {
-    use super::{beat_durations_from, compile_storyboard, is_real_engine};
+    use super::{beat_durations_from, compile_storyboard, is_real_engine, local_engine_style};
 
     #[test]
     fn beat_durations_are_a_per_beat_list() {
@@ -1641,5 +1744,26 @@ mod tests {
         assert!(!is_real_engine("unknown"));
         assert!(is_real_engine("cards-v2"));
         assert!(is_real_engine("hyperframes"));
+    }
+
+    #[test]
+    fn local_engine_style_maps_preset_ids_to_kit_styles() {
+        // Style đã là style engine của kit → giữ nguyên.
+        let sb = serde_json::json!({"style": "vox-explainer", "beats": []});
+        assert_eq!(local_engine_style(&sb).as_deref(), Some("vox-explainer"));
+        let sb = serde_json::json!({"style": "kallaway", "beats": []});
+        assert_eq!(local_engine_style(&sb).as_deref(), Some("kallaway"));
+        // Storyboard mang id preset nhưng dùng card vox-explainer.* → vox-explainer.
+        let sb = serde_json::json!({
+            "style": "explained-cartoon-story-hyd",
+            "beats": [{"card": "vox-explainer.t1.section.stacked", "from": 1, "to": 2}]
+        });
+        assert_eq!(local_engine_style(&sb).as_deref(), Some("vox-explainer"));
+        // Id preset + card lạ → không suy được, để cards.py tự báo lỗi.
+        let sb = serde_json::json!({
+            "style": "some-other-preset",
+            "beats": [{"card": "other.t1.x", "from": 1, "to": 2}]
+        });
+        assert_eq!(local_engine_style(&sb), None);
     }
 }
