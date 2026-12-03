@@ -99,6 +99,12 @@ export default function ServerSettings({ open, onClose, onToast, onLockDetected 
   const activate = async () => {
     setBusy(true);
     try {
+      // Có key mới / địa chỉ mới đang gõ dở thì lưu trước để kích hoạt dùng
+      // đúng giá trị vừa nhập (cùng mẫu testRouter đã dùng cho AI settings).
+      if (key.trim() || (view && baseUrl !== view.base_url)) {
+        await api.serverSetSettings(baseUrl, key.trim() ? key : null);
+        setKey("");
+      }
       const v = await api.serverActivate();
       setView(v);
       onToast("Đã kích hoạt Media Server");
@@ -115,6 +121,15 @@ export default function ServerSettings({ open, onClose, onToast, onLockDetected 
       setBusy(false);
     }
   };
+
+  // Nút Kích hoạt chỉ mờ khi ĐÃ kích hoạt và không có thay đổi nào đang chờ
+  // kích hoạt lại: gõ key mới hoặc sửa địa chỉ server là nút sáng lại ngay
+  // (đường thoát khi đổi key/máy — không bao giờ tự khóa). Chưa kích hoạt
+  // hoặc vừa kích hoạt lỗi thì nút luôn bấm được.
+  const pendingKey = key.trim() !== "";
+  const activateDirty = pendingKey || (view !== null && baseUrl !== view.base_url);
+  const activateDisabled =
+    busy || (!view?.has_key && !pendingKey) || (view?.connected === true && !activateDirty);
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -195,7 +210,7 @@ export default function ServerSettings({ open, onClose, onToast, onLockDetected 
               <button className="primary" disabled={busy} onClick={() => void save()}>
                 Lưu cấu hình
               </button>
-              <button className="primary" disabled={busy || !view.has_key} onClick={() => void activate()}>
+              <button className="primary" disabled={activateDisabled} onClick={() => void activate()}>
                 Kích hoạt
               </button>
             </div>
