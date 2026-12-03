@@ -75,6 +75,8 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
   const [progress, setProgress] = useState<ProgressLine[]>([]);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
+  /** Nhãn pha đang chạy của send() — hiện ở thanh trạng thái trong khung chat. */
+  const [sendPhase, setSendPhase] = useState<string | null>(null);
 
   // ---------- tầng 3 ----------
   const [voiceId, setVoiceId] = useState<string | null>(() => readLS(LS_VOICE));
@@ -328,7 +330,12 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
         toast("Chưa có dự án — gửi câu lệnh trước để Studio tạo thư mục dự án.", "err");
         return;
       }
-      void pipe.run({ step: stepId, slug, chain, quality: "standard" });
+      if (pipe.busy) return;
+      void pipe
+        .run({ step: stepId, slug, chain, quality: "standard" })
+        .then(({ error }) => {
+          if (error) toast(`Không chạy được bước: ${error}`, "err");
+        });
     },
     [pipe, slug, toast],
   );
@@ -340,11 +347,14 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
    * `parse_command` phía Rust bóc các trường; slug lấy từ chủ đề.
    */
   const send = useCallback(async () => {
+    // Chốt chặn gửi trùng: đang soạn/dựng thì ô chat khoá, send() cũng không vào.
+    if (busy || pipe.busy) return;
     const text = draft.trim();
     if (!text) return;
     setMessages((m) => [...m, newMsg("user", text)]);
     setDraft("");
     setBusy(true);
+    setSendPhase("Đang xử lý yêu cầu");
     const addLine = (t: string, kind: ProgressLine["kind"]) =>
       setProgress((p) => [...p, { id: Math.random().toString(36).slice(2, 9), text: t, kind }]);
 
@@ -362,19 +372,28 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
             `Đã sửa **${slug}**:\n\n${res.summary.map((l) => `- ${l}`).join("\n")}\n\nĐang dựng lại video…`,
           ),
         ]);
-        const rid = await pipe.run({
+        const { id: rid, error: runErr } = await pipe.run({
           step: "voiceover",
           slug,
           chain: true,
           quality: "standard",
           theme: theme?.id ?? null,
         });
-        if (rid) addLine("• Đã bắt đầu dựng lại — theo dõi ở bảng Bước.", "step");
+        if (rid) {
+          addLine("• Đã bắt đầu dựng lại — theo dõi ở bảng Bước.", "step");
+        } else {
+          addLine(`✗ Không bắt đầu được dây chuyền: ${runErr ?? "lỗi không rõ"}`, "err");
+          setMessages((m) => [
+            ...m,
+            newMsg("assistant", `Đã sửa kịch bản nhưng **không dựng lại được**: ${runErr ?? "lỗi không rõ"}`),
+          ]);
+        }
       } catch (e) {
         addLine(`✗ ${String(e)}`, "err");
         setMessages((m) => [...m, newMsg("assistant", `Không sửa được: ${String(e)}`)]);
       } finally {
         setBusy(false);
+        setSendPhase(null);
       }
       return;
     }
@@ -392,6 +411,7 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
           ),
         ]);
         setBusy(false);
+        setSendPhase(null);
         return;
       }
 
@@ -401,6 +421,7 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
 
       // Tạo thư mục dự án từ template của preset (nếu chưa có).
       if (!slug) {
+        setSendPhase("Đang tạo dự án");
         const skill = preset?.id ?? "explained-vox-cards";
         addLine(`• Tạo dự án từ preset “${skill}”…`, "dim");
         // `new-project` chỉ nhận theme khi preset có thư mục themes/; theme Vox là của
@@ -416,6 +437,7 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
 
       // Soạn script.json + storyboard.json TRƯỚC khi sinh giọng: build_voiceover.py
       // cần script.json, còn cards.py cần storyboard.json trỏ đúng số câu.
+      setSendPhase("Đang soạn kịch bản");
       addLine("• Soạn kịch bản (script.json + storyboard.json)…", "step");
       // Đã cấu hình Thin Server → Create Agent soạn từ skill tối giản của
       // server; chưa cấu hình → khuôn tất định local như trước (Phase 3B).
@@ -455,13 +477,23 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
         }
       }
 
-      const rid = await pipe.run({
+      const { id: rid, error: runErr } = await pipe.run({
         step: "voiceover",
         slug: targetSlug,
         chain: true,
         quality: "standard",
         theme: usedTheme,
       });
+      if (!rid) {
+        addLine(`✗ Không bắt đầu được dây chuyền: ${runErr ?? "lỗi không rõ"}`, "err");
+        setMessages((m) => [
+          ...m,
+          newMsg(
+            "assistant",
+            `Kịch bản đã soạn xong (${nCau} câu) nhưng **không bắt đầu được dây chuyền dựng**: ${runErr ?? "lỗi không rõ"}`,
+          ),
+        ]);
+      }
       if (rid) {
         addLine("• Đã bắt đầu dây chuyền — theo dõi ở bảng Bước.", "step");
         setMessages((m) => [
@@ -484,8 +516,9 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
       setMessages((m) => [...m, newMsg("assistant", `Không chạy được: ${String(e)}`)]);
     } finally {
       setBusy(false);
+      setSendPhase(null);
     }
-  }, [draft, pipe, preset, slug, theme, voice, toast]);
+  }, [busy, draft, pipe, preset, slug, theme, voice, toast]);
 
   const newSession = useCallback(() => {
     setMessages([]);
@@ -568,6 +601,14 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
       onToast={toast}
     />
   );
+  const runningStep = pipe.steps.find((s) => pipe.state[s.id]?.status === "running");
+  const workLabel = busy
+    ? (sendPhase ?? "Đang xử lý yêu cầu")
+    : pipe.busy
+      ? runningStep
+        ? `Đang chạy bước: ${runningStep.label.replace(/\s*\(.*\)\s*$/, "")}`
+        : "Đang khởi động dây chuyền"
+      : null;
   const chatPanel = (
     <ChatPanel
       messages={messages}
@@ -577,6 +618,8 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
       onSend={() => void send()}
       onNewSession={newSession}
       busy={busy || pipe.busy}
+      workLabel={workLabel}
+      workError={busy || pipe.busy ? null : pipe.error}
       steps={pipe.steps}
       stepState={pipe.state}
       env={pipe.env}
