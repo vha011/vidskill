@@ -194,32 +194,65 @@ def draw_meme_header(img: Image.Image, text: str, emoji: str, style: str, pal: d
     return (x0, y0, x1, y1 + (56 if emoji else 0))
 
 
-def draw_optional_subtitle(img: Image.Image, text: str, pal: dict) -> tuple[int, int, int, int]:
+def _wrap_words(words: list[str], font, draw, max_w: int) -> list[list[tuple[int, str]]]:
+    lines, cur, cur_text = [], [], ""
+    for idx, w in enumerate(words):
+        cand = (cur_text + " " + w).strip()
+        bw = draw.textbbox((0, 0), cand, font=font)[2]
+        if cur and bw > max_w:
+            lines.append(cur)
+            cur, cur_text = [(idx, w)], w
+        else:
+            cur.append((idx, w))
+            cur_text = cand
+    if cur:
+        lines.append(cur)
+    return lines
+
+
+def draw_karaoke_subtitle(img: Image.Image, text: str, local_t: float, duration: float, pal: dict) -> tuple[int, int, int, int]:
+    """Match stickman-split-comedy karaoke caption: uppercase 4-word chunks, active-word highlight, bold drop shadow."""
     if not text.strip():
         return (0, 0, 0, 0)
     draw = ImageDraw.Draw(img)
-    font = load_font("BeVietnamPro-ExtraBold.ttf", 46)
-    words = text.split()
-    lines, cur = [], ""
-    for w in words:
-        cand = (cur + " " + w).strip()
-        if cur and draw.textbbox((0, 0), cand, font=font)[2] > OUT_W - 140:
-            lines.append(cur)
-            cur = w
-        else:
-            cur = cand
-    if cur:
-        lines.append(cur)
-    y = int(OUT_H * 0.78)
-    ink = hex_rgb(pal["ink"])
-    min_x, max_x = OUT_W, 0
-    for li, ln in enumerate(lines[:2]):
-        bb = draw.textbbox((0, 0), ln, font=font)
-        lw = bb[2] - bb[0]
+    words = text.upper().split()
+    if not words:
+        return (0, 0, 0, 0)
+    chunk_size = 4
+    chunks = [words[i:i + chunk_size] for i in range(0, len(words), chunk_size)]
+    prog = max(0.0, min(0.999, local_t / max(0.05, duration)))
+    global_idx = int(prog * len(words))
+    chunk_idx = min(len(chunks) - 1, global_idx // chunk_size)
+    chunk_words = chunks[chunk_idx]
+    active_in_chunk = global_idx - chunk_idx * chunk_size
+
+    font = load_font("BeVietnamPro-ExtraBold.ttf", 54)
+    max_w = OUT_W - 140
+    lines = _wrap_words(chunk_words, font, draw, max_w)
+    if len(lines) > 2:
+        font = load_font("BeVietnamPro-ExtraBold.ttf", 44)
+        lines = _wrap_words(chunk_words, font, draw, max_w)
+
+    hi_col = hex_rgb(pal.get("sub_hi") or pal["accent"])
+    line_h = 68
+    total_h = len(lines) * line_h
+    base_y = int(OUT_H * 0.74) - total_h // 2
+    min_x, max_x, min_y, max_y = OUT_W, 0, OUT_H, 0
+    for li, line in enumerate(lines):
+        full_str = " ".join(w for _, w in line)
+        fb = draw.textbbox((0, 0), full_str, font=font)
+        lw = fb[2] - fb[0]
         x = (OUT_W - lw) // 2
+        y = base_y + li * line_h
         min_x, max_x = min(min_x, x), max(max_x, x + lw)
-        draw.text((x, y + li * 58), ln, font=font, fill=(255, 255, 255), stroke_width=7, stroke_fill=ink)
-    return (min_x, y, max_x, y + len(lines[:2]) * 58)
+        min_y, max_y = min(min_y, y), max(max_y, y + line_h)
+        for wi, w in line:
+            token = w + " "
+            fill = hi_col if wi == active_in_chunk else (255, 255, 255)
+            draw.text((x + 3, y + 6), w, font=font, fill=(0, 0, 0), stroke_width=8, stroke_fill=(0, 0, 0))
+            draw.text((x, y), w, font=font, fill=fill, stroke_width=7, stroke_fill=(14, 12, 12))
+            x += int(draw.textlength(token, font=font))
+    return (min_x, min_y, max_x, max_y)
 
 
 def init_assets(sb: dict) -> dict:
@@ -333,8 +366,8 @@ def render_frame_at(sb: dict, timeline: list[dict], t: float, assets: dict) -> t
         plan["header_style"], pal,
     )
     sub_box = (0, 0, 0, 0)
-    if sb.get("show_subtitles", False) and beat.get("text"):
-        sub_box = draw_optional_subtitle(frame, beat["text"], pal)
+    if sb.get("show_subtitles", True) and beat.get("text"):
+        sub_box = draw_karaoke_subtitle(frame, beat["text"], local_t, beat["duration"], pal)
     return frame, {"header_box": header_box, "sub_box": sub_box, "beat_index": beat["index"]}
 
 
@@ -349,8 +382,10 @@ def check_storyboard(sb: dict) -> list[str]:
         sx0, sy0, sx1, sy1 = meta["sub_box"]
         if hx1 > hx0 and (hx0 < 24 or hx1 > OUT_W - 24 or hy0 < 60):
             errs.append(f"beat {b['index']}: header out of safe zone {meta['header_box']}")
-        if sx1 > sx0 and (sx0 < 30 or sx1 > OUT_W - 30 or sy1 > OUT_H - 160):
+        if sx1 > sx0 and (sx0 < 36 or sx1 > OUT_W - 36 or sy1 > OUT_H - 180):
             errs.append(f"beat {b['index']}: subtitle out of safe zone {meta['sub_box']}")
+        if hx1 > hx0 and sx1 > sx0 and hy1 >= sy0:
+            errs.append(f"beat {b['index']}: header overlaps subtitle")
     return errs
 
 
