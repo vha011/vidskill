@@ -6,6 +6,7 @@
 //! đúng vấn đề này và cho phép áp chặt "chỉ phát file nằm trong `<ROOT>`".
 
 use std::io::Read;
+use std::path::PathBuf;
 use std::sync::Mutex;
 
 use tauri::http::{Request, Response, StatusCode};
@@ -214,8 +215,28 @@ pub fn handle(ctx: &UriSchemeContext<'_, tauri::Wry>, req: &Request<Vec<u8>>) ->
         }
     };
 
-    // Ghép path tuyệt đối rồi kiểm tra nằm trong <ROOT>
-    let candidate = paths.root.join(&rel);
+    // Chọn gốc phục vụ theo segment đầu tiên: `__out__` = OUTPUT,
+    // `__rt__` = thư mục runtime, `__bd__` = bundled; không có tiền tố
+    // thì <ROOT> như trước (tương thích ngược).
+    let mut comps = rel.components();
+    let first = comps
+        .next()
+        .and_then(|c| c.as_os_str().to_str().map(str::to_string));
+    let (base, rel) = match first.as_deref() {
+        Some("__out__") => (paths.output.clone(), comps.collect::<PathBuf>()),
+        Some("__rt__") => match &paths.runtime {
+            Some(r) => (r.clone(), comps.collect::<PathBuf>()),
+            None => return error_response(StatusCode::NOT_FOUND, "Không có thư mục runtime"),
+        },
+        Some("__bd__") => match &paths.bundled {
+            Some(b) => (b.clone(), comps.collect::<PathBuf>()),
+            None => return error_response(StatusCode::NOT_FOUND, "Không có thư mục bundled"),
+        },
+        _ => (paths.root.clone(), rel.clone()),
+    };
+
+    // Ghép path tuyệt đối rồi kiểm tra nằm trong gốc đã chọn
+    let candidate = base.join(&rel);
     let canonical = match std::fs::canonicalize(&candidate) {
         Ok(c) => c,
         Err(_) => {
@@ -223,7 +244,7 @@ pub fn handle(ctx: &UriSchemeContext<'_, tauri::Wry>, req: &Request<Vec<u8>>) ->
             return error_response(StatusCode::NOT_FOUND, "Không tìm thấy file");
         }
     };
-    let root_canon = match std::fs::canonicalize(&paths.root) {
+    let root_canon = match std::fs::canonicalize(&base) {
         Ok(r) => r,
         Err(e) => return error_response(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string()),
     };

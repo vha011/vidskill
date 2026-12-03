@@ -124,12 +124,35 @@ pub fn file_url(p: &Paths, path: &str) -> Option<String> {
     }
     // So sánh trên dạng canonicalize của cả hai vế: `<ROOT>` có thể do
     // `canonicalize()` sinh ra (prefix `\\?\`) còn path truyền vào thì không.
-    let root = std::fs::canonicalize(&p.root).ok()?;
     let pb_canon = std::fs::canonicalize(&pb).ok()?;
-    let root_clean = strip_verbatim(&root);
     let pb_clean = strip_verbatim(&pb_canon);
-    let rel = pb_clean.strip_prefix(&root_clean).ok()?;
+    // Thử lần lượt các gốc: <ROOT> (không tiền tố), OUTPUT, runtime,
+    // bundled — protocol hiểu tiền tố segment tương ứng.
+    let mut bases: Vec<(PathBuf, &str)> = vec![(p.root.clone(), "")];
+    bases.push((p.output.clone(), "__out__"));
+    if let Some(r) = &p.runtime {
+        bases.push((r.clone(), "__rt__"));
+    }
+    if let Some(b) = &p.bundled {
+        bases.push((b.clone(), "__bd__"));
+    }
+    let mut found: Option<(&str, PathBuf)> = None;
+    for (base, tag) in &bases {
+        let Ok(base_canon) = std::fs::canonicalize(base) else {
+            continue;
+        };
+        let base_clean = strip_verbatim(&base_canon);
+        if let Ok(rel) = pb_clean.strip_prefix(&base_clean) {
+            found = Some((tag, rel.to_path_buf()));
+            break;
+        }
+    }
+    let (tag, rel) = found?;
     let mut s = String::from(MEDIA_URL_PREFIX);
+    if !tag.is_empty() {
+        s.push_str(tag);
+        s.push('/');
+    }
     let mut first = true;
     for part in rel.components() {
         if !first {

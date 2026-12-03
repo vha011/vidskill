@@ -4,6 +4,7 @@ mod media;
 mod muse_connect;
 mod pipeline;
 mod protocol;
+mod runtime_setup;
 mod server_client;
 mod watcher;
 pub mod story;
@@ -744,7 +745,7 @@ fn studio_settings_path(app: &tauri::AppHandle) -> Option<PathBuf> {
         .map(|d| d.join("studio-settings.json"))
 }
 
-fn load_output_override(app: &tauri::AppHandle) -> Option<PathBuf> {
+pub(crate) fn load_output_override(app: &tauri::AppHandle) -> Option<PathBuf> {
     let raw = std::fs::read_to_string(studio_settings_path(app)?).ok()?;
     let v: serde_json::Value = serde_json::from_str(&raw).ok()?;
     let p = PathBuf::from(v.get("output_dir")?.as_str()?);
@@ -1087,6 +1088,36 @@ pub fn run() {    let paths = config::detect();
                     p.output = out;
                 }
             }
+            // Resource dir của bản cài có thể chứa bundled/ (khai trong
+            // tauri.conf.json bundle.resources) — ưu tiên nó cho CODE nếu
+            // detect() chưa thấy.
+            if let Ok(rd) = app.path().resource_dir() {
+                let b = rd.join("bundled");
+                if b.join("skills-v2").is_dir() {
+                    if let Ok(mut p) = app.state::<Mutex<config::Paths>>().lock() {
+                        if p.bundled.is_none() {
+                            p.repo = b.clone();
+                            if b.join("editkit").is_dir() {
+                                p.kit = b.join("editkit");
+                            }
+                            if b.join("voiceclone").is_dir()
+                                && !p
+                                    .vieneu
+                                    .join(".venv")
+                                    .join("Scripts")
+                                    .join("python.exe")
+                                    .is_file()
+                            {
+                                p.vieneu = b.join("voiceclone");
+                            }
+                            if b.join("voice_samples").is_dir() {
+                                p.voice_samples = b.join("voice_samples");
+                            }
+                            p.bundled = Some(b);
+                        }
+                    }
+                }
+            }
             let paths = app.state::<Mutex<config::Paths>>().lock().unwrap().clone();
             watcher::start(app.handle().clone(), paths);
             Ok(())
@@ -1134,7 +1165,9 @@ pub fn run() {    let paths = config::detect();
             muse_connect::muse_open_login,
             muse_connect::muse_open_dashboard,
             muse_connect::muse_import_cookies,
-            muse_connect::muse_open_extensions
+            muse_connect::muse_open_extensions,
+            runtime_setup::runtime_status,
+            runtime_setup::runtime_setup
         ])
         .build(tauri::generate_context!())
         .expect("error while building Vidskill Studio");
@@ -1170,6 +1203,7 @@ pub mod testing {
                 output: t.output,
                 voice_samples: t.voice_samples,
                 runtime: None,
+                bundled: None,
             }
         }
     }

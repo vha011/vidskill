@@ -7,6 +7,7 @@ import MuseConnect from "./components/MuseConnect";
 import ServerSettings from "./components/ServerSettings";
 import { mergeServerPresets, PRESETS, VOICES, type Preset, type ThemeOption, type Voice } from "./data/catalog";
 import { api, displayPath, type PathsInfo, type VideoItem } from "./lib/api";
+import RuntimeGate from "./components/RuntimeSetup";
 import { usePipeline } from "./lib/pipeline";
 
 type Toast = { id: string; msg: string; kind: "ok" | "err" };
@@ -813,6 +814,10 @@ export default function App() {
   if (gate === "locked") {
     return <KeyLockScreen onUnlocked={() => setGate("open")} />;
   }
-  return <StudioShell onKeyLock={() => setGate("locked")} />;
+  return (
+    <RuntimeGate>
+      <StudioShell onKeyLock={() => setGate("locked")} />
+    </RuntimeGate>
+  );
 }
 

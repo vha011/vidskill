@@ -9,7 +9,7 @@
 //!
 //! Interpreter:
 //! * `build_voiceover.py` và `voice_clone.py` **bắt buộc** dùng python của venv
-//!   `<ROOT>/VieNeu-TTS/.venv/Scripts/python.exe` (có `vieneu`, `torch`, `soundfile`).
+//!   `<voiceclone>/.venv/Scripts/python.exe` (`p.vieneu`; có `vieneu`, `torch`, `soundfile`).
 //! * Các script còn lại chỉ cần stdlib + ffmpeg ⇒ dùng python nào cũng được;
 //!   ưu tiên venv để đồng nhất, fallback `python` trong PATH.
 
@@ -61,7 +61,7 @@ pub fn steps() -> Vec<Step> {
         .collect()
 }
 
-/// Bước cần python của VieNeu-TTS (có `torch`, `vieneu`).
+/// Bước cần python của voiceclone (có `torch`, `vieneu`).
 fn needs_venv(step: &str) -> bool {
     matches!(step, "voiceover" | "clone")
 }
@@ -83,14 +83,9 @@ fn script_for(step: &str) -> Option<&'static str> {
 // Phát hiện interpreter
 // ---------------------------------------------------------------------------
 
-/// Đường dẫn python của VieNeu-TTS, nếu có.
+/// Đường dẫn python của voiceclone, nếu có.
 pub fn venv_python(p: &Paths) -> Option<PathBuf> {
-    let v = p
-        .root
-        .join("VieNeu-TTS")
-        .join(".venv")
-        .join("Scripts")
-        .join("python.exe");
+    let v = p.vieneu.join(".venv").join("Scripts").join("python.exe");
     v.is_file().then_some(v)
 }
 
@@ -101,8 +96,8 @@ pub fn python_for(p: &Paths, step: &str) -> Result<PathBuf, String> {
     }
     if needs_venv(step) {
         return Err(format!(
-            "Không tìm thấy python của VieNeu-TTS tại {}. Cài đặt bằng `vidskill/setup_all.bat`.",
-            p.root.join("VieNeu-TTS/.venv/Scripts/python.exe").display()
+            "Không tìm thấy python của voiceclone (VieNeu-TTS) tại {}. App tự chuẩn bị runtime ở lần mở đầu — hãy mở lại app và để bước chuẩn bị chạy xong.",
+            p.vieneu.join(".venv/Scripts/python.exe").display()
         ));
     }
     Ok(PathBuf::from("python"))
@@ -221,7 +216,7 @@ pub fn invocation(p: &Paths, step: &str, a: &StepArgs) -> Result<Invocation, Str
         ];
         if step == "render" {
             args.push("--output".into());
-            // HyperFrames chạy trong `herk-edit-kit` ⇒ đường dẫn output phải tuyệt đối.
+            // HyperFrames chạy trong editkit ⇒ đường dẫn output phải tuyệt đối.
             args.push(out_mp4.display().to_string());
             let q = if a.quality.trim().is_empty() {
                 "standard"
@@ -237,7 +232,7 @@ pub fn invocation(p: &Paths, step: &str, a: &StepArgs) -> Result<Invocation, Str
             program: program.to_string(),
             args,
             cwd: kit,
-            envs: Vec::new(),
+            envs: layout_envs(p),
         });
     }
 
@@ -316,7 +311,7 @@ pub fn invocation(p: &Paths, step: &str, a: &StepArgs) -> Result<Invocation, Str
         program: py.display().to_string(),
         args,
         cwd: project,
-        envs: Vec::new(),
+        envs: layout_envs(p),
     })
 }
 
@@ -336,6 +331,23 @@ const PROXY_VARS: &[&str] = &[
     "all_proxy",
     "no_proxy",
 ];
+
+/// Env bố cục cho tiến trình con: gốc layout đang dùng (script Python đọc
+/// `VIDSKILL_ROOT` thay cho khóa cứng đường dẫn) + `HF_HOME` trỏ vào models
+/// của runtime khi models thật sự nằm ở đó.
+pub fn layout_envs(p: &Paths) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    let root = if p.bundled.is_some() {
+        p.repo.clone()
+    } else {
+        p.root.clone()
+    };
+    out.push(("VIDSKILL_ROOT".to_string(), root.display().to_string()));
+    if let Some(m) = p.models_dir() {
+        out.push(("HF_HOME".to_string(), m.display().to_string()));
+    }
+    out
+}
 
 /// Ép Python in UTF-8 và không đệm stdout (để log chảy về theo thời gian thực).
 pub fn apply_env(cmd: &mut Command) {
@@ -588,9 +600,22 @@ fn probe(program: &str, arg: &str) -> Option<String> {
 /// Dò python venv / node / npx / ffmpeg và các thư mục bắt buộc.
 pub fn check_env(p: &Paths) -> EnvReport {
     let venv = venv_python(p);
-    let node = probe("node", "--version");
+    // Ưu tiên bin/ của runtime (node/ffmpeg đóng gói) trước PATH.
+    let bin = p.bin_dir();
+    let probe_bin = |name: &str, arg: &str| -> Option<String> {
+        if let Some(b) = &bin {
+            let exe = b.join(name);
+            if exe.is_file() {
+                if let Some(v) = probe(&exe.display().to_string(), arg) {
+                    return Some(v);
+                }
+            }
+        }
+        probe(name.strip_suffix(".exe").unwrap_or(name), arg)
+    };
+    let node = probe_bin("node.exe", "--version");
     let npx = probe(if cfg!(windows) { "npx.cmd" } else { "npx" }, "--version");
-    let ffmpeg = probe("ffmpeg", "-version");
+    let ffmpeg = probe_bin("ffmpeg.exe", "-version");
 
     let kit_ok = p.kit.join("node_modules").is_dir();
     let scripts_ok = scripts_dir(p).join("build_voiceover.py").is_file();
@@ -598,7 +623,7 @@ pub fn check_env(p: &Paths) -> EnvReport {
     let mut problems = Vec::new();
     if venv.is_none() {
         problems.push(
-            "Thiếu VieNeu-TTS/.venv — không sinh được giọng đọc. Chạy `vidskill/setup_all.bat`."
+            "Thiếu voiceclone/.venv — không sinh được giọng đọc. App tự chuẩn bị runtime ở lần mở đầu; nếu vẫn thiếu, mở lại app để chạy bước chuẩn bị."
                 .to_string(),
         );
     }
@@ -607,7 +632,7 @@ pub fn check_env(p: &Paths) -> EnvReport {
     }
     if !kit_ok {
         problems.push(format!(
-            "Thiếu {} (chưa `npm install`) — không render được.",
+            "Thiếu {} — không render được. App tự chuẩn bị runtime ở lần mở đầu.",
             p.kit.join("node_modules").display()
         ));
     }
@@ -694,10 +719,14 @@ pub fn new_project_invocation(p: &Paths, skill: &str, slug: &str, theme: Option<
         cwd: p.repo.clone(),
         // Đích dự án đi qua env, không chỉ qua tham số --dest: tầng cmd/bat
         // từng làm hỏng quoting khiến ps1 nhận $Dest bọc ngoặc kép.
-        envs: vec![(
-            "VIDSKILL_PROJECT_DEST".to_string(),
-            p.output.join(slug).display().to_string(),
-        )],
+        envs: {
+            let mut e = layout_envs(p);
+            e.push((
+                "VIDSKILL_PROJECT_DEST".to_string(),
+                p.output.join(slug).display().to_string(),
+            ));
+            e
+        },
     })
 }
 
@@ -823,7 +852,7 @@ pub fn clone_invocation(
         program: py.display().to_string(),
         args,
         cwd: p.repo.clone(),
-        envs: Vec::new(),
+        envs: layout_envs(p),
     })
 }
 

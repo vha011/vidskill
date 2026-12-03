@@ -287,6 +287,9 @@ function demo<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
       return Promise.resolve(null as unknown as T);
     case "server_key_lock":
       return Promise.resolve({ locked: false, locked_at: null } as unknown as T);
+    case "runtime_status":
+    case "runtime_setup":
+      return Promise.resolve({ ready: true, runtime_dir: "", components: [] } as unknown as T);
     case "app_exit":
       return Promise.resolve(undefined as unknown as T);
     case "ai_draft_script":
@@ -399,6 +402,19 @@ const DEMO_STEPS: PipelineStep[] = [
   { id: "qa", label: "Kiểm tra thành phẩm (qa_video.py)" },
 ];
 
+export interface RuntimeComponent {
+  id: string;
+  label: string;
+  ok: boolean;
+  detail: string;
+}
+
+export interface RuntimeStatus {
+  ready: boolean;
+  runtime_dir: string;
+  components: RuntimeComponent[];
+}
+
 export const api = {
   getPaths: () => call<PathsInfo>("get_paths"),
   listVideos: () => call<VideoItem[]>("list_videos"),
@@ -413,6 +429,8 @@ export const api = {
   // ---------- Phase 2: pipeline ----------
   pipelineSteps: () => call<PipelineStep[]>("pipeline_steps"),
   checkEnv: () => call<EnvReport>("check_env"),
+  runtimeStatus: () => call<RuntimeStatus>("runtime_status"),
+  runtimeSetup: () => call<RuntimeStatus>("runtime_setup"),
   planStep: (args: RunStepArgs) => call<StepPlan>("plan_step", { args }),
   runStep: (args: RunStepArgs) => call<string>("run_step", { args }),
   cancelStep: (runId: string) => call<boolean>("cancel_step", { runId }),

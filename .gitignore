@@ -2,3 +2,6 @@ voice_choice.txt
 __pycache__/
 .env
 demo-aigeek-sarajevo/*.mp4
+
+# Gói runtime nặng (zip) — dựng bằng script, không vào git
+studio-app/runtime-package/
