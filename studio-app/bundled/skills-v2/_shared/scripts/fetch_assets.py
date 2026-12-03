@@ -314,6 +314,9 @@ def main():
     if len(sys.argv) < 3:
         sys.exit(__doc__)
     proj, spec = sys.argv[1], sys.argv[2]
+    if not os.path.isfile(spec):
+        print(f"Không có {os.path.basename(spec)} — dự án không dùng ảnh/bản đồ thật, bỏ qua bước tải asset.")
+        return
     items = json.load(open(spec, encoding="utf-8"))
     idx_path = os.path.join(proj, "index.html")
     # preset ghép card (vox-cards) chưa có index.html: chỉ tải ảnh, cards.py build tự gắn theo storyboard
