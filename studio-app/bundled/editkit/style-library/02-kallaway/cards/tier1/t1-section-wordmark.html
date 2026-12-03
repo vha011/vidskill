@@ -43,7 +43,6 @@
           transparent 100%);
         filter: blur(8px);
         /* starts off-screen left; GSAP translates it across */
-        transform: translateX(-300px);
         pointer-events: none;
       }
 
@@ -125,6 +124,7 @@
     <script>
       window.__timelines = window.__timelines || {};
       const tl = gsap.timeline({ paused: true });
+      gsap.set("#t1-sec-mark .sweep-bar", { x: -300 });
 
       /* ambient grain flicker */
       tl.fromTo("#t1-sec-mark .grain",

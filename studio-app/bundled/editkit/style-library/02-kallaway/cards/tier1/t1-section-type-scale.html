@@ -47,8 +47,7 @@
           transparent 70%);
         filter: blur(30px);
         z-index: 2;
-        transform: scale(0.05);
-      }
+        }
 
       /* ── HEADLINE (scales from tiny to display) ─────────────────────── */
       /* Content wrapper — centered */
@@ -112,6 +111,7 @@
     <script>
       window.__timelines = window.__timelines || {};
       const tl = gsap.timeline({ paused: true });
+      gsap.set("#t1-sec-tscale .radial-glow", { scale: 0.05 });
 
       /* Grain flicker — deterministic */
       tl.fromTo("#t1-sec-tscale .grain",

@@ -35,8 +35,7 @@
 
       /* The rising orb */
       #t1-sec-orb .orb-wrap {
-        position: absolute; left: 50%; top: 760px; transform: translateX(-50%);
-        width: 1180px; height: 1180px; z-index: 2;
+        position: absolute; left: 50%; top: 760px; width: 1180px; height: 1180px; z-index: 2;
       }
       #t1-sec-orb .orb {
         position: absolute; inset: 0; border-radius: 50%;
@@ -118,6 +117,7 @@
     <script>
       window.__timelines = window.__timelines || {};
       const tl = gsap.timeline({ paused: true });
+      gsap.set("#t1-sec-orb .orb-wrap", { xPercent: -50 });
 
       /* ambient grain flicker — finite, deterministic */
       tl.fromTo("#t1-sec-orb .grain",

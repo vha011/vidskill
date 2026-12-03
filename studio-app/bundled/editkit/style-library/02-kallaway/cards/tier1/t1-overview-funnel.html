@@ -46,7 +46,6 @@
       #t1-ov-funnel .funnel-stack {
         position: absolute;
         left: 50%; top: 220px;
-        transform: translateX(-50%);
         display: flex; flex-direction: column; align-items: center;
         gap: 0; z-index: 4;
       }
@@ -191,6 +190,7 @@
     <script>
       window.__timelines = window.__timelines || {};
       const tl = gsap.timeline({ paused: true });
+      gsap.set("#t1-ov-funnel .funnel-stack", { xPercent: -50 });
 
       /* grain flicker */
       tl.fromTo("#t1-ov-funnel .grain",

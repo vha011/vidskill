@@ -209,19 +209,19 @@
         <div class="point-labels">
           <!-- P1 label — above pt1 tick -->
           <div class="map-label-box" id="map-label-1"
-               style="left:27.5%; bottom:58%; transform:translateX(-50%); opacity:0; text-align:center;">
+               style="left:27.5%; bottom:58%; opacity:0; text-align:center;">
             <div class="map-label-name" data-slot="p1-name">North America</div>
             <div class="map-label-val" data-slot="p1-val">4,200 students</div>
           </div>
           <!-- P2 label -->
           <div class="map-label-box" id="map-label-2"
-               style="left:52.5%; bottom:34%; transform:translateX(-50%); opacity:0; text-align:center;">
+               style="left:52.5%; bottom:34%; opacity:0; text-align:center;">
             <div class="map-label-name" data-slot="p2-name">Europe</div>
             <div class="map-label-val" data-slot="p2-val">3,100 students</div>
           </div>
           <!-- P3 label -->
           <div class="map-label-box" id="map-label-3"
-               style="left:72%; bottom:67%; transform:translateX(-50%); opacity:0; text-align:center;">
+               style="left:72%; bottom:67%; opacity:0; text-align:center;">
             <div class="map-label-name" data-slot="p3-name">Asia-Pacific</div>
             <div class="map-label-val" data-slot="p3-val">5,500 students</div>
           </div>
@@ -283,7 +283,7 @@
         .to("#map-label-3",
           { autoAlpha: 1, y: 0, duration: 0.5, ease: "power3.out" }, 2.50);
 
-      gsap.set(["#map-label-1", "#map-label-2", "#map-label-3"], { y: 14 });
+      gsap.set(["#map-label-1", "#map-label-2", "#map-label-3"], { y: 14, xPercent: -50 });
 
       /* pulse rings breathe (scale + autoAlpha — no filter) */
       tl.to(["#map-pt1-ring", "#map-pt2-ring", "#map-pt3-ring"],

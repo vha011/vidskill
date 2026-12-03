@@ -36,7 +36,6 @@
       #t1-sec-eclipse .eclipse-wrap {
         position: absolute;
         left: 50%; top: 50%;
-        transform: translate(-50%, -50%);
         width: 820px; height: 820px;
         z-index: 2;
       }
@@ -148,6 +147,7 @@
     <script>
       window.__timelines = window.__timelines || {};
       const tl = gsap.timeline({ paused: true });
+      gsap.set("#t1-sec-eclipse .eclipse-wrap", { xPercent: -50, yPercent: -50 });
 
       /* grain flicker — finite, deterministic */
       tl.fromTo("#t1-sec-eclipse .grain",

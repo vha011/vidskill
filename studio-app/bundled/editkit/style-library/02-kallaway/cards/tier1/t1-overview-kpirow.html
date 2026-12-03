@@ -51,8 +51,7 @@
       /* KPI row */
       #t1-ov-kpi .kpi-row {
         position: absolute; left: 120px; right: 120px;
-        top: 50%; transform: translateY(-44%);
-        display: flex; gap: 36px; z-index: 4;
+        top: 50%; display: flex; gap: 36px; z-index: 4;
       }
 
       /* Individual KPI tile */
@@ -193,6 +192,7 @@
     <script>
       window.__timelines = window.__timelines || {};
       const tl = gsap.timeline({ paused: true });
+      gsap.set("#t1-ov-kpi .kpi-row", { yPercent: -44 });
 
       /* grain flicker */
       tl.fromTo("#t1-ov-kpi .grain",

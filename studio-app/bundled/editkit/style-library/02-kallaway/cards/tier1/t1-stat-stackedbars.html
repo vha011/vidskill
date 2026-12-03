@@ -129,7 +129,7 @@
       /* Glowing leading edge cap on each bar */
       #t1-st-sbars .bar-cap {
         position: absolute;
-        top: 50%; right: 0;
+        top: 50%; left: 0;
         width: 14px; height: 14px;
         border-radius: 50%;
         transform: translateY(-50%);
@@ -282,8 +282,8 @@
         /* Cap tracks the bar edge — move it from x=0 to x= fill*trackWidth
            We animate the cap's left from 0 to (f*100)% simultaneously */
         tl.fromTo(b.cap,
-          { left: "0%" },
-          { left: (f * 100) + "%", duration: 1.4, ease: "power2.out" },
+          { x: 0 },
+          { x: function() { return f * b.cap.parentElement.clientWidth; }, duration: 1.4, ease: "power2.out" },
           startPos);
       });
 

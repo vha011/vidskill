@@ -46,7 +46,6 @@
       #t1-ov-layers .stack-wrap {
         position: absolute; z-index: 4;
         left: 50%; top: 50%;
-        transform: translate(-50%, -42%);
         /* The stacking illusion: each slab shifted offset, done per-slab below */
       }
 
@@ -161,6 +160,7 @@
     <script>
       window.__timelines = window.__timelines || {};
       const tl = gsap.timeline({ paused: true });
+      gsap.set("#t1-ov-layers .stack-wrap", { xPercent: -50, yPercent: -42 });
 
       /* grain flicker */
       tl.fromTo("#t1-ov-layers .grain",

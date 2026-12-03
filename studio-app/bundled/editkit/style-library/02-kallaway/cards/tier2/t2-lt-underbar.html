@@ -154,16 +154,16 @@
           duration: 0.75, ease: "power4.out" }, 0.10);
 
       /* line draws left to right — width grows to 480px */
-      const lineEl = document.querySelector(`${COMP} .line`);
-      const tipEl  = document.querySelector(`${COMP} .line-tip`);
+      const lineEl = document.querySelector("#t2-lt-ubar .line");
+      const tipEl  = document.querySelector("#t2-lt-ubar .line-tip");
 
       tl.to(lineEl,
         { width: 480, duration: 0.70, ease: "power3.out" }, 0.60);
 
       /* tip travels with the line's right edge */
       tl.fromTo(tipEl,
-        { left: 0, autoAlpha: 1 },
-        { left: 476, duration: 0.70, ease: "power3.out" }, 0.60);
+        { x: 0, autoAlpha: 1 },
+        { x: 476, duration: 0.70, ease: "power3.out" }, 0.60);
 
       /* tip fades out as line settles */
       tl.to(tipEl,

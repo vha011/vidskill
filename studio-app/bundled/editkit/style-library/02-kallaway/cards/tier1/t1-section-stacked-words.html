@@ -35,7 +35,6 @@
       /* Slab stack column — centred */
       #t1-sec-swords .stack {
         position: absolute; left: 50%; top: 50%;
-        transform: translate(-50%, -50%);
         display: flex; flex-direction: column; gap: 24px;
         align-items: stretch; width: 1260px;
         z-index: 4;
@@ -136,6 +135,7 @@
     <script>
       window.__timelines = window.__timelines || {};
       const tl = gsap.timeline({ paused: true });
+      gsap.set("#t1-sec-swords .stack", { xPercent: -50, yPercent: -50 });
 
       /* grain flicker — deterministic */
       tl.fromTo("#t1-sec-swords .grain",

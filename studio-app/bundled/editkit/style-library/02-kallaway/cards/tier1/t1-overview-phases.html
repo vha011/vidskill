@@ -47,7 +47,6 @@
       /* Vertical stack + connector column */
       #t1-ov-phases .stack {
         position: absolute; left: 50%; top: 218px; bottom: 72px;
-        transform: translateX(-50%);
         width: 980px;
         display: flex; flex-direction: column;
         align-items: stretch; gap: 0; z-index: 4;
@@ -202,6 +201,7 @@
     <script>
       window.__timelines = window.__timelines || {};
       const tl = gsap.timeline({ paused: true });
+      gsap.set("#t1-ov-phases .stack", { xPercent: -50 });
 
       /* grain flicker */
       tl.fromTo("#t1-ov-phases .grain",

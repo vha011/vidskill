@@ -179,9 +179,9 @@
       const tl    = gsap.timeline({ paused: true });
 
       /* Parse rating from the visible text (e.g. "4.9" → 4.9) */
-      const ratingEl  = document.querySelector(`${COMP} .rating-value`);
+      const ratingEl  = document.querySelector("#t2-lb-rate .rating-value");
       const ratingVal = parseFloat(ratingEl.textContent.trim()) || 4.9;
-      const stars     = Array.from(document.querySelectorAll(`${COMP} .star`));
+      const stars     = Array.from(document.querySelectorAll("#t2-lb-rate .star"));
 
       /* Determine filled count (floor) + whether a partial star is needed */
       const fullStars    = Math.floor(ratingVal);

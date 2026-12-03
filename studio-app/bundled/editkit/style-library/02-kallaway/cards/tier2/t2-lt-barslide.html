@@ -61,7 +61,6 @@
           0 0 32px rgba(var(--accent-rgb), 0.60),
           0 0 72px rgba(var(--accent-rgb), 0.30);
         /* slides in from left: start off-screen */
-        transform: translateX(-120px);
         opacity: 0;
       }
 
@@ -76,8 +75,7 @@
         border-left: none;
         box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-hi);
         opacity: 0;
-        transform: translateX(-30px);
-      }
+        }
 
       #t2-lt-bslide .name {
         font-family: var(--font-display);
@@ -140,6 +138,8 @@
     <script>
       window.__timelines = window.__timelines || {};
       const tl = gsap.timeline({ paused: true });
+      gsap.set("#t2-lt-bslide .bar", { x: -120 });
+      gsap.set("#t2-lt-bslide .panel", { x: -30 });
 
       /* bloom blooms in */
       tl.from("#t2-lt-bslide .local-bloom",

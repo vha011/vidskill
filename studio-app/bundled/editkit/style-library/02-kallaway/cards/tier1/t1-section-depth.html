@@ -36,7 +36,6 @@
       /* Plane Z-far: very blurred, very faint, slightly larger scale */
       #t1-sec-depth .plane-far {
         position: absolute; left: 50%; top: 50%;
-        transform: translate(-50%, -50%) scale(1.22);
         width: 1920px; text-align: center;
         z-index: 2;
         font-family: var(--font-display); font-weight: var(--wt-black);
@@ -50,7 +49,6 @@
       /* Plane Z-mid: medium blur, medium faint */
       #t1-sec-depth .plane-mid {
         position: absolute; left: 50%; top: 50%;
-        transform: translate(-50%, -50%) scale(1.09);
         width: 1920px; text-align: center;
         z-index: 3;
         font-family: var(--font-display); font-weight: var(--wt-black);
@@ -64,7 +62,6 @@
       /* Plane Z-near: slight blur, more visible — almost readable */
       #t1-sec-depth .plane-near {
         position: absolute; left: 50%; top: 50%;
-        transform: translate(-50%, -50%) scale(1.02);
         width: 1920px; text-align: center;
         z-index: 4;
         font-family: var(--font-display); font-weight: var(--wt-black);
@@ -78,7 +75,6 @@
       /* === sharp foreground content === */
       #t1-sec-depth .content {
         position: absolute; left: 0; right: 0; top: 50%;
-        transform: translateY(-50%);
         text-align: center; z-index: 6;
         padding: 0 120px;
       }
@@ -137,6 +133,10 @@
     <script>
       window.__timelines = window.__timelines || {};
       const tl = gsap.timeline({ paused: true });
+      gsap.set("#t1-sec-depth .plane-mid", { xPercent: -50, yPercent: -50, scale: 1.09 });
+      gsap.set("#t1-sec-depth .plane-far", { xPercent: -50, yPercent: -50, scale: 1.22 });
+      gsap.set("#t1-sec-depth .content", { yPercent: -50 });
+      gsap.set("#t1-sec-depth .plane-near", { xPercent: -50, yPercent: -50, scale: 1.02 });
 
       /* grain */
       tl.fromTo("#t1-sec-depth .grain",

@@ -165,9 +165,9 @@
         const finalS = r.finalSize;
         const half   = finalS / 2;
         tl.fromTo("#" + r.id,
-          { width: "1px", height: "1px", left: "-0.5px", top: "-0.5px", autoAlpha: 0.9 },
+          { width: "1px", height: "1px", x: 0, y: 0, autoAlpha: 0.9 },
           { width: finalS + "px", height: finalS + "px",
-            left: (-half) + "px", top: (-half) + "px",
+            x: (-half + 0.5) + "px", y: (-half + 0.5) + "px",
             autoAlpha: 0,
             duration: r.dur, ease: "power2.out" },
           0.6 + r.delay
@@ -179,9 +179,9 @@
         const finalS = r.finalSize;
         const half   = finalS / 2;
         tl.fromTo("#" + r.id,
-          { width: "1px", height: "1px", left: "-0.5px", top: "-0.5px", autoAlpha: 0.7 },
+          { width: "1px", height: "1px", x: 0, y: 0, autoAlpha: 0.7 },
           { width: finalS + "px", height: finalS + "px",
-            left: (-half) + "px", top: (-half) + "px",
+            x: (-half + 0.5) + "px", y: (-half + 0.5) + "px",
             autoAlpha: 0,
             duration: r.dur, ease: "power2.out" },
           3.6 + r.delay

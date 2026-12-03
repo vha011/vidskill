@@ -38,8 +38,7 @@
 
       /* ── Node ── */
       #t1-sec-node .node-wrap {
-        position: absolute; left: 280px; top: 50%; transform: translateY(-50%);
-        z-index: 4;
+        position: absolute; left: 280px; top: 50%; z-index: 4;
       }
       /* Outer glow ring */
       #t1-sec-node .node-ring {
@@ -162,6 +161,7 @@
     <script>
       window.__timelines = window.__timelines || {};
       const tl = gsap.timeline({ paused: true });
+      gsap.set("#t1-sec-node .node-wrap", { yPercent: -50 });
 
       /* grain flicker — deterministic */
       tl.fromTo("#t1-sec-node .grain",

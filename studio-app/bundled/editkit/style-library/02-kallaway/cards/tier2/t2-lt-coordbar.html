@@ -223,8 +223,8 @@
           duration: 0.68, ease: "power4.out" }, 0.60);
 
       /* fields typewrite in stagger */
-      const fields = document.querySelectorAll(`${C} .field`);
-      const seps = document.querySelectorAll(`${C} .field-sep`);
+      const fields = document.querySelectorAll("#t2-lt-coord .field");
+      const seps = document.querySelectorAll("#t2-lt-coord .field-sep");
       fields.forEach(function(f, i) {
         tl.from(f, { autoAlpha: 0, x: 14, duration: 0.38, ease: "power3.out" },
           0.88 + i * 0.12);

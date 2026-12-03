@@ -125,7 +125,7 @@
       const COMP = "#t2-lb-numc";
 
       /* Target number — read from slot text if present, else default 94 */
-      const termSlot = document.querySelector(`${COMP} [data-slot="term"]`);
+      const termSlot = document.querySelector('#t2-lb-numc [data-slot="term"]');
       const TARGET_NUM = termSlot ? parseFloat(termSlot.textContent) || 94 : 94;
       /* Remove original slot element — we drive the display via JS counter */
       if (termSlot) termSlot.remove();

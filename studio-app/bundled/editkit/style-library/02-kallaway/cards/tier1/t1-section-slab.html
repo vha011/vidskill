@@ -37,7 +37,6 @@
       /* Glass slab container — springs in */
       #t1-sec-slab .slab-wrap {
         position: absolute; left: 50%; top: 50%;
-        transform: translate(-50%, -50%);
         z-index: 4;
       }
       #t1-sec-slab .slab {
@@ -127,6 +126,7 @@
     <script>
       window.__timelines = window.__timelines || {};
       const tl = gsap.timeline({ paused: true });
+      gsap.set("#t1-sec-slab .slab-wrap", { xPercent: -50, yPercent: -50 });
 
       /* ambient grain flicker */
       tl.fromTo("#t1-sec-slab .grain",

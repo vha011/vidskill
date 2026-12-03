@@ -46,7 +46,6 @@
       #t1-ov-pyr .pyramid {
         position: absolute; z-index: 4;
         left: 50%; top: 50%;
-        transform: translate(-50%, -40%);
         display: flex; flex-direction: column; align-items: center;
         gap: 12px;
       }
@@ -145,6 +144,7 @@
     <script>
       window.__timelines = window.__timelines || {};
       const tl = gsap.timeline({ paused: true });
+      gsap.set("#t1-ov-pyr .pyramid", { xPercent: -50, yPercent: -40 });
 
       /* grain flicker */
       tl.fromTo("#t1-ov-pyr .grain",

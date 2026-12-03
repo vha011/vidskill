@@ -35,7 +35,6 @@
       /* ── Ribbon ────────────────────────────────────────────────────────── */
       #t1-sec-rib .ribbon-wrap {
         position: absolute; left: -60px; right: -60px; top: 50%;
-        transform: translateY(-50%);
         z-index: 3;
       }
       #t1-sec-rib .ribbon {
@@ -153,6 +152,7 @@
     <script>
       window.__timelines = window.__timelines || {};
       const tl = gsap.timeline({ paused: true });
+      gsap.set("#t1-sec-rib .ribbon-wrap", { yPercent: -50 });
 
       /* grain flicker */
       tl.fromTo("#t1-sec-rib .grain",

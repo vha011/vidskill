@@ -182,9 +182,9 @@
 
       /* FLARE sweeps left → right across the track (700px wide, bar starts at -320) */
       tl.to("#lens-bar",
-        { left: 720, duration: 0.70, ease: "power2.inOut" }, 0.15);
+        { x: 1040, duration: 0.70, ease: "power2.inOut" }, 0.15);
       tl.to("#lens-hot",
-        { left: 720, duration: 0.70, ease: "power2.inOut" }, 0.15);
+        { x: 890, duration: 0.70, ease: "power2.inOut" }, 0.15);
 
       /* name resolves right as flare passes over — use autoAlpha + scale, no blur
          (avoid filter trap: name may have text-shadow) */
