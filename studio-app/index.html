@@ -4,8 +4,63 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Vidskill Studio</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #0f1217;
+      }
+      #boot-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background: #0f1217;
+        color: #e8edf4;
+        font-family: "Segoe UI", Inter, system-ui, sans-serif;
+      }
+      #boot-splash .boot-dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #cbf73e;
+        box-shadow: 0 0 12px rgba(203, 247, 62, 0.55);
+      }
+      #boot-splash .boot-name {
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: 0.2px;
+      }
+      #boot-splash .boot-spin {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        border: 3px solid #2a3240;
+        border-top-color: #cbf73e;
+        animation: boot-spin 0.8s linear infinite;
+      }
+      #boot-splash .boot-hint {
+        font-size: 12.5px;
+        color: #9aa7b8;
+      }
+      @keyframes boot-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
   </head>
   <body>
+    <div id="boot-splash">
+      <div class="boot-dot"></div>
+      <div class="boot-name">Vidskill Studio</div>
+      <div class="boot-spin"></div>
+      <div class="boot-hint">Đang tải…</div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

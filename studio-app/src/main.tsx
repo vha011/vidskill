@@ -16,3 +16,10 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     <App />
   </React.StrictMode>,
 );
+
+// Gỡ màn hình launching (khai trong index.html) sau khi React đã vẽ khung đầu tiên.
+requestAnimationFrame(() => {
+  requestAnimationFrame(() => {
+    document.getElementById("boot-splash")?.remove();
+  });
+});
