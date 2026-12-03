@@ -26,6 +26,8 @@ def loudness(v):
     out = run(["ffmpeg", "-hide_banner", "-nostats", "-i", v, "-af", "ebur128", "-f", "null", "-"])
     i = re.findall(r"I:\s+(-?[\d.]+) LUFS", out)
     lra = re.findall(r"LRA:\s+([\d.]+) LU", out)
+    if not i or not lra:
+        return None, None
     return float(i[-1]), float(lra[-1])
 
 
@@ -249,11 +251,15 @@ def main():
         if not a.video:
             sys.exit("Thiếu đường dẫn video MP4 (hoặc truyền --html-only --project <thư-mục>).")
         i, lra = loudness(a.video)
-        rep.append(f"Độ lớn: {i:.1f} LUFS (mục tiêu -14), LRA {lra:.1f} LU")
-        if abs(i + 14) > 1.5:
-            fails.append(f"độ lớn {i:.1f} LUFS lệch mục tiêu -14 → chạy mix_audio.py")
-        if lra < 3.0:
-            fails.append(f"âm thanh phẳng (LRA {lra:.1f} < 3): nhạc một màu, không có hồi → mix_audio.py --acts")
+        if i is None:
+            rep.append("Độ lớn: KHÔNG ĐO ĐƯỢC — video không có audio stream")
+            fails.append("video không có âm thanh (thiếu audio stream) → kiểm tra bước mix và compile phía server")
+        else:
+            rep.append(f"Độ lớn: {i:.1f} LUFS (mục tiêu -14), LRA {lra:.1f} LU")
+            if abs(i + 14) > 1.5:
+                fails.append(f"độ lớn {i:.1f} LUFS lệch mục tiêu -14 → chạy mix_audio.py")
+            if lra < 3.0:
+                fails.append(f"âm thanh phẳng (LRA {lra:.1f} < 3): nhạc một màu, không có hồi → mix_audio.py --acts")
 
         tpath = os.path.join(a.project, "assets", "timing.json") if a.project else ""
         if tpath and os.path.exists(tpath):
