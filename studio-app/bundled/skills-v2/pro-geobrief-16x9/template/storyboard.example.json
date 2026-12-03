@@ -1,0 +1,93 @@
+{
+  "title": "Demo Pro GeoBrief 16:9 — Eo biển Malacca",
+  "attribution": "ẢNH VỆ TINH: ESRI WORLD IMAGERY / COPERNICUS SENTINEL",
+  "disclaimer": "ĐƯỜNG HÀNG HẢI VẼ MÔ PHỎNG — KHÔNG PHẢI DỮ LIỆU AIS THỰC TẾ",
+  "beats": [
+    {
+      "type": "kpi_hero",
+      "duration": 5.5,
+      "kicker": "01 · MỞ ĐẦU · MALACCA",
+      "title": "MỘT DẢI NƯỚC HẸP",
+      "subtitle_head": "MỘT DÒNG HÀNG KHỔNG LỒ",
+      "summary": "Nút thắt hàng hải nối Ấn Độ Dương với Đông Á, nơi tập trung dòng dầu thô lớn nhất thế giới.",
+      "kpi_label": "DẦU QUÁ CẢNH · ƯỚC TÍNH EIA",
+      "kpi_value": "23,2",
+      "kpi_unit": "TRIỆU THÙNG / NGÀY",
+      "kpi_note": "Nửa đầu năm 2025 · Cơ quan Thông tin Năng lượng Mỹ (EIA)",
+      "primary_route": [[180, 320], [520, 460], [920, 620], [1180, 740], [1480, 560]],
+      "subtitle": "EIA ước tính mỗi ngày có hơn hai mươi ba triệu thùng dầu đi qua hành lang hẹp này.",
+      "asset": {
+        "id": "m1_malacca",
+        "kind": "satellite",
+        "role": "satellite",
+        "priority": "normal",
+        "bbox": [95.0, -2.0, 109.0, 8.0],
+        "guide": "Ảnh vệ tinh eo biển Malacca (AI tự tải Esri); có thể thay bằng ảnh Sentinel-2 Cloudless 4K từ EOX::Maps."
+      }
+    },
+    {
+      "type": "cross_section",
+      "duration": 5.0,
+      "kicker": "04 · CẬN CẢNH · CỬA EO",
+      "title": "MƯỜI DẶM Ở CỬA EO",
+      "subtitle_head": "≈ 16 KILÔMÉT",
+      "summary": "Điểm hẹp nhất tại cửa nối Malacca–Singapore buộc tàu biển phải phân luồng nghiêm ngặt.",
+      "diagram_title": "CỬA NỐI MALACCA – SINGAPORE",
+      "metric": "≈ 16 KM",
+      "left_bank": "BỜ SUMATRA",
+      "right_bank": "BỜ BÁN ĐẢO MÃ LAI",
+      "source": "Sơ đồ minh họa nguyên tắc phân luồng · Nguồn: IMO",
+      "subtitle": "Tại điểm hẹp nhất, khoảng cách giữa hai bờ chỉ xấp xỉ mười sáu kilômét.",
+      "asset": {
+        "id": "m2_strait",
+        "kind": "satellite",
+        "role": "satellite",
+        "priority": "high",
+        "bbox": [103.2, 0.8, 104.5, 1.7],
+        "guide": "ƯU TIÊN CAO: Ảnh vệ tinh cận cảnh eo biển Singapore–Batam nét cao (Google Earth Studio / Sentinel-2)."
+      }
+    },
+    {
+      "type": "compare_bars",
+      "duration": 5.0,
+      "kicker": "08 · ĐỐI CHIẾU · CÙNG KỲ 1H 2025",
+      "title": "SO VỚI HORMUZ",
+      "subtitle_head": "23,2 VS 20,9 TRIỆU THÙNG / NGÀY",
+      "summary": "So sánh lưu lượng dầu thô quá cảnh giữa hai điểm nghẽn hàng hải trọng yếu.",
+      "chart_title": "LƯU LƯỢNG DẦU QUÁ CẢNH (TRIỆU THÙNG / NGÀY)",
+      "bars": [
+        {"label": "EO BIỂN MALACCA", "value": 23.2, "display": "23,2", "highlight": true},
+        {"label": "EO BIỂN HORMUZ", "value": 20.9, "display": "20,9", "highlight": false}
+      ],
+      "source": "Nguồn: EIA 1H 2025 · Không phải xếp hạng mọi loại hàng hóa",
+      "subtitle": "Lưu lượng dầu qua Malacca thậm chí vượt qua cả eo biển Hormuz trong cùng kỳ.",
+      "asset": {
+        "id": "m3_region",
+        "kind": "satellite",
+        "role": "satellite",
+        "priority": "normal",
+        "bbox": [52.0, -8.0, 120.0, 28.0],
+        "guide": "Ảnh vệ tinh toàn vùng Ấn Độ Dương – Đông Á (AI tự tải Esri)."
+      }
+    },
+    {
+      "type": "outro_summary",
+      "duration": 4.5,
+      "kicker": "12 · KẾT · BẢN ĐỒ LỚN",
+      "title": "MỘT HÀNH LANG",
+      "subtitle_head": "TỌA ĐỘ TẠO NÊN TẦM QUAN TRỌNG",
+      "summary": "Các tuyến vòng đều tồn tại, nhưng chi phí và thời gian khiến Malacca vẫn khó thay thế.",
+      "thesis": "MỘT TUYẾN NGẮN. ẢNH HƯỞNG RỘNG.",
+      "tags": ["VỊ TRÍ", "DÒNG HÀNG", "AN TOÀN HÀNG HẢI"],
+      "subtitle": "Tọa độ địa lý biến một dải nước hẹp thành huyết mạch thương mại của cả châu Á.",
+      "asset": {
+        "id": "m4_wide",
+        "kind": "satellite",
+        "role": "satellite",
+        "priority": "normal",
+        "bbox": [90.0, -10.0, 122.0, 16.0],
+        "guide": "Ảnh vệ tinh toàn cảnh Đông Nam Á (AI tự tải Esri)."
+      }
+    }
+  ]
+}

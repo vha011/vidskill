@@ -1,0 +1,46 @@
+{
+  "_note": "Nhạc CC BY 4.0 của Kevin MacLeod (incompetech.com). BẮT BUỘC ghi công trong mô tả video (mix_audio.py tự viết music_credits.txt). Mặc định dùng nhịp hiện đại/sôi động (upbeat, 5^4 = 625 tổ hợp 4 hồi); dùng --mood dramatic cho lịch sử/điều tra; dùng --seed <id> để xoay vòng không trùng nhạc cho 100+ video.",
+  "base_url": "https://incompetech.com/music/royalty-free/mp3-royaltyfree/",
+  "license": "Creative Commons: By Attribution 4.0 License (http://creativecommons.org/licenses/by/4.0/)",
+  "roles": {
+    "hook":    {"desc": "mở đầu hút tai, có beat điện tử hiện đại", "tracks": ["Voxel Revolution", "Neon Laser Horizon", "Ouroboros", "Bleeping Demo", "District Four"]},
+    "build":   {"desc": "thân bài nhịp đẩy sôi động, hiện đại", "tracks": ["Tech Live", "Werq", "RetroFuture Clean", "District Four", "Bleeping Demo"]},
+    "climax":  {"desc": "cao trào bùng nổ, tốc độ", "tracks": ["Exit the Premises", "EDM Detection Mode", "Movement Proposition", "Future Gladiator", "Ouroboros"]},
+    "resolve": {"desc": "kết tươi sáng, năng lượng", "tracks": ["Inspired", "Take a Chance", "Digital Lemonade", "RetroFuture Clean", "Voxel Revolution"]}
+  },
+  "moods": {
+    "upbeat": {
+      "hook":    ["Voxel Revolution", "Neon Laser Horizon", "Ouroboros", "Bleeping Demo", "District Four"],
+      "build":   ["Tech Live", "Werq", "RetroFuture Clean", "District Four", "Bleeping Demo"],
+      "climax":  ["Exit the Premises", "EDM Detection Mode", "Movement Proposition", "Future Gladiator", "Ouroboros"],
+      "resolve": ["Inspired", "Take a Chance", "Digital Lemonade", "RetroFuture Clean", "Voxel Revolution"]
+    },
+    "dramatic": {
+      "hook":    ["Crypto", "Investigations", "Gathering Darkness"],
+      "build":   ["Static Motion", "Covert Affair", "Industrial Cinematic"],
+      "climax":  ["Impact Prelude", "Volatile Reaction", "Movement Proposition"],
+      "resolve": ["Stay the Course", "Long Note Two", "Lightless Dawn"]
+    }
+  },
+  "start": {
+    "Voxel Revolution": 6,
+    "Neon Laser Horizon": 8,
+    "Ouroboros": 4,
+    "Bleeping Demo": 4,
+    "District Four": 6,
+    "Tech Live": 8,
+    "Werq": 4,
+    "RetroFuture Clean": 8,
+    "Exit the Premises": 12,
+    "EDM Detection Mode": 16,
+    "Movement Proposition": 8,
+    "Future Gladiator": 8,
+    "Inspired": 8,
+    "Take a Chance": 4,
+    "Digital Lemonade": 4,
+    "Volatile Reaction": 4,
+    "Impact Prelude": 2,
+    "Long Note Two": 8,
+    "Lightless Dawn": 10
+  }
+}

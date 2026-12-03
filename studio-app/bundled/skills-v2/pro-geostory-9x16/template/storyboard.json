@@ -1,0 +1,75 @@
+{
+  "title": "Demo Pro GeoStory 9:16 — Vị trí chiến lược Singapore",
+  "beats": [
+    {
+      "type": "sat_ring",
+      "duration": 4.5,
+      "pills": [
+        {"text": "Không dầu", "ok": false},
+        {"text": "Không mỏ", "ok": false}
+      ],
+      "ring": {"cx": 540, "cy": 960, "r": 270},
+      "caption": "Không dầu, không mỏ, nước uống còn phải mua.",
+      "highlight_word": "nước uống",
+      "asset": {
+        "id": "g1_sg_sat",
+        "kind": "satellite",
+        "role": "satellite",
+        "priority": "normal",
+        "bbox": [103.55, 1.15, 104.12, 1.52],
+        "guide": "Ảnh vệ tinh đảo quốc Singapore (AI tự tải Esri); có thể thay bằng ảnh Google Earth Studio góc cao."
+      }
+    },
+    {
+      "type": "vector_route",
+      "duration": 4.5,
+      "route_px": [[120, 820], [420, 1010], [640, 880], [920, 420]],
+      "route_label": "từ Châu Âu → Đông Á",
+      "caption": "Tàu chở hàng từ châu Âu sang Đông Á đều phải đi qua đây.",
+      "highlight_word": "châu Âu",
+      "asset": {
+        "id": "g2_sea_map",
+        "kind": "map",
+        "role": "map",
+        "priority": "normal",
+        "highlight": ["MYS", "SGP"],
+        "focus": ["MYS", "IDN", "VNM", "THA", "CHN"],
+        "guide": "Bản đồ khu vực Đông Nam Á vẽ tự động từ Natural Earth."
+      }
+    },
+    {
+      "type": "stat_card",
+      "duration": 4.5,
+      "stat": "1/4",
+      "desc": "hàng hóa buôn bán của cả thế giới",
+      "ratio": 0.25,
+      "caption": "Một phần tư hàng hóa toàn cầu đi ngang eo biển nhỏ này.",
+      "highlight_word": "Một phần tư",
+      "asset": {
+        "id": "g3_port_sat",
+        "kind": "satellite",
+        "role": "satellite",
+        "priority": "high",
+        "bbox": [103.72, 1.24, 103.85, 1.32],
+        "guide": "ƯU TIÊN CAO: Ảnh vệ tinh cận cảnh cảng container PSA Singapore sắc nét (chép đè assets/img/g3_port_sat.jpg)."
+      }
+    },
+    {
+      "type": "cta_question",
+      "duration": 4.5,
+      "question": "Việt Nam mình có chỗ nào làm được vậy không?",
+      "ring": {"cx": 580, "cy": 1020, "r": 240},
+      "caption": "Comment cho tui biết nha!",
+      "highlight_word": "Comment",
+      "asset": {
+        "id": "g4_vn_map",
+        "kind": "map",
+        "role": "map",
+        "priority": "normal",
+        "highlight": ["VNM"],
+        "focus": ["VNM", "THA", "KHM", "MYS"],
+        "guide": "Bản đồ Việt Nam và vùng biển lân cận vẽ tự động từ Natural Earth."
+      }
+    }
+  ]
+}

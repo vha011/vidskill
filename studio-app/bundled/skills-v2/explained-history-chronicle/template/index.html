@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><title>history chronicle explainer</title>
+<script src="assets/gsap.min.js"></script>
+<style>
+@font-face{font-family:"Barlow Cond";font-weight:700;src:url(assets/fonts/BarlowCondensed-Bold.ttf)}
+@font-face{font-family:"Barlow Cond";font-weight:800;src:url(assets/fonts/BarlowCondensed-ExtraBold.ttf)}
+@font-face{font-family:"Plex Mono";font-weight:700;src:url(assets/fonts/IBMPlexMono-Bold.ttf)}
+@font-face{font-family:"Plex Mono";font-weight:400;src:url(assets/fonts/IBMPlexMono-Regular.ttf)}
+:root{--paper:#E1E1DB;--yel:#F3C31B;--ink:#0F0F0F;--white:#F9F9F9;--red:#D53F27;--redmap:#990303;--blue:#3F81BD;--tape:#CFC9BD;--poly:#F9F3F3;--cream:#F1EBCF;--mapbg:#151515;--land:#383838;--noteink:#2b2a22}
+*{box-sizing:border-box;margin:0}
+html,body{width:1920px;height:1080px;overflow:hidden;background:#000;font-family:"Barlow Cond",sans-serif}
+#root{position:relative;width:1920px;height:1080px;overflow:hidden;background:var(--paper)}
+.page{position:absolute;inset:0}
+.mono{font-family:"Plex Mono","Courier New",monospace;font-weight:700;text-transform:uppercase}
+/* nền giấy: đa giác mờ rất nhẹ, không viền */
+#paper svg,.mapbg svg{position:absolute;inset:0;width:1920px;height:1080px}
+.mapbg{position:absolute;inset:0;background:var(--mapbg)}
+.mapbg:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(0,0,0,.6))}
+
+
+/* chữ */
+.h{font-family:"Barlow Cond";font-weight:800;text-transform:uppercase;line-height:1.24;color:var(--ink);letter-spacing:.5px;padding:4px 0}
+.h.white{color:var(--white)}
+.hl{background:var(--yel);padding:4px 14px;margin:0 -2px;display:inline-block;line-height:1.18}
+.tag{display:inline-block;font-size:34px;letter-spacing:7px;padding:10px 24px;line-height:1.26}
+.tag.k{background:var(--ink);color:var(--white)}
+.tag.w{background:var(--white);color:var(--ink)}
+.tag.y{background:var(--yel);color:var(--ink)}
+.tag.r{background:var(--red);color:var(--white)}
+.tag.b{background:var(--blue);color:var(--white)}
+.tag.s{font-size:20px;letter-spacing:4px;padding:6px 14px}
+.lbl{position:absolute;background:var(--white);color:var(--ink);font-size:15px;letter-spacing:2px;padding:3px 9px}
+/* ảnh polaroid dán băng keo */
+.pol{position:absolute;z-index:1;background:var(--poly);padding:20px;box-shadow:0 22px 50px rgba(0,0,0,.28)}
+.pol .im{position:relative;width:100%;height:100%;background:linear-gradient(135deg,#8a8a85,#2c2c2a);overflow:hidden}
+.pol .im:before{content:"ẢNH TƯ LIỆU / ẢNH MINH HOẠ — THAY BẰNG ẢNH THẬT";position:absolute;left:0;right:0;top:45%;text-align:center;font:700 20px "Plex Mono";letter-spacing:2px;color:rgba(255,255,255,.4);padding:0 30px}
+.pol .cp{position:absolute;left:0;bottom:0;background:rgba(15,15,15,.85);color:var(--white);font-size:15px;letter-spacing:2px;padding:5px 12px}
+.pol .im img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.12);transform-origin:50% 50%}
+.pol .im:has(img):before{display:none}
+.pol .im .cr{position:absolute;right:0;top:0;background:rgba(15,15,15,.7);color:#ddd;font-size:11px;letter-spacing:1.5px;padding:3px 8px}
+.mapbg .lbl{z-index:2}
+.tp{position:absolute;z-index:3;width:150px;height:56px;background:var(--tape);opacity:.9}
+/* thẻ ghi chú kem, checklist, dấu mộc */
+.note{position:absolute;background:var(--cream);color:var(--noteink);padding:20px 26px;box-shadow:0 14px 34px rgba(0,0,0,.25);width:420px}
+.note .t{font-size:28px;letter-spacing:3px;text-align:center;border-bottom:2px solid var(--noteink);padding-bottom:8px}
+.note .b{font:400 28px/1.45 "Plex Mono";margin-top:12px}
+.chk{position:absolute;font-size:26px;letter-spacing:3px;color:var(--ink)}
+.chk div{margin:14px 0;display:flex;align-items:center;gap:16px}
+.chk i{display:inline-block;width:.85em;height:.85em;border:.1em solid var(--red);position:relative;flex:none}
+.chk i.x:before,.chk i.x:after{content:"";position:absolute;left:-.1em;top:.28em;width:.85em;height:.1em;background:var(--red)}
+.chk i.x:before{transform:rotate(45deg)}.chk i.x:after{transform:rotate(-45deg)}
+.stamp{position:absolute;border:4px solid var(--red);color:var(--red);font-size:30px;letter-spacing:5px;padding:4px 16px;transform:rotate(-8deg);opacity:.85}
+/* chân dung cắt, viền trắng */
+.cut{position:absolute;filter:drop-shadow(0 0 0 #fff) drop-shadow(4px 0 0 #fff) drop-shadow(-4px 0 0 #fff) drop-shadow(0 4px 0 #fff) drop-shadow(0 -4px 0 #fff) drop-shadow(0 14px 18px rgba(0,0,0,.3))}
+.cname{position:absolute;font-size:16px;letter-spacing:2px;background:var(--white);color:var(--ink);padding:3px 10px}
+.bignum{font-family:"Barlow Cond";font-weight:800;font-size:150px;line-height:1.16;color:var(--ink);text-transform:uppercase}
+</style></head><body>
+<div id="root" data-composition-id="root" data-start="0" data-duration="42" data-width="1920" data-height="1080">
+
+  <div id="paper" class="page clip" data-start="0" data-duration="42" data-track-index="0">
+    <svg id="shards" viewBox="0 0 1920 1080" preserveAspectRatio="none"></svg>
+  </div>
+
+  <!-- P1 0-6: polaroid trái + nhãn ngày + số lớn có nền vàng -->
+  <div id="p1" class="page clip" data-start="0" data-duration="6" data-track-index="1">
+    <div class="pol" id="p1p" style="left:120px;top:230px;width:862px;height:688px;transform:rotate(-1deg)"><div class="im"><!--asset:p1--><!--/asset:p1--><div class="cp mono">TRÊN TÀU MEREDITH VICTORY 12-1950 · HẢI QUÂN MỸ</div></div></div>
+    <div class="tp" style="left:35px;top:210px;transform:rotate(-38deg)"></div>
+    <div class="tp" style="left:880px;top:810px;width:170px;transform:rotate(-40deg)"></div>
+    <div class="tag y mono" id="p1t" style="position:absolute;left:1120px;top:400px"></div>
+    <div class="bignum" id="p1n" style="position:absolute;left:1100px;top:480px">~<span class="hl">7.158</span> NGƯỜI</div>
+  </div>
+
+  <!-- P2 6-12: trang bản đồ — vùng đỏ, ghim xanh, đường chấm, tiêu đề cuối khung -->
+  <div id="p2" class="page clip" data-start="6" data-duration="6" data-track-index="1">
+    <div class="mapbg"><!--asset:p2--><!--/asset:p2-->
+    </div>
+    <div class="tag y mono s" style="position:absolute;left:30px;top:30px">12 - 1950</div>
+    <div class="tag y mono" id="p2t" style="position:absolute;left:660px;top:48px;font-size:26px;letter-spacing:5px">25 - 12 - 1950 · GIÁNG SINH</div>
+    <div class="h white" id="p2h" style="position:absolute;left:0;right:0;text-align:center;top:800px;font-size:110px">CẢ HAI <span class="hl" style="color:var(--ink)">ĐỀU MUỐN ĐÁNH</span></div>
+  </div>
+
+  <!-- P3 12-18: câu hỏi giữa trang -->
+  <div id="p3" class="page clip" data-start="12" data-duration="6" data-track-index="1">
+    <div class="h" id="p3h" style="position:absolute;left:0;right:0;text-align:center;top:360px;font-size:124px">ĐƯỜNG CHIA ĐÔI <span class="hl">TỪ ĐÂU RA</span> ?</div>
+    <div style="position:absolute;left:0;right:0;text-align:center;top:590px"><span class="tag w mono" id="p3s">XEM LẠI VIDEO CHIẾN TRANH LẠNH</span></div>
+  </div>
+
+  <!-- P4 18-24: checklist + dấu mộc + thẻ ghi chú kem -->
+  <div id="p4" class="page clip" data-start="18" data-duration="6" data-track-index="1">
+    <div class="tag k mono" id="p4t" style="position:absolute;left:180px;top:150px">LỆNH SƠ TÁN · 12-1950</div>
+    <div class="bignum" id="p4h" style="position:absolute;left:170px;top:220px"><span class="hl">5</span> KHOANG HÀNG</div>
+    <div class="note" id="p4n" style="left:1180px;top:190px;width:560px;transform:rotate(1.5deg)"><div class="t mono">LỆNH CỦA LARUE</div><div class="b">Dỡ gần hết hàng xuống.<br>Nhận nhiều người nhất có thể.</div></div>
+    <div class="chk mono" id="p4c" style="left:190px;top:520px;font-size:46px"><div><i class="x" id="p4c1"></i>THỨC ĂN</div><div><i class="x" id="p4c2"></i>NƯỚC SẠCH</div><div><i class="x" id="p4c3"></i>BÁC SĨ</div></div>
+    <div class="stamp mono" id="p4s" style="left:640px;top:700px;font-size:52px;padding:8px 26px;border-width:6px">THỦY LÔI</div>
+  </div>
+
+  <!-- P5 24-30: chân dung cắt + nhãn đỏ + tiêu đề + ghi chú -->
+  <div id="p5" class="page clip" data-start="24" data-duration="6" data-track-index="1">
+    <svg id="p5c" class="cut" style="left:1150px;top:170px" width="520" height="760" viewBox="0 0 520 760"><path d="M260 60 C340 60 380 130 372 210 C366 270 330 300 330 340 C440 370 500 440 510 760 H10 C20 440 80 370 190 340 C190 300 154 270 148 210 C140 130 180 60 260 60Z" fill="#9a9a95"/></svg>
+    <div class="cname mono" style="left:1290px;top:900px">STALIN</div>
+    <div style="position:absolute;left:200px;top:300px"><span class="tag r mono" id="p5t">SỰ LIÊN XÔ NHẢY VÀO</span></div>
+    <div class="h" id="p5h" style="position:absolute;left:200px;top:390px;font-size:132px">THẾ CHIẾN 3 ·<br><span class="hl">BOM</span> NGUYÊN TỬ</div>
+  </div>
+
+  <!-- P6 30-36: hai con số lớn + nhãn xanh -->
+  <div id="p6" class="page clip" data-start="30" data-duration="6" data-track-index="1">
+    <div class="bignum" id="p6a" style="position:absolute;left:0;right:0;text-align:center;top:330px;font-size:170px"><span class="hl">17.500</span> XE</div>
+    <div class="bignum" id="p6b" style="position:absolute;left:0;right:0;text-align:center;top:520px;font-size:170px"><span class="hl">91 – 98</span> NGHÌN DÂN</div>
+    <div style="position:absolute;left:0;right:0;text-align:center;top:730px"><span class="tag b mono s" id="p6t" style="font-size:26px">CHỜ VỀ PHÍA NAM</span></div>
+  </div>
+
+  <!-- P7 36-42: tiêu đề trái + polaroid phải -->
+  <div id="p7" class="page clip" data-start="36" data-duration="6" data-track-index="1">
+    <div class="h" id="p7h" style="position:absolute;left:60px;top:330px;width:840px;text-align:center;font-size:112px;white-space:nowrap">CÒN NHỚ<br><span class="hl">CÁI GHẾ TRỐNG</span> ?</div>
+    <div style="position:absolute;left:60px;top:690px;width:840px;text-align:center"><span class="tag k mono" id="p7t" style="font-size:30px;letter-spacing:6px">LIÊN XÔ CÓ QUYỀN PHỦ QUYẾT</span></div>
+    <div class="pol" id="p7p" style="left:970px;top:220px;width:800px;height:620px;transform:rotate(1.2deg)"><div class="im"><!--asset:p7--><!--/asset:p7--><div class="cp mono">HỘI ĐỒNG BẢO AN LHQ · 1950</div></div></div>
+    <div class="tp" style="left:870px;top:180px;transform:rotate(-38deg)"></div>
+    <div class="tp" style="left:1620px;top:800px;transform:rotate(-40deg)"></div>
+  </div>
+
+  <audio id="s1" src="assets/sfx_whoosh.wav" data-start="0.3" data-duration="0.8" data-track-index="10" data-volume="0.35"></audio>
+  <audio id="s2" src="assets/sfx_ping.wav" data-start="7" data-duration="0.6" data-track-index="11" data-volume="0.35"></audio>
+  <audio id="s3" src="assets/sfx_click.wav" data-start="19.2" data-duration="0.2" data-track-index="12" data-volume="0.3"></audio>
+  <audio id="s4" src="assets/sfx_hit.wav" data-start="32" data-duration="1.5" data-track-index="13" data-volume="0.4"></audio>
+</div>
+<script>
+/* nền giấy: mảnh đa giác sắc cạnh, chồng nhau, độ tương phản ±3–7% (mẫu có 60–90 mảnh, đổi seed mỗi vài trang) */
+function shards(seed,n){let s=seed;const r=()=>{s=(s*1664525+1013904223)%4294967296;return s/4294967296};const g=document.getElementById("shards");let h="";for(let i=0;i<n;i++){const cx=r()*1920,cy=r()*1080,sz=70+r()*260,k=3+Math.floor(r()*2);let pts=[];for(let j=0;j<k;j++){const a=(j/k)*6.283+r()*1.1,d=sz*(0.5+r()*0.6);pts.push((cx+Math.cos(a)*d).toFixed(0)+","+(cy+Math.sin(a)*d).toFixed(0))}const light=r()>.45;h+=`<polygon points="${pts.join(" ")}" fill="${light?"#fff":"#000"}" opacity="${(light?0.03+r()*.05:0.012+r()*.022).toFixed(3)}"/>`}g.innerHTML=h}
+shards(20260101,70);
+/* nhãn gõ từng chữ: giữ nguyên chữ gốc để lint/snapshot đọc được */
+function typeInit(id,text){const el=document.getElementById(id);el.textContent="";[...text].forEach(c=>{const s=document.createElement("span");s.textContent=c;el.appendChild(s)});return[...el.children]}
+const TXT={p1t:"SÁNG 23 - 12 - 1950"};
+const p1t=typeInit("p1t",TXT.p1t);
+const tl=gsap.timeline({paused:true});
+const fadeIn=(sel,t,d=.25)=>tl.from(sel,{opacity:0,duration:d},t);
+const rise=(sel,t,y=34,d=.5)=>tl.from(sel,{y,opacity:0,duration:d,ease:"power3.out"},t);
+/* ảnh/bản đồ luôn trôi chậm (Ken Burns) để không có khung đứng yên; bỏ qua nếu chưa có ảnh */
+const kb=(sel,t,d,from=1,to=1.09)=>{if(document.querySelector(sel))tl.fromTo(sel,{scale:from},{scale:to,duration:d,ease:"none"},t)};
+/* số đếm lên, giữ dấu chấm nghìn kiểu Việt */
+const countUp=(sel,t,to,d=1.2)=>{const el=document.querySelector(sel);if(!el)return;const o={v:0};
+  tl.to(o,{v:to,duration:d,ease:"power2.out",onUpdate:()=>{el.textContent=Math.round(o.v).toLocaleString("de-DE")}},t)};
+/* P1 */
+tl.from("#p1p",{x:-160,rotation:-5,opacity:0,duration:.7,ease:"power3.out"},.15)
+  .from("#p1 .tp",{scale:0,opacity:0,duration:.3,stagger:.12},.7)
+  .from(p1t,{opacity:0,duration:.01,stagger:.045},.9)
+  .from("#p1n",{x:60,opacity:0,duration:.55,ease:"power3.out"},1.7);
+kb("#p1p .im img",0,6);
+countUp("#p1n .hl",1.7,7158,1.3);
+/* P2 — bản đồ thật từ fetch_assets.py: vùng đỏ .hl, ghim .pin, nhãn .lbl, đường #p2-route-mask */
+fadeIn("#p2 .mapbg",6,.3);
+kb("#p2 .mapbg",6,6,1,1.06);
+tl.from("#p2 .mapbg .hl",{opacity:0,duration:.5},6.6).to("#p2 .mapbg .hl",{opacity:.6,duration:1.2},7.4)
+  .from("#p2 .mapbg .pin",{y:-30,opacity:0,duration:.4,ease:"back.out(2)",stagger:.5},7.2)
+  .from("#p2 .mapbg .lbl",{opacity:0,duration:.3,stagger:.5},7.6)
+  .from("#p2 .tag.y.s,#p2t",{opacity:0,duration:.3},6.4)
+  .from("#p2h",{y:40,opacity:0,duration:.5,ease:"power3.out"},9.4);
+if(document.querySelector("#p2-route-mask"))tl.to("#p2-route-mask",{strokeDashoffset:0,duration:1.6,ease:"power1.inOut"},8);
+/* P3 */
+rise("#p3h",12.2,36);tl.from("#p3s",{opacity:0,scale:.9,duration:.4,ease:"power2.out"},13.2);
+/* P4 */
+rise("#p4h",18.4,40);tl.from("#p4t",{opacity:0,x:-30,duration:.4},18.2).from("#p4n",{opacity:0,y:-30,rotation:2,duration:.5,ease:"power3.out"},18.6)
+  .from("#p4c",{opacity:0,duration:.3},19.2)
+  .from("#p4c1,#p4c2,#p4c3",{scale:0,duration:.25,stagger:.5,ease:"back.out(2.5)"},19.6)
+  .from("#p4s",{scale:2.2,opacity:0,duration:.25,ease:"power4.in"},21.6);
+/* P5 */
+tl.from("#p5c",{x:120,opacity:0,duration:.6,ease:"power3.out"},24.2).from("#p5 .cname",{opacity:0,duration:.3},24.8)
+  .from("#p5t",{opacity:0,x:-30,duration:.4},24.5).from("#p5h",{y:40,opacity:0,duration:.55,ease:"power3.out"},25);
+/* P6 */
+rise("#p6a",30.2,40);rise("#p6b",31.1,40);tl.from("#p6t",{opacity:0,scale:.9,duration:.35},32.2);
+countUp("#p6a .hl",30.2,17500,1.4);
+/* trang chỉ có chữ: trôi rất chậm để không có khung đứng yên (qa_video bắt > 3,5 s) */
+tl.to("#p3h",{scale:1.04,duration:5,ease:"none"},12.8);
+tl.to("#p5c",{x:-24,duration:5,ease:"none"},24.9);
+tl.to("#p6a,#p6b",{scale:1.04,duration:4.6,ease:"none"},31.4);
+tl.to("#p4n",{rotation:-0.5,y:12,duration:4.7,ease:"none"},19.2).to("#p4h",{x:18,duration:5,ease:"none"},18.9);
+/* P7 */
+rise("#p7h",36.2,36);tl.from("#p7t",{opacity:0,duration:.4},37.2)
+  .from("#p7p",{x:140,rotation:5,opacity:0,duration:.65,ease:"power3.out"},36.3).from("#p7 .tp",{scale:0,opacity:0,duration:.3,stagger:.12},36.9);
+kb("#p7p .im img",36,6);
+window.__timelines=window.__timelines||{};window.__timelines["root"]=tl;
+</script></body></html>

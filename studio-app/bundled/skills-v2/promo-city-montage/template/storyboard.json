@@ -1,0 +1,282 @@
+{
+  "title": "Vibrant Ho Chi Minh City — More Vibrant Than Ever",
+  "voice": "",
+  "narration": true,
+  "grade": "warm",
+  "accent": "#F5FF0F",
+  "brand": {
+    "logo": "",
+    "script": "Vibrant",
+    "name": "HO CHI MINH CITY",
+    "end_word": "MORE",
+    "end_left": "Vibrant",
+    "end_right": "than ever",
+    "url": "VISITHCMC.VN",
+    "hashtag": "#MOREVIBRANTTHANEVER"
+  },
+  "beats": [
+    {
+      "vo": "Bạn đã biết Thành phố Hồ Chí Minh.",
+      "title": "HO CHI MINH|CITY", "title_style": "stack",
+      "shots": [
+        {"prompt": "Slow aerial drone push toward the Ho Chi Minh City Hall at the end of Nguyen Hue walking street, sunny morning, lotus fountain in the foreground, motorbikes circling, colonial hotel facades on both sides",
+         "photo": "Ho Chi Minh City Hall Nguyen Hue", "move": "push-in",
+         "place_vi": "#Thành phố Hồ Chí Minh", "place_en": "#Ho Chi Minh City"}
+      ]
+    },
+    {
+      "vo": "Nhưng nơi đây luôn có nhiều hơn thế.",
+      "shots": [
+        {"prompt": "Low angle from behind a young traveller in a brown jacket looking up at the Ben Thanh Market clock tower, red flags moving in the wind, hazy warm sky, slow camera tilt up",
+         "photo": "Ben Thanh Market clock tower",
+         "place_vi": "# Chợ Bến Thành", "note_vi": "Ngôi chợ cổ xây dựng từ năm 1912",
+         "place_en": "# Ben Thanh Market", "note_en": "A long historical market built in 1912"},
+        {"prompt": "Wide static shot of a young traveller with a backpack walking past the yellow French colonial Ho Chi Minh City Hall, palm trees, motorbikes passing, warm afternoon light",
+         "photo": "People's Committee building Ho Chi Minh City", "move": "pan-right"}
+      ]
+    },
+    {
+      "vo": "Hãy nhìn xa hơn những điều quen thuộc,",
+      "shots": [
+        {"prompt": "Aerial drone shot gliding over Bach Dang wharf park on the Saigon River, white tour boats docked, modern skyscrapers behind, bright blue sky",
+         "photo": "Bach Dang Wharf Saigon",
+         "place_vi": "# Công viên Bến Bạch Đằng", "place_en": "# Bach Dang Wharf Park"},
+        {"prompt": "Camera on the bow of a white Saigon WaterBus cruising along the Saigon River toward the city skyline with Landmark 81 in the distance, calm water, clear sky",
+         "photo": "Saigon Waterbus", "tr": "dissolve",
+         "place_vi": "# Sông Sài Gòn và Saigon WaterBus", "place_en": "# Saigon River & Saigon WaterBus"},
+        {"prompt": "High aerial orbit over a riverside park in Thu Duc City with a round flower plaza, river curving past a row of new high-rise towers, sunny day",
+         "photo": "Thu Thiem Ho Chi Minh City riverside",
+         "place_vi": "# Công viên Bờ sông thành phố Thủ Đức", "place_en": "# Thu Duc City Riverside Park"}
+      ]
+    },
+    {
+      "vo": "và tìm thêm những câu chuyện mới.",
+      "title": "MORE|STORIES", "title_style": "build",
+      "shots": [
+        {"prompt": "Aerial drone slowly circling the Phu Chau floating temple on a wide river, green tiled roofs with dragon sculptures, a colourful wooden boat moored beside it, white clouds",
+         "photo": "Phu Chau floating temple", "w": 1.4,
+         "place_vi": "# Miếu nổi Phù Châu", "note_vi": "Công trình miếu cổ hơn 300 năm tuổi",
+         "place_en": "# Phu Chau Floating Temple", "note_en": "The temple is over 300 years old"},
+        {"prompt": "Close aerial pass over ornate green ceramic roofs and dragon figures of a Vietnamese floating temple, river water glittering behind",
+         "photo": "Vietnamese temple roof dragon ceramic",
+         "place_vi": "# Miếu nổi Phù Châu", "note_vi": "Công trình miếu cổ hơn 300 năm tuổi",
+         "place_en": "# Phu Chau Floating Temple", "note_en": "The temple is over 300 years old"}
+      ]
+    },
+    {
+      "vo": "Từ di sản truyền qua bao thế hệ,",
+      "shots": [
+        {"prompt": "Top-down aerial drone descending over a giant white reclining Buddha statue on an orange-roofed pagoda courtyard surrounded by old trees",
+         "photo": "Hoi Khanh pagoda reclining Buddha", "move": "pull-out",
+         "place_vi": "# Chùa Hội Khánh", "note_vi": "Ngôi chùa cổ gần 300 tuổi",
+         "place_en": "# Hoi Khanh Temple", "note_en": "A nearly 300-year-old ancient temple"},
+        {"prompt": "Slow push past a pale wall revealing the curved ceramic roofs of the Thien Hau temple in Cho Lon, teal sky, incense smoke drifting",
+         "photo": "Thien Hau Temple Ho Chi Minh City",
+         "place_vi": "# Chùa Bà Thiên Hậu", "note_vi": "Biểu tượng tín ngưỡng người Hoa",
+         "place_en": "# Thien Hau Temple", "note_en": "An emblem of Chinese folk religion"}
+      ]
+    },
+    {
+      "vo": "đến những khu phố đang khoác diện mạo mới.",
+      "shots": [
+        {"prompt": "Aerial night drone shot looking straight down on Bui Vien walking street packed with people, pink and blue neon signs, energetic nightlife",
+         "photo": "Bui Vien street night", "tr": "flash",
+         "place_vi": "# Phố đi bộ Bùi Viện", "note_vi": "Được mệnh danh là \"Phố không ngủ\"",
+         "place_en": "# Bui Vien Walking Street", "note_en": "\"The Street That Never Sleeps\""},
+        {"prompt": "High angle inside Ben Thanh Market at evening, rows of textile and souvenir stalls under warm hanging lamps, shoppers walking through the aisles",
+         "photo": "Ben Thanh Market interior stalls",
+         "place_vi": "# Chợ Bến Thành", "note_vi": "Ngôi chợ cổ xây dựng từ năm 1912",
+         "place_en": "# Ben Thanh Market", "note_en": "A long historical market built in 1912"}
+      ]
+    },
+    {
+      "vo": "Thêm nhiều hương vị.",
+      "title": "MORE|TASTES", "title_style": "echo",
+      "shots": [
+        {"prompt": "Macro shot of a pile of green and yellow Vietnamese mangoes at a market stall, soft daylight, shallow depth of field, slow dolly",
+         "photo": "Vietnamese mango market", "move": "still",
+         "place_vi": "# Xoài", "place_en": "# Mango"},
+        {"prompt": "Street food vendor pulling fresh noodles at a busy Chinatown stall, steam rising, warm lantern light, blurred customers behind",
+         "photo": "Cho Lon street food stall",
+         "place_vi": "# Hội quán Ôn Lăng", "note_vi": "Khu Phố người Hoa - Quận 5",
+         "place_en": "# On Lang Assembly Hall", "note_en": "Chinatown, District 5"},
+        {"prompt": "A wok bursting into big orange flames over a street food stove at night, slow motion, sparks and oil",
+         "photo": "wok fire cooking Vietnam", "tr": "flash"}
+      ]
+    },
+    {
+      "vo": "Từ món quen thuộc của người địa phương",
+      "shots": [
+        {"prompt": "Medium shot of a smiling young western traveller tasting street food at a Chinatown stall at night, red lanterns glowing in the bokeh background",
+         "photo": "tourist eating street food Saigon", "move": "still"},
+        {"prompt": "Close-up of hands serving a bowl of hu tieu noodle soup with shrimp and herbs on a street stall table, steam rising",
+         "photo": "hu tieu noodle soup",
+         "place_vi": "# Hủ tiếu", "place_en": "# Hu Tieu"},
+        {"prompt": "Close-up of chopsticks lifting a Vietnamese green papaya salad with dried beef and herbs from a white plate, soft daylight",
+         "photo": "Vietnamese papaya salad",
+         "place_vi": "# Nộm", "place_en": "# Vietnamese indigenous salad"}
+      ]
+    },
+    {
+      "vo": "đến những hương vị mới chờ bạn khám phá.",
+      "shots": [
+        {"prompt": "A ladle pouring rich crab soup over thick banh canh noodles in a white bowl, fresh spring rolls beside, warm light",
+         "photo": "banh canh cua",
+         "place_vi": "# Bánh canh cua", "place_en": "# Crab Soup"},
+        {"prompt": "Close-up of caramelised grilled pork chops sizzling on a charcoal grill for com tam broken rice, smoke curling, slow push in",
+         "photo": "com tam grilled pork",
+         "place_vi": "# Cơm Tấm", "place_en": "# Com Tam"},
+        {"prompt": "Slow rotating close-up of purple mangosteens with one cracked open showing white flesh, on a dark table",
+         "photo": "mangosteen fruit opened",
+         "place_vi": "# Măng cụt", "place_en": "# Mangosteen"}
+      ]
+    },
+    {
+      "vo": "Thêm nhiều năng lượng.",
+      "title": "MORE|ENERGY", "title_style": "split",
+      "shots": [
+        {"prompt": "Aerial drone rising past the helipad of a skyscraper revealing the Ho Chi Minh City skyline and the Saigon River, bright blue sky",
+         "photo": "Bitexco Financial Tower aerial", "move": "rise"},
+        {"prompt": "Aerial wide shot of Landmark 81 tower standing in the centre of the frame above the curving Saigon River and dense city, hazy golden morning",
+         "photo": "Landmark 81 Ho Chi Minh City", "w": 1.4, "move": "push-in",
+         "place_vi": "# Landmark 81", "note_vi": "Top 20 tòa nhà cao nhất thế giới",
+         "place_en": "# Landmark 81", "note_en": "Top 20 tallest buildings in the world"}
+      ]
+    },
+    {
+      "vo": "Từ trái tim thành phố",
+      "shots": [
+        {"prompt": "Top-down aerial of a busy roundabout and elevated highway with streams of motorbikes and cars, morning traffic, slow drift",
+         "photo": "Ho Chi Minh City traffic aerial roundabout"},
+        {"prompt": "Aerial view of a modern administrative centre with a tall gold-framed tower, wide plaza and green lawns, clear day",
+         "photo": "Binh Duong administrative center",
+         "place_vi": "#Thành phố Hồ Chí Minh", "place_en": "#Ho Chi Minh City"}
+      ]
+    },
+    {
+      "vo": "đến những không gian đô thị mới.",
+      "shots": [
+        {"prompt": "Aerial tracking shot following a white metro train on the elevated line along a highway in Thu Duc, new apartment towers in the distance, golden light",
+         "photo": "Ho Chi Minh City Metro Line 1 elevated", "w": 1.4,
+         "place_vi": "#Thành phố Hồ Chí Minh", "place_en": "#Ho Chi Minh City"},
+        {"prompt": "Fast whip camera move past a teal glass window revealing a bright city view, motion blur", 
+         "photo": "Ho Chi Minh City skyline window view", "tr": "whip", "w": 0.6}
+      ]
+    },
+    {
+      "vo": "Từ dòng sông",
+      "shots": [
+        {"prompt": "Aerial shot from beside a lattice glass skyscraper looking over the wide Saigon River bend toward Thu Thiem and Landmark 81, blue sky",
+         "photo": "Saigon River skyline Thu Thiem",
+         "place_vi": "# Sông Sài Gòn", "place_en": "# Saigon River"}
+      ]
+    },
+    {
+      "vo": "đến chân trời trải dài ra biển.",
+      "shots": [
+        {"prompt": "Low aerial glide over shimmering salt fields with workers in conical hats, mountains on the horizon, soft morning light",
+         "photo": "salt fields Ba Ria Vung Tau",
+         "place_vi": "# Bà Rịa - Vũng Tàu", "place_en": "# Ba Ria - Vung Tau"},
+        {"prompt": "Aerial drone over green mountain ridges dropping into the turquoise sea of Con Dao island, white clouds, slow forward motion",
+         "photo": "Con Dao island mountains sea",
+         "place_vi": "# Côn Đảo", "place_en": "# Con Dao"},
+        {"prompt": "Aerial shot rising past a white lighthouse on a green cape above the sea in Vung Tau, wide ocean view, soft clouds",
+         "photo": "Vung Tau lighthouse",
+         "place_vi": "# Mũi Nghinh Phong", "note_vi": "\"Cổng Trời View Biển\"",
+         "place_en": "# Nghinh Phong Cape", "note_en": "\"Sea View Heaven's Gate\""}
+      ]
+    },
+    {
+      "vo": "Thêm nhiều văn hóa.",
+      "title": "MORE|CULTURE", "title_style": "outline",
+      "shots": [
+        {"prompt": "Ground level shot in front of Ben Thanh Market clock tower, a teal cyclo carries a woman in a pink ao dai across the frame while women in ao dai walk toward camera",
+         "photo": "cyclo Ben Thanh Market", "tr": "whip", "move": "still",
+         "place_vi": "# Chợ Bến Thành", "note_vi": "Ngôi chợ cổ xây dựng từ năm 1912",
+         "place_en": "# Ben Thanh Market", "note_en": "A long historical market built in 1912"}
+      ]
+    },
+    {
+      "vo": "Thêm cách tận hưởng thành phố,",
+      "shots": [
+        {"prompt": "Close dynamic shot of a red and gold lion dance performance in a temple courtyard, smiling crowd, drums, festive light",
+         "photo": "lion dance Cho Lon",
+         "place_vi": "# Hội quán Ôn Lăng", "note_vi": "Khu Phố người Hoa - Quận 5",
+         "place_en": "# On Lang Assembly Hall", "note_en": "Chinatown, District 5"},
+        {"prompt": "Several colourful lion dance heads jumping in front of an old Chinese assembly hall, low angle, flags and lanterns",
+         "photo": "lion dance festival Vietnam",
+         "place_vi": "# Hội quán Ôn Lăng", "note_vi": "Khu Phố người Hoa - Quận 5",
+         "place_en": "# On Lang Assembly Hall", "note_en": "Chinatown, District 5"}
+      ]
+    },
+    {
+      "vo": "gặp gỡ con người nơi đây,",
+      "shots": [
+        {"prompt": "Young crowd dancing with raised hands in a nightclub on Bui Vien street, blue and green lights, confetti, energetic handheld camera",
+         "photo": "Bui Vien nightlife crowd", "tr": "flash",
+         "place_vi": "# Phố đi bộ Bùi Viện", "note_vi": "Được mệnh danh là \"Phố không ngủ\"",
+         "place_en": "# Bui Vien Walking Street", "note_en": "\"The Street That Never Sleeps\""},
+        {"prompt": "Traditional cai luong opera performers in embroidered costumes and headdresses on a theatre stage, warm stage lights, audience silhouettes",
+         "photo": "cai luong performance",
+         "place_vi": "# Nhà hát Thành phố thập niên 70", "note_vi": "Vở cải lương \"Tiếng trống Mê Linh\"",
+         "place_en": "# The Municipal Theatre of Ho Chi Minh City in 1970s", "note_en": "The folk musical performance of \"The Drumming of Me Linh\""}
+      ]
+    },
+    {
+      "vo": "và bất ngờ ở mỗi góc phố.",
+      "shots": [
+        {"prompt": "Wide symmetrical shot inside the ornate red and gold Saigon Opera House auditorium during a performance, chandeliers, audience in the foreground",
+         "photo": "Saigon Opera House interior", "move": "push-in"},
+        {"prompt": "Top-down shot looking into an ornate spiral staircase of a colonial museum, warm orange walls, slow rotation",
+         "photo": "Ho Chi Minh City Museum of Fine Arts staircase",
+         "place_vi": "# Bảo tàng Mỹ thuật TP. Hồ Chí Minh", "note_vi": "Bảo tàng hạng I trong hệ thống bảo tàng quốc gia",
+         "place_en": "# Ho Chi Minh City Museum of Fine Arts", "note_en": "The national first-class museum"},
+        {"prompt": "Over-the-shoulder shot of visitors looking at a large charcoal painting in a quiet museum gallery, soft window light",
+         "photo": "Ho Chi Minh City Museum of Fine Arts gallery",
+         "place_vi": "# Bảo tàng Mỹ thuật TP. Hồ Chí Minh", "note_vi": "Bảo tàng hạng I trong hệ thống bảo tàng quốc gia",
+         "place_en": "# Ho Chi Minh City Museum of Fine Arts", "note_en": "The national first-class museum"}
+      ]
+    },
+    {
+      "vo": "Hãy đến với Sài Gòn bạn đã biết,",
+      "shots": [
+        {"prompt": "Young man raising a vintage film camera with flash to take a photo straight at the lens, then lowering it and smiling, warm interior",
+         "photo": "vintage film camera photographer", "move": "still"},
+        {"prompt": "Lantern festival street in Cho Lon at night with a long green dragon lantern and hundreds of red lanterns overhead, crowd walking",
+         "photo": "lantern street Cho Lon Luong Nhu Hoc",
+         "place_vi": "# Phố lồng đèn", "note_vi": "Di sản văn hóa phi vật thể quốc gia",
+         "place_en": "# Lantern Festival", "note_en": "A National Intangible Cultural Heritage of Vietnam"},
+        {"prompt": "Top-down shot of a traveller with a backpack walking across colourful patterned encaustic tiles inside a colonial post office",
+         "photo": "Saigon Central Post Office floor tiles",
+         "place_vi": "# Bưu điện Thành phố Hồ Chí Minh", "note_vi": "Top 2 Bưu điện đẹp nhất thế giới",
+         "place_en": "# Ho Chi Minh City Central Post Office", "note_en": "Top 2 most beautiful Post Offices in the world"}
+      ]
+    },
+    {
+      "vo": "và khám phá Sài Gòn bạn chưa biết.",
+      "shots": [
+        {"prompt": "Traveller walking under the green arched iron vault of the Saigon Central Post Office hall, people around, slow tracking shot",
+         "photo": "Saigon Central Post Office interior",
+         "place_vi": "# Bưu điện Thành phố Hồ Chí Minh", "note_vi": "Top 2 Bưu điện đẹp nhất thế giới",
+         "place_en": "# Ho Chi Minh City Central Post Office", "note_en": "Top 2 most beautiful Post Offices in the world"},
+        {"prompt": "Young traveller walking along a tree-lined street in District 1 with a big red banner and flags, motorbikes passing, warm afternoon",
+         "photo": "Ho Chi Minh City street District 1",
+         "place_vi": "#Thành phố Hồ Chí Minh", "place_en": "#Ho Chi Minh City"},
+        {"prompt": "Aerial drone flying forward over the cable-stayed Ba Son bridge with white cables converging, city skyline ahead, blue sky",
+         "photo": "Ba Son bridge Saigon",
+         "place_vi": "# Cầu Ba Son", "note_vi": "Biểu tượng kiến trúc mới của thành phố",
+         "place_en": "# Ba Son Bridge", "note_en": "Ho Chi Minh City's new architectural icon"}
+      ]
+    },
+    {
+      "vo": "Rực rỡ hơn bao giờ hết.",
+      "end": true,
+      "shots": [
+        {"prompt": "Golden hour aerial of a WaterBus cruising on the Saigon River toward modern skyscrapers and Landmark 81, warm sunset sky",
+         "photo": "Saigon River sunset skyline"},
+        {"prompt": "Aerial at sunset looking at Landmark 81 above the hazy city and river bends, soft orange light, slow push in",
+         "photo": "Landmark 81 sunset"}
+      ]
+    }
+  ]
+}

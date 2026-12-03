@@ -1,0 +1,126 @@
+{
+  "estimated": true,
+  "total_dur": 52.665,
+  "beats": [
+    {
+      "id": "b1",
+      "role": "narrator",
+      "speaker": "",
+      "text": "Mười bốn tháng mười một năm hai nghìn không trăm linh bốn, ngoài khơi San Diego.",
+      "start": 0.4,
+      "end": 4.371,
+      "dur": 3.971,
+      "pause_after": 1.1
+    },
+    {
+      "id": "b2",
+      "role": "narrator",
+      "speaker": "",
+      "text": "Radar SPY-1 trên tuần dương hạm USS Princeton đã theo dõi những vật thể lạ suốt nhiều ngày.",
+      "start": 5.471,
+      "end": 9.89,
+      "dur": 4.419,
+      "pause_after": 0.65
+    },
+    {
+      "id": "b3",
+      "role": "narrator",
+      "speaker": "",
+      "text": "Theo các sĩ quan radar, chúng lao từ độ cao hơn tám mươi nghìn feet xuống còn khoảng hai mươi nghìn feet chỉ trong chốc lát.",
+      "start": 10.54,
+      "end": 16.836,
+      "dur": 6.297,
+      "pause_after": 1.1
+    },
+    {
+      "id": "b4",
+      "role": "narrator",
+      "speaker": "",
+      "text": "Hai chiếc tiêm kích Super Hornet được điều tới để xác minh.",
+      "start": 17.936,
+      "end": 20.727,
+      "dur": 2.791,
+      "pause_after": 0.65
+    },
+    {
+      "id": "b5",
+      "role": "narrator",
+      "speaker": "",
+      "text": "Trung tá David Fravor nhìn thấy một vật thể màu trắng, dài khoảng mười hai mét, giống một viên kẹo Tic Tac.",
+      "start": 21.377,
+      "end": 26.993,
+      "dur": 5.616,
+      "pause_after": 0.65
+    },
+    {
+      "id": "b6",
+      "role": "narrator",
+      "speaker": "",
+      "text": "Không cánh. Không cửa hút gió. Không có khí thải.",
+      "start": 27.643,
+      "end": 29.969,
+      "dur": 2.326,
+      "pause_after": 1.1
+    },
+    {
+      "id": "c1",
+      "role": "cameo",
+      "speaker": "Trung tá David Fravor · 2017 (lược dịch)",
+      "text": "Nó tăng tốc theo cách tôi chưa từng thấy.",
+      "start": 31.069,
+      "end": 33.162,
+      "dur": 2.093,
+      "pause_after": 0.55
+    },
+    {
+      "id": "b7",
+      "role": "narrator",
+      "speaker": "",
+      "text": "Chỉ ít phút sau, theo lời phi công, radar bắt lại tín hiệu ở điểm hẹn cách đó khoảng sáu mươi dặm.",
+      "start": 33.712,
+      "end": 39.328,
+      "dur": 5.616,
+      "pause_after": 1.1
+    },
+    {
+      "id": "b8",
+      "role": "narrator",
+      "speaker": "",
+      "text": "Năm hai nghìn không trăm hai mươi, Lầu Năm Góc chính thức công bố đoạn video hồng ngoại.",
+      "start": 40.428,
+      "end": 44.864,
+      "dur": 4.436,
+      "pause_after": 1.1
+    },
+    {
+      "id": "b9",
+      "role": "narrator",
+      "speaker": "",
+      "text": "Câu hỏi chưa bao giờ là nó có thật hay không.",
+      "start": 45.964,
+      "end": 48.522,
+      "dur": 2.558,
+      "pause_after": 0.65
+    },
+    {
+      "id": "b10",
+      "role": "narrator",
+      "speaker": "",
+      "text": "Mà là thứ gì có thể bay như vậy.",
+      "start": 49.172,
+      "end": 51.265,
+      "dur": 2.093,
+      "pause_after": 1.4
+    }
+  ],
+  "cameo_quotes": [
+    {
+      "id": "c1",
+      "speaker": "Trung tá David Fravor · 2017 (lược dịch)",
+      "quote": "“Nó tăng tốc theo cách tôi chưa từng thấy.”",
+      "voice": "Hải Đăng",
+      "start": 31.069,
+      "end": 33.162
+    }
+  ]
+}

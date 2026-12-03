@@ -1,0 +1,22 @@
+/* Forest Vault — Xanh rừng sâu + ngọc bích nhạt + đồng đỏ */
+:root {
+  --bg: #0D1614;
+  --bg2: #152521;
+  --glow: rgba(74, 173, 140, .14);
+  --panel: #14211E;
+  --panel2: #1B2C28;
+  --edge: #2D4740;
+  --frame-line: rgba(255, 255, 255, .12);
+  --rule-line: rgba(255, 255, 255, .14);
+  --tex-line: rgba(255, 255, 255, .04);
+  --cream: #EEF3EF;
+  --paper: #DFEAE3;
+  --paper-ink: #13211C;
+  --gold: #72C7A8;
+  --red: #C84B31;
+  --red-hi: #B53D25;
+  --salmon: #E07058;
+  --mut: #8BA89E;
+  --txt: #D7E3DD;
+  --muted-ui: #86A198;
+}

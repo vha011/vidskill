@@ -1,0 +1,19 @@
+/* Olive Archive — Mặc định gốc (rêu quân sự, kem, đỏ hồ sơ, vàng cát) */
+:root {
+  --bg: #121411;
+  --bg2: #1D221C;
+  --glow: rgba(120, 100, 50, .16);
+  --panel: #1C1E1B;
+  --panel2: #242723;
+  --edge: #393B38;
+  --cream: #F2E6D2;
+  --paper: #E2D8C6;
+  --paper-ink: #23201B;
+  --gold: #E1BA74;
+  --red: #B4322C;
+  --red-hi: #A92C25;
+  --salmon: #D06955;
+  --mut: #B19064;
+  --txt: #DEE0D7;
+  --muted-ui: #9A998F;
+}

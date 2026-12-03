@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><title>Hồ sơ mẫu — Dossier v2</title>
+<script src="assets/gsap.min.js"></script>
+<style>
+/* Slate Intel — Tình báo / Công nghệ / Địa chính trị */
+:root {
+  --bg: #0E1319;
+  --bg2: #18222D;
+  --glow: rgba(65, 130, 195, .14);
+  --panel: #151C24;
+  --panel2: #1D2732;
+  --edge: #314152;
+  --cream: #EDF2F7;
+  --paper: #DCE3EA;
+  --paper-ink: #161E27;
+  --gold: #64B5F6;
+  --red: #D63B3B;
+  --red-hi: #C62828;
+  --salmon: #EF6C6C;
+  --mut: #8FA7BE;
+  --txt: #D6E0EA;
+  --muted-ui: #8799AC;
+}
+
+@font-face{font-family:"Roboto";font-weight:100 900;src:url(assets/fonts/Roboto.ttf)}
+@font-face{font-family:"Plex Mono";font-weight:400;src:url(assets/fonts/IBMPlexMono-Regular.ttf)}
+@font-face{font-family:"Plex Mono";font-weight:700;src:url(assets/fonts/IBMPlexMono-Bold.ttf)}
+*{box-sizing:border-box}
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:#000;font-family:"Roboto",Arial,sans-serif;color:var(--cream)}
+#root{position:relative;width:1920px;height:1080px;overflow:hidden;background:var(--bg)}
+#bg{position:absolute;inset:0;background:radial-gradient(ellipse at 85% 95%,var(--glow),transparent 55%),linear-gradient(160deg,var(--bg) 20%,var(--bg2))}
+#frame{position:absolute;inset:28px;border:1.5px solid rgba(255,255,255,.1)}
+.mono{font-family:"Plex Mono","Courier New",monospace}
+#hd{position:absolute;left:87px;top:52px;font-size:21px;font-weight:700;letter-spacing:4px;color:var(--cream);text-transform:uppercase}
+.badge-code{display:inline-block;background:var(--red-hi);color:#fff;padding:3px 10px;margin-right:10px;font-size:16px;letter-spacing:2px}
+.dt{position:absolute;right:93px;top:54px;font-size:20px;letter-spacing:2px;color:var(--muted-ui)}
+#rule{position:absolute;left:87px;right:93px;top:104px;height:2px;background:rgba(255,255,255,.14)}
+#fill{position:absolute;left:87px;top:104px;height:3px;width:0;background:linear-gradient(90deg,var(--red-hi),var(--salmon))}
+#knob{position:absolute;top:99px;left:87px;width:12px;height:12px;border-radius:50%;background:var(--gold)}
+.src{position:absolute;left:87px;bottom:64px;font-size:16px;letter-spacing:1.5px;color:var(--mut);text-transform:uppercase;max-width:1480px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pg-idx{position:absolute;right:93px;bottom:64px;font-size:16px;letter-spacing:2px;color:var(--muted-ui)}
+.beat{position:absolute;inset:0}
+.stage{position:absolute;left:87px;right:93px;top:128px;bottom:106px}
+.panel,.panel-inline{background:var(--panel);border:1.5px solid var(--edge);box-shadow:0 24px 50px rgba(0,0,0,.35)}
+.panel{position:absolute}
+.paper-box{background:var(--paper);color:var(--paper-ink);box-shadow:0 22px 45px rgba(0,0,0,.4)}
+.kick{font-size:19px;font-weight:700;letter-spacing:3.5px;color:var(--gold);text-transform:uppercase}
+.tag{display:inline-block;border:2px solid var(--gold);color:var(--gold);padding:7px 20px;font-size:22px;font-weight:700;letter-spacing:3px}
+.tag.red{background:var(--red-hi);border-color:var(--red-hi);color:#fff}
+.h1{font-weight:800;line-height:1.05;color:var(--cream);text-transform:uppercase}
+.sub{font-size:29px;line-height:1.38;color:var(--txt)}
+.photo{position:absolute;background:#222;box-shadow:0 24px 50px rgba(0,0,0,.48);overflow:hidden}
+.photo .im{position:absolute;inset:0;filter:grayscale(1) contrast(1.08);background:linear-gradient(135deg,#5a5e58,#262825);overflow:hidden}
+.photo .im img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.photo .im .cr{position:absolute;right:0;top:0;background:rgba(15,15,15,.74);color:#ddd;font-size:11px;letter-spacing:1.5px;padding:3px 8px}
+.ph-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:18px;letter-spacing:2px;color:rgba(255,255,255,.35);text-align:center;padding:20px}
+.mini-stat{background:var(--panel);border:1.5px solid var(--edge);border-top:3px solid var(--red-hi);padding:16px 18px}
+.mini-stat b{display:block;font-size:32px;color:var(--gold)}
+.mini-stat span{display:block;font-size:14px;letter-spacing:1.8px;color:var(--mut);margin-top:6px;text-transform:uppercase}
+.u-grid{display:grid;gap:12px 14px;align-content:start}
+.u-cell{height:22px;border-radius:11px;border:2px solid #6c6f68;background:rgba(0,0,0,.22)}
+.u-cell.sq{height:26px;border-radius:3px}
+.u-cell.on{background:var(--red-hi);border-color:var(--salmon)}
+.strip{position:absolute;height:152px;background:var(--panel2);border:1.5px solid var(--edge);box-shadow:0 18px 42px rgba(0,0,0,.4);display:grid;grid-template-columns:280px 260px 1fr 390px;align-items:center;padding:0 34px;gap:24px}
+.strip .m{font-size:19px;font-weight:700;letter-spacing:3.5px;color:var(--gold)}
+.strip .big{font-size:84px;font-weight:800;color:var(--salmon);line-height:1.16}
+.strip .tx{font-size:26px;line-height:1.4;color:var(--txt)}
+.strip .nt{font-size:15px;letter-spacing:1.4px;line-height:1.45;color:var(--mut);text-transform:uppercase}
+.bar-row{display:flex;flex-direction:column;gap:8px}
+.bar-meta{display:flex;justify-content:space-between;align-items:baseline;font-size:26px;font-weight:700}
+.bar-track{height:24px;background:rgba(128,128,128,.2);border-radius:3px;overflow:hidden}
+.bar-fill{height:100%;border-radius:3px}
+.kpi-card{background:var(--panel);border:1.5px solid var(--edge);border-top:5px solid var(--red-hi);padding:32px 30px;display:flex;flex-direction:column;justify-content:center;gap:14px}
+.kpi-card.gold{border-top-color:var(--gold)}
+.kpi-tag{font-size:16px;letter-spacing:3px;color:var(--mut);text-transform:uppercase}
+.kpi-num{font-size:78px;font-weight:800;line-height:1.16;color:var(--cream)}
+.kpi-desc{font-size:24px;line-height:1.42;color:var(--txt)}
+.kraft-inline{background:var(--paper);color:var(--paper-ink);padding:20px 30px;display:flex;align-items:center;gap:24px;box-shadow:0 18px 36px rgba(0,0,0,.38)}
+.kraft-inline .k{font-size:18px;font-weight:700;letter-spacing:3.5px;color:var(--red-hi);text-transform:uppercase;white-space:nowrap}
+.kraft-inline .t{font-weight:800;text-transform:uppercase;line-height:1.26}
+.kraft-inline .t-sm{font-size:26px;font-weight:700;line-height:1.3}
+.card-inline{background:var(--panel2);border-top:4px solid var(--red-hi);padding:20px 22px}
+.card-inline.l{border-top:0;border-left:4px solid var(--red-hi)}
+.card-inline b{display:block;font-weight:800;color:var(--cream)}
+.card-inline span{display:block;font-size:16px;letter-spacing:1.8px;color:var(--mut);margin-top:6px;text-transform:uppercase;line-height:1.35}
+.chain-box{flex:1;background:var(--panel);border:1.5px solid var(--edge);border-top:4px solid var(--red-hi);padding:28px 24px;min-height:360px;display:flex;flex-direction:column;justify-content:center;gap:14px}
+.chain-num{font-size:15px;letter-spacing:2.5px;color:var(--gold)}
+.chain-title{font-size:32px;font-weight:800;color:var(--cream);text-transform:uppercase;line-height:1.15}
+.chain-desc{font-size:22px;color:var(--txt);line-height:1.4}
+.chain-arrow{flex:0 0 auto;display:flex;align-items:center}
+.tl-node{display:flex;flex-direction:column;align-items:flex-start;gap:14px}
+.tl-dot{width:28px;height:28px;border-radius:50%;border:4px solid var(--bg);box-shadow:0 0 0 2px rgba(255,255,255,.35)}
+.tl-date{font-size:22px;font-weight:700;letter-spacing:2px}
+.tl-card{background:var(--panel);border:1.5px solid var(--edge);padding:20px 22px;width:100%;flex:1}
+.tl-card b{display:block;font-size:26px;color:var(--cream);text-transform:uppercase;line-height:1.2}
+.tl-card p{margin:10px 0 0;font-size:20px;color:var(--txt);line-height:1.4}
+.brief-item{background:var(--panel);border-left:4px solid var(--gold);padding:16px 20px;display:flex;gap:16px;align-items:flex-start;font-size:22px;line-height:1.38;color:var(--txt)}
+.brief-idx{font-size:18px;font-weight:700;color:var(--gold);flex:0 0 auto;margin-top:2px}
+.vs-list{margin:24px 0 0;padding-left:24px;font-size:25px;line-height:1.55;color:var(--txt)}
+.vs-list li{margin-bottom:12px}
+.intel-tbl{width:100%;border-collapse:collapse;font-size:23px;background:var(--panel);border:1.5px solid var(--edge)}
+.intel-tbl th{background:var(--panel2);color:var(--gold);text-align:left;padding:18px 24px;font-size:18px;letter-spacing:2.5px;border-bottom:3px solid var(--red-hi);text-transform:uppercase}
+.intel-tbl td{padding:20px 24px;border-bottom:1px solid var(--edge);color:var(--txt);line-height:1.35}
+.intel-tbl td:first-child{font-weight:700;color:var(--cream)}
+.intel-tbl.paper{background:var(--paper);color:var(--paper-ink);border-color:#bcae96}
+.intel-tbl.paper th{background:#d5c8b0;color:var(--red-hi)}
+.intel-tbl.paper td{color:#2c2720;border-bottom-color:#c6b89f}
+.intel-tbl.paper td:first-child{color:#15120e}
+.doc-excerpt{font-size:31px;line-height:1.52;color:var(--paper-ink);font-weight:500}
+.doc-excerpt .hl{background:var(--gold);color:#14120e;padding:2px 8px;font-weight:700}
+.stamp{position:absolute;right:34px;top:28px;border:3px solid var(--red-hi);color:var(--red-hi);padding:6px 16px;font-size:18px;font-weight:700;letter-spacing:3px;transform:rotate(-8deg);opacity:.9}
+.spec-row{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--edge);padding:12px 0;gap:20px}
+.spec-row span{font-size:16px;letter-spacing:2px;color:var(--mut);text-transform:uppercase}
+.spec-row b{font-size:24px;color:var(--cream);text-align:right}
+.count-ring{width:280px;height:280px;border-radius:50%;border:3px solid var(--gold);display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--gold);background:rgba(0,0,0,.18)}
+.count-ring b{font-size:74px;line-height:1}
+.count-ring em{font-style:normal;font-size:26px;letter-spacing:2.5px;margin-top:10px;text-transform:uppercase}
+.qstrip-inline{background:var(--paper);color:var(--paper-ink);padding:26px 36px;box-shadow:0 22px 46px rgba(0,0,0,.45)}
+.qstrip-inline .k{font-size:20px;font-weight:700;letter-spacing:3.5px;color:var(--red-hi)}
+.qstrip-inline .t{font-size:26px;font-weight:600;margin-top:8px;line-height:1.35}
+
+</style></head><body>
+<div id="root" data-composition-id="root" data-start="0" data-duration="40.0" data-width="1920" data-height="1080">
+  <div id="bg" class="clip" data-start="0" data-duration="40.0" data-track-index="0"></div>
+  <div id="frame" class="clip" data-start="0" data-duration="40.0" data-track-index="1"></div>
+
+  <div id="chrome" class="clip chrome-classified" data-start="0" data-duration="40.0" data-track-index="2">
+    <div id="hd" class="mono"><span class="badge-code">HỒ SƠ</span> HỒ SƠ TƯ LIỆU • 2025</div>
+    <div id="rule" style="top:auto;bottom:48px"></div>
+    <div id="fill" style="top:auto;bottom:48px"></div>
+    <div id="knob" style="top:auto;bottom:44px"></div>
+  </div>
+
+  <!-- B1 (hook.split-headline · left-type) 0.0s..8.0s -->
+  <div id="b1" class="beat clip" data-start="0.0" data-duration="8.0" data-track-index="3">
+    <div class="dt mono">13.05.2025</div><div class="src mono">NGUỒN: BỘ THƯƠNG MẠI MỸ (BIS) • TƯ LIỆU CÔNG KHAI</div><div class="pg-idx mono">01 / 05</div>
+    <div class="stage">
+      <div style="position:absolute;inset:24px 0 12px 0;display:flex;gap:48px;align-items:stretch">
+        <div id="b1c" style="flex:1.35;display:flex;flex-direction:column;justify-content:center;padding:12px 10px">
+          <div class="kick mono">HỒ SƠ 01 / ĐẢO NGƯỢC CHÍNH SÁCH</div>
+          <div style="margin-top:18px"><span class="tag mono">13.05.2025</span></div>
+          <div class="h1" id="b1h" style="font-size:82px;margin-top:26px">XÓA LUẬT CŨ,<br>SIẾT VÒNG MỚI?</div>
+          <div class="sub" id="b1s" style="margin-top:22px">Thay vì quy tắc chia tầng toàn cầu, chính sách mới chuyển sang đàm phán song phương có điều kiện.</div>
+        </div>
+        
+        <div style="flex:1;display:flex;flex-direction:column;gap:20px;justify-content:center">
+          <div class="photo " id="b1p" style="position:relative;width:100%;height:480px"><div class="im"><img src="assets/img/b1p.jpg" alt=""><div class="cr mono">ẢNH TƯ LIỆU</div></div></div>
+          <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:16px"><div class="mini-stat" id="b1f0"><b class="mono">140+</b><span class="mono">THỰC THỂ BỊ SIẾT</span></div><div class="mini-stat" id="b1f1"><b class="mono">15%</b><span class="mono">PHÍ CHIA DOANH THU</span></div></div>
+        </div>
+        </div>
+    </div>
+  </div>
+  <!-- B2 (stat.unit-grid · squares) 8.0s..16.0s -->
+  <div id="b2" class="beat clip" data-start="8.0" data-duration="8.0" data-track-index="3">
+    <div class="dt mono">2022 – 2024</div><div class="src mono">SỐ LIỆU: BIS ENTITY LIST • CSIS</div><div class="pg-idx mono">02 / 05</div>
+    <div class="stage">
+      
+        <div style="position:absolute;left:0;right:0;top:16px;height:575px;display:flex;gap:56px;align-items:flex-start">
+          <div style="flex:1.05;display:flex;flex-direction:column;gap:28px;padding-top:8px">
+            <div class="h1" id="b2h" style="font-size:58px">BỐN NÚT THẮT,<br>CHUỖI CUNG ỨNG BỊ SIẾT.</div>
+            <div class="panel-inline" id="b2k" style="max-width:520px;border-top:4px solid var(--red-hi);padding:22px 26px">
+              <b style="font-size:28px;display:block;color:var(--cream)">EDA · HBM · EUV · GPU</b>
+              <div class="mono" style="font-size:15px;letter-spacing:3px;margin-top:8px;color:var(--mut)">BỐN ĐIỂM NGHẼN CỐT LÕI</div>
+            </div>
+            <div class="sub" id="b2d" style="font-size:26px">Tỷ trọng các mắt xích công nghệ lõi chịu kiểm soát trực tiếp từ danh sách thực thể.</div>
+          </div>
+          <div style="flex:1;display:flex;flex-direction:column;gap:16px;padding-top:10px" id="b2gw">
+            <div class="mono" style="font-size:17px;letter-spacing:2.5px;color:var(--muted-ui);text-transform:uppercase">MỖI Ô = 3 CƠ SỞ / MẮT XÍCH</div>
+            <div class="u-grid" id="b2g" style="grid-template-columns:repeat(8,1fr)"><div class="u-cell sq on"></div><div class="u-cell sq on"></div><div class="u-cell sq on"></div><div class="u-cell sq on"></div><div class="u-cell sq on"></div><div class="u-cell sq on"></div><div class="u-cell sq on"></div><div class="u-cell sq on"></div><div class="u-cell sq on"></div><div class="u-cell sq on"></div><div class="u-cell sq on"></div><div class="u-cell sq on"></div><div class="u-cell sq on"></div><div class="u-cell sq on"></div><div class="u-cell sq on"></div><div class="u-cell sq on"></div><div class="u-cell sq"></div><div class="u-cell sq"></div><div class="u-cell sq"></div><div class="u-cell sq"></div><div class="u-cell sq"></div><div class="u-cell sq"></div><div class="u-cell sq"></div><div class="u-cell sq"></div><div class="u-cell sq"></div><div class="u-cell sq"></div><div class="u-cell sq"></div><div class="u-cell sq"></div><div class="u-cell sq"></div><div class="u-cell sq"></div><div class="u-cell sq"></div><div class="u-cell sq"></div><div class="u-cell sq"></div><div class="u-cell sq"></div><div class="u-cell sq"></div><div class="u-cell sq"></div><div class="u-cell sq"></div><div class="u-cell sq"></div><div class="u-cell sq"></div><div class="u-cell sq"></div><div class="u-cell sq"></div><div class="u-cell sq"></div><div class="u-cell sq"></div><div class="u-cell sq"></div><div class="u-cell sq"></div><div class="u-cell sq"></div><div class="u-cell sq"></div><div class="u-cell sq"></div></div>
+          </div>
+        </div>
+        <div class="strip" id="b2s" style="left:0;right:0;bottom:14px">
+          <div class="m mono">MỐC 2022–2024</div>
+          <div class="big">≈ 1/3</div>
+          <div class="tx">năng lực gia công chip tiên tiến chịu giám sát nghiêm ngặt</div>
+          <div class="nt mono">Dấu hiệu về mức kiểm soát • không phải toàn bộ chuỗi cung ứng</div>
+        </div>
+        
+    </div>
+  </div>
+  <!-- B3 (pivot.cause-chain · horizontal-3) 16.0s..24.0s -->
+  <div id="b3" class="beat clip" data-start="16.0" data-duration="8.0" data-track-index="3">
+    <div class="dt mono">13.05.2025</div><div class="src mono">NGUỒN: BIS GUIDANCE &amp; GENERAL PROHIBITION 10</div><div class="pg-idx mono">03 / 05</div>
+    <div class="stage">
+      
+        <div style="position:absolute;inset:16px 0 14px 0;display:flex;flex-direction:column;gap:28px">
+          <div>
+            <div class="kick mono">CHUỖI NHÂN QUẢ CHÍNH SÁCH</div>
+            <div class="h1" id="b3h" style="font-size:60px;margin-top:10px">HỦY QUY TẮC CŨ <span class="mono">→</span> KHÓA THẲNG HỆ SINH THÁI</div>
+          </div>
+          <div style="flex:1;display:flex;align-items:center;gap:10px"><div class="chain-box" id="b3s0"><div class="mono chain-num">BƯỚC 01 · QUYẾT ĐỊNH</div><div class="chain-title">XÓA AI DIFFUSION</div><div class="chain-desc">Bãi bỏ cơ chế hạn ngạch 3 tầng gây phản ứng từ đồng minh.</div></div><div class="chain-arrow" id="b3ar0"><svg width="58" height="36" viewBox="0 0 58 36"><path d="M4 18 L48 18" stroke="var(--red)" stroke-width="5" stroke-linecap="round"/><path d="M38 8 L50 18 L38 28" fill="none" stroke="var(--red)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="chain-box" id="b3s1"><div class="mono chain-num">BƯỚC 02 · CÔNG CỤ MỚI</div><div class="chain-title">KÍCH HOẠT GP10</div><div class="chain-desc">Cảnh báo pháp lý toàn cầu đối với chip Huawei Ascend 910B/C.</div></div><div class="chain-arrow" id="b3ar1"><svg width="58" height="36" viewBox="0 0 58 36"><path d="M4 18 L48 18" stroke="var(--red)" stroke-width="5" stroke-linecap="round"/><path d="M38 8 L50 18 L38 28" fill="none" stroke="var(--red)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="chain-box" id="b3s2"><div class="mono chain-num">BƯỚC 03 · HỆ QUẢ</div><div class="chain-title">ĐÀM PHÁN SONG PHƯƠNG</div><div class="chain-desc">Mở bán có điều kiện cho đối tác lớn, cô lập hệ sinh thái đối thủ.</div></div></div>
+          <div class="sub" id="b3n" style="font-size:26px">Mũi tên chỉ xuất hiện khi thể hiện quan hệ nhân quả trực tiếp giữa các bước.</div>
+        </div>
+        
+    </div>
+  </div>
+  <!-- B4 (compare.versus-split · balance-bar) 24.0s..32.0s -->
+  <div id="b4" class="beat clip" data-start="24.0" data-duration="8.0" data-track-index="3">
+    <div class="dt mono">01.2026</div><div class="src mono">NGUỒN: SẮC LỆNH MỤC 232 • BÁO CÁO HẢI QUAN</div><div class="pg-idx mono">04 / 05</div>
+    <div class="stage">
+      
+        <div style="position:absolute;inset:14px 0 14px 0;display:flex;flex-direction:column;gap:24px">
+          <div>
+            <div class="kick mono">ĐỐI ĐẦU CHIẾN LƯỢC</div>
+            <div class="h1" id="b4h" style="font-size:58px;margin-top:8px">THUẾ 25% VÀ ĐÒN PHẢN CÔNG TỪ CỬA KHẨU</div>
+          </div>
+          <div style="flex:1;display:grid;grid-template-columns:1fr 1fr;gap:34px">
+            <div class="panel-inline" id="b4L" style="padding:32px 38px;border-top:5px solid var(--red-hi)">
+              <div class="mono" style="font-size:18px;letter-spacing:3px;color:var(--red-hi)">WASHINGTON</div>
+              <div class="h1" style="font-size:44px;margin-top:10px">KIỂM SOÁT CÓ ĐIỀU KIỆN</div>
+              <ul class="vs-list"><li>Đánh thuế 25% theo Mục 232 với lô chip trung chuyển.</li><li>Yêu cầu kiểm định tại Mỹ trước khi xuất sang đại lục.</li><li>Khóa kẽ hở thuê cụm GPU đám mây ở nước thứ ba.</li></ul>
+            </div>
+            <div class="panel-inline" id="b4R" style="padding:32px 38px;border-top:5px solid var(--gold)">
+              <div class="mono" style="font-size:18px;letter-spacing:3px;color:var(--gold)">BẮC KINH</div>
+              <div class="h1" style="font-size:44px;margin-top:10px">TỰ CHỦ NỘI ĐỊA</div>
+              <ul class="vs-list"><li>Hải quan chặn nhập một số lô chip trung gian.</li><li>Dồn nguồn lực nội địa cho Huawei Ascend và SMIC.</li><li>Tăng tốc phát triển hệ sinh thái phần mềm thay thế.</li></ul>
+            </div>
+          </div>
+          
+            <div id="b4bal" style="margin-top:6px">
+              <div style="display:flex;justify-content:space-between;font-size:16px;margin-bottom:8px" class="mono">
+                <span style="color:var(--red-hi)">KIỂM SOÁT CÓ ĐIỀU KIỆN (62%)</span>
+                <span style="color:var(--muted-ui)">TỶ TRỌNG CÔNG SUẤT AI TIÊN TIẾN</span>
+                <span style="color:var(--gold)">TỰ CHỦ NỘI ĐỊA (38%)</span>
+              </div>
+              <div style="height:18px;display:flex;border-radius:3px;overflow:hidden;background:var(--edge)">
+                <div style="width:62%;background:var(--red-hi)"></div>
+                <div style="width:38%;background:var(--gold)"></div>
+              </div>
+            </div>
+            
+        </div>
+        
+    </div>
+  </div>
+  <!-- B5 (outro.metric-question · ring-right) 32.0s..40.0s -->
+  <div id="b5" class="beat clip" data-start="32.0" data-duration="8.0" data-track-index="3">
+    <div class="dt mono">2025 – 2026</div><div class="src mono">NGUỒN: AP NEWS • BÁO CÁO TÀI CHÍNH 2026</div><div class="pg-idx mono">05 / 05</div>
+    <div class="stage">
+      
+        <div style="position:absolute;inset:14px 0 14px 0;display:flex;flex-direction:column;justify-content:space-between;gap:28px">
+          <div style="flex:1;display:flex;gap:48px;align-items:center">
+        <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:20px">
+          <div class="kick mono" id="b5k">KẾT LUẬN HỒ SƠ • TỔNG VỐN CAM KẾT</div>
+          <div class="h1" id="b5h" style="font-size:68px">ĐÁNH THUẾ ĐỂ KÉO<br>NHÀ MÁY VỀ MỸ</div>
+          <div class="sub" id="b5s" style="max-width:1020px">Chuỗi cung ứng bán dẫn đang tái định hình mạnh mẽ khi dòng vốn trăm tỷ USD dịch chuyển.</div>
+        </div>
+        
+        <div style="flex:0.42;display:flex;align-items:center;justify-content:center">
+          <div class="count-ring" id="b5cnt">
+            <b class="mono">165</b>
+            <em class="mono">TỶ USD</em>
+          </div>
+        </div>
+        </div>
+          <div class="qstrip-inline" id="b5q">
+            <div class="k mono">CÂU HỎI DÀNH CHO BẠN</div>
+            <div class="t">Chiến lược vừa đánh thuế vừa mặc cả sẽ kìm chân đối thủ được bao lâu?</div>
+          </div>
+        </div>
+        
+    </div>
+  </div>
+  <audio id="sfx1" src="assets/sfx_whoosh.wav" data-start="0.25" data-duration="0.7" data-track-index="10" data-volume="0.38"></audio>
+  <audio id="sfx2" src="assets/sfx_click.wav" data-start="8.25" data-duration="0.25" data-track-index="11" data-volume="0.38"></audio>
+  <audio id="sfx3" src="assets/sfx_whoosh.wav" data-start="16.25" data-duration="0.7" data-track-index="12" data-volume="0.38"></audio>
+  <audio id="sfx4" src="assets/sfx_ping.wav" data-start="24.25" data-duration="0.7" data-track-index="13" data-volume="0.38"></audio>
+  <audio id="sfx5" src="assets/sfx_hit.wav" data-start="32.25" data-duration="1.4" data-track-index="14" data-volume="0.38"></audio>
+</div>
+<script>
+const tl = gsap.timeline({paused: true});
+tl.to('#fill',{width:1740,duration:40.0,ease:'none'},0).to('#knob',{x:1740,duration:40.0,ease:'none'},0);
+tl.from('#chrome', {opacity: 0, duration: .5}, 0);
+tl.from('#b1h',{y:30,opacity:0,duration:.6,ease:'power3.out'},0.25);
+tl.from('#b1s',{opacity:0,duration:.5},0.80);
+tl.from('#b1p',{opacity:0,y:28,duration:.6,ease:'power3.out'},0.45);
+tl.from('#b1f0,#b1f1',{opacity:0,y:20,duration:.4,stagger:.2},1.15);
+tl.to('#b1p .im img',{scale:1.07,duration:8.00,ease:'none'},0.00);
+tl.from('#b2h',{opacity:0,y:22,duration:.5},8.20);
+tl.from('#b2k',{opacity:0,x:-24,duration:.45},8.60);
+tl.from('#b2gw .mono',{opacity:0,duration:.35},8.70);
+tl.from('#b2g .u-cell',{opacity:0,scale:.5,duration:.16,stagger:0.037,ease:'power2.out'},9.00);
+tl.from('#b2s',{opacity:0,y:40,duration:.55,ease:'power3.out'},11.20);
+tl.from('#b3h',{opacity:0,y:22,duration:.5},16.20);
+tl.from('#b3s0',{opacity:0,y:28,duration:.45,ease:'power3.out'},16.70);
+tl.from('#b3ar0',{opacity:0,x:-14,duration:.3},17.02);
+tl.from('#b3s1',{opacity:0,y:28,duration:.45,ease:'power3.out'},17.35);
+tl.from('#b3ar1',{opacity:0,x:-14,duration:.3},17.67);
+tl.from('#b3s2',{opacity:0,y:28,duration:.45,ease:'power3.out'},18.00);
+tl.from('#b3n',{opacity:0,duration:.45},18.85);
+tl.from('#b4h',{opacity:0,y:22,duration:.5},24.20);
+tl.from('#b4L',{opacity:0,x:-40,duration:.55,ease:'power3.out'},24.60);
+tl.from('#b4R',{opacity:0,x:40,duration:.55,ease:'power3.out'},25.05);
+tl.from('#b4bal',{opacity:0,y:16,duration:.45},25.65);
+tl.from('#b5cnt',{opacity:0,scale:.65,duration:.55,ease:'back.out(1.7)'},32.20);
+tl.from('#b5k',{opacity:0,duration:.4},32.35);
+tl.from('#b5h',{opacity:0,y:26,duration:.55},32.60);
+tl.from('#b5s',{opacity:0,duration:.5},33.15);
+tl.from('#b5q',{opacity:0,x:-120,duration:.6,ease:'power3.out'},35.20);
+window.__timelines = window.__timelines || {};
+window.__timelines['root'] = tl;
+</script></body></html>

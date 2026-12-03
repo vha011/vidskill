@@ -1,0 +1,44 @@
+# skills-v2 — bộ skill làm video cho Gemini Flash
+
+Bản cũ (`SKILL.md`, `setup_all.bat`, `README.zip`) giữ nguyên ở thư mục gốc. Bộ mới nằm hoàn toàn trong thư mục này.
+
+## Chọn skill
+
+| Loại video | Skill | Video mẫu | Trạng thái |
+|---|---|---|---|
+| Giải thích cắt dán báo chí kiểu Vox, ngang 16:9 (khuyên dùng) | `explained-vox-cards/` | `elon-vox.mp4` | Đầy đủ (114 card, chống lặp) |
+| Địa chính trị / quốc gia trên bản đồ | `explained-geo-map/` | `cang-bien-viet-nam.mp4` | Đầy đủ |
+| Phân tích số liệu tài chính doanh nghiệp | `explained-data-finance/` | `pnj-khung-hoang-tai-chinh.mp4` | Đầy đủ |
+| Điều tra vụ việc có hợp đồng/tiền/tòa án | `explained-investigative/` | `gdp-viet-nam-2026.mp4` | Đầy đủ |
+| Lịch sử kinh tế / chính sách theo năm | `explained-fdi-timeline/` | `fdi-my-vn-2027.mp4` | Đầy đủ |
+| Điều tra kinh doanh một chuỗi/thị trường | `explained-gym-business/` | `california-vo-tran.mp4` | Đầy đủ |
+| Hoạt hình 2D Caricature kể chuyện (tối ưu Hydrogen) | `explained-cartoon-story-hyd/` | `elon-cartoon-hyd.mp4` | Đầy đủ (80 bối cảnh, đa giọng) |
+| Hoạt hình hài hước OverSimplified Chibi | `explained-oversimplified-chibi/` | `usa-meat-demo.mp4` | Đầy đủ (18 ngành nghề) |
+| Phim tài liệu bảng chứng cứ AI Geek | `aigeek-documentary/` | `demo-aigeek-sarajevo.mp4` | Đầy đủ |
+| Bản vẽ kỹ thuật Blueprint & Radar CRT | `aigeek-blueprint/` | *(ví dụ `examples/us-warships-korea/`)* | Đầy đủ (viết nội dung theo cảnh, 32 bố cục + cấu trúc/chuyển cảnh/giao diện luân phiên chống trùng) |
+| Dựng người nói quay thật (ngang 16:9 & dọc 9:16) | `talking-head-edit/` | `taylor-swift-stories-2m.mp4`, `taylor-swift-stories-tiktok.mp4` | Đầy đủ |
+| Review bán đất / quỹ đất trên ảnh vệ tinh (điền bảng `INPUT.md` → `run_bds.py`) | `bds-review-sales/` | `bat-dong-san-review-sales.mp4` | Đầy đủ 16 cảnh, tự tìm bản đồ |
+| Lịch sử / chiến dịch, ngang 16:9, nền TỐI, hồ sơ tư liệu | `explained-history-dossier/` | `elon-dossier.mp4` | Đầy đủ v3 (28 layout, 12 theme) |
+| Lịch sử dài, ngang 16:9, nền GIẤY SÁNG, bản đồ + polaroid | `explained-history-chronicle/` | `elon-chronicle.mp4` | Đầy đủ (22 layout, 7 theme) |
+| Motion graphics ngắn | `motion-graphics/` | chưa có | Khung hướng dẫn |
+| Phim ngắn / kể chuyện (khung chung) | `cinematic-movie/` | chưa có | Khung hướng dẫn |
+| Hoạt hình 3D kể chuyện dài, nhân vật do AI tạo | `animated-story-ai/` | `mario-animation-ai.mp4` (68 s mở đầu) | Quy trình + sổ nhân vật + kịch bản/shot; ghép bằng HyperFrames đã kiểm |
+| Quảng bá thành phố / điểm đến / thương hiệu kiểu "MORE …", ngang 16:9 | `promo-city-montage/` | `vibrant-hcmc.mp4` (60 s) | Engine data-driven: `storyboard.json` → 1 lệnh `run_promo.py`; đã render thử 67 s, lint 0 lỗi |
+
+Gemini đọc theo thứ tự: `_shared/PIPELINE.md` → `<skill>/SKILL.md` → mở `<skill>/template/index.html` và `<skill>/reference/*.jpg`. Làm theo template, không tự thiết kế lại.
+
+## Cấu trúc
+
+```
+skills-v2/
+  _shared/PIPELINE.md         8 bước, luật HyperFrames, bảng SFX, checklist QA, lỗi hay gặp
+  _shared/scripts/new-project.sh   tạo dự án từ template
+  _shared/fonts, audio, gsap.min.js
+  _shared/gemini-preset-review/    đánh giá 4 preset Gemini dựng (REVIEW.md + ảnh snapshot)
+  <skill>/SKILL.md, template/index.html, reference/
+```
+
+## Đã kiểm chứng
+- 5 template: `hyperframes lint` 0 lỗi (1 cảnh báo `timeline_track_too_dense`, chấp nhận được), `snapshot` đã xem từng khung (`reference/template-snapshot.jpg`).
+- Render thật: `explained-data-finance` (28 s) và `explained-fdi-timeline` (30 s), 1080×1920, có audio.
+- 4 preset Gemini trong README.zip (bản cập nhật): lint sạch nhưng lệch phong cách so với video mẫu → xem `_shared/gemini-preset-review/REVIEW.md`.

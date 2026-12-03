@@ -1,0 +1,42 @@
+{
+  "title": "Mẫu hồ sơ tài liệu Evidence-Board (AI Geek Documentary)",
+  "aspect": "16:9",
+  "fps": 30,
+  "surface": "map-board",
+  "voice": "Minh Đức",
+  "beats": [
+    {
+      "type": "YEAR_CARD",
+      "year": "1974",
+      "headline": "Hồ sơ mở đầu sự kiện",
+      "narration": "Năm 1974, một bức điện mật đã làm thay đổi hoàn toàn cục diện."
+    },
+    {
+      "type": "REVEAL_PHOTO",
+      "label": "NHÂN VẬT CHÍNH",
+      "narration": "Mọi đầu mối đều dẫn về một cuộc gặp bí mật không được ghi vào biên bản."
+    },
+    {
+      "type": "DOC_FOCUS",
+      "highlight_line": "Lệnh phê duyệt khẩn cấp",
+      "stamp": "TOP SECRET",
+      "narration": "Tài liệu giải mật cho thấy quyết định được ký chỉ vài giờ trước khi chiến dịch bắt đầu."
+    },
+    {
+      "type": "VINTAGE_INSERT",
+      "intertitle": "ĐÊM ĐỊNH MỆNH",
+      "narration": "Không có bức ảnh nào ghi lại khoảnh khắc đó, chỉ còn lời kể của những nhân chứng."
+    },
+    {
+      "type": "THESIS",
+      "headline": "BÀI HỌC CÒN NGUYÊN GIÁ TRỊ",
+      "narration": "Và hệ quả của quyết định ấy vẫn còn hiện hữu cho tới tận hôm nay."
+    },
+    {
+      "type": "TITLE_GLITCH",
+      "title": "HỒ SƠ KẾT THÚC",
+      "narration": "Đó là toàn bộ câu chuyện phía sau hồ sơ này."
+    }
+  ],
+  "cameo_quotes": []
+}

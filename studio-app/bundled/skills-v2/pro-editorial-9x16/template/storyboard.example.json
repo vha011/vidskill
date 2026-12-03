@@ -1,0 +1,71 @@
+{
+  "title": "Demo Pro Editorial 9:16 — Tài chính & Chính sách",
+  "beats": [
+    {
+      "type": "hook_stat",
+      "stage": "satellite",
+      "duration": 4.5,
+      "kicker": "PHÂN TÍCH TÀI CHÍNH",
+      "headline": "VÌ SAO PHẢI TRÍCH LẬP DỰ PHÒNG LỚN?",
+      "stat": "7.000 TỶ",
+      "stat_sub": "Con số làm rung chuyển báo cáo tài chính",
+      "tone": "lime",
+      "source": "Nguồn: BCTC kiểm toán & CafeF",
+      "caption": "Vì sao một doanh nghiệp lớn phải trích lập hơn bảy nghìn tỷ đồng?",
+      "asset": {
+        "id": "b1_sat",
+        "kind": "satellite",
+        "role": "satellite",
+        "priority": "normal",
+        "bbox": [106.55, 10.68, 106.85, 10.90],
+        "guide": "Ảnh vệ tinh khu trung tâm TP.HCM (AI tự tải Esri); có thể thay bằng ảnh flycam trụ sở thật."
+      }
+    },
+    {
+      "type": "news_highlight",
+      "stage": "dark",
+      "duration": 5.0,
+      "kicker": "BẰNG CHỨNG BÁO CHÍ",
+      "outlet": "DÂN TRÍ · KINH DOANH",
+      "date": "2026",
+      "news_title": "Chính sách thu đổi phát sinh rủi ro, trích lập hơn 7.000 tỷ đồng",
+      "quote_before": "Theo tài liệu công bố,",
+      "quote_highlight": "chính sách thu đổi sản phẩm phát sinh rủi ro tổn thất lớn",
+      "quote_after": "buộc doanh nghiệp phải hạch toán dự phòng.",
+      "source": "Ảnh chụp bài báo thật sẽ tăng độ tin cậy tối đa",
+      "caption": "Báo chí chỉ rõ chính sách thu đổi phát sinh rủi ro tổn thất lớn.",
+      "asset": {
+        "id": "b2_news",
+        "kind": "photo",
+        "role": "news",
+        "priority": "high",
+        "query": "gold bullion bars",
+        "guide": "ƯU TIÊN CAO: Chụp màn hình thật bài báo Dân Trí / CafeF đoạn nói về trích lập 7.000 tỷ (rộng >= 1000px) chép đè vào assets/img/b2_news.jpg."
+      }
+    },
+    {
+      "type": "stamp_doc",
+      "stage": "wood",
+      "duration": 4.5,
+      "kicker": "QUY ĐỊNH PHÁP LÝ",
+      "doc_title": "NGHỊ ĐỊNH 24/2012/NĐ-CP · ĐIỀU 21",
+      "doc_body": "Các giấy phép sản xuất vàng miếng trước đây chính thức chấm dứt hiệu lực.",
+      "stamp": "HẾT HIỆU LỰC",
+      "source": "Văn bản pháp luật lưu hành",
+      "caption": "Nghị định 24 khiến các giấy phép cũ chính thức hết hiệu lực."
+    },
+    {
+      "type": "chart_bar",
+      "stage": "dark",
+      "duration": 5.0,
+      "kicker": "BIẾN ĐỘNG DỮ LIỆU",
+      "headline": "DỰ TRỮ NGOẠI HỐI GIẢM MẠNH",
+      "bars": [
+        {"label": "Cuối 1961", "value": 205, "display": "205", "color": "lime"},
+        {"label": "Cuối 1962", "value": 107, "display": "107", "color": "red"}
+      ],
+      "source": "Đơn vị: triệu USD · Nguồn: Dữ liệu lịch sử",
+      "caption": "Chỉ trong chín tháng, dự trữ ngoại hối rơi từ hai trăm linh năm xuống một trăm linh bảy triệu đô."
+    }
+  ]
+}

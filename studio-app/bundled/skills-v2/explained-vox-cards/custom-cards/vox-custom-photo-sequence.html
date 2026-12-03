@@ -1,0 +1,233 @@
+<!doctype html>
+<!--
+  VOX EXPLAINER v2 · custom · PHOTO SEQUENCE (2–4 ảnh nối tiếp theo nhịp câu)
+  Hiển thị lần lượt 2–4 ảnh trong cùng 1 beat, khớp nhịp câu thoại.
+  Variants (trong config.variant):
+    - "polaroid-cascade" (mặc định): từng ảnh polaroid dán nghiêng + băng keo + nhãn tên bật lần lượt
+    - "split-stack": bên trái headline Vox, bên phải xấp ảnh lật/chồng lần lượt kèm caption
+    - "cinema-cuts": ảnh tràn khung tỉ lệ lớn cắt dứt khoát (stop-motion) + dải chú thích chân trang
+  Slots: kicker, headline, source, img1, img2, img3, img4, config (JSON).
+-->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      html, body { margin: 0; }
+      #vc-pseq {
+        position: absolute; inset: 0; width: 1920px; height: 1080px;
+        background: var(--paper); color: var(--ink);
+        font-family: var(--font-display); overflow: hidden;
+      }
+      #vc-pseq .grid {
+        position: absolute; inset: -2px;
+        background-image:
+          repeating-linear-gradient(0deg,  var(--grid-line) 0 1px, transparent 1px var(--grid-size)),
+          repeating-linear-gradient(90deg, var(--grid-line) 0 1px, transparent 1px var(--grid-size));
+      }
+      #vc-pseq .grain {
+        position: absolute; inset: -40px; background: var(--tex-grain);
+        background-size: 180px 180px; mix-blend-mode: multiply; opacity: 0.38;
+        pointer-events: none; z-index: 20;
+      }
+      #vc-pseq .vignette {
+        position: absolute; inset: 0; pointer-events: none; z-index: 19;
+        background: radial-gradient(130% 120% at 50% 45%, transparent 58%, rgba(23,19,14,0.18) 100%);
+      }
+      #vc-pseq .header {
+        position: absolute; left: 96px; top: 64px; right: 96px; z-index: 12;
+        display: flex; flex-direction: column; gap: 14px;
+      }
+      #vc-pseq .kicker {
+        display: inline-block; align-self: flex-start;
+        background: var(--yellow); color: var(--ink);
+        font-family: var(--font-label); font-weight: var(--wt-black);
+        font-size: var(--size-label); letter-spacing: var(--track-wide);
+        text-transform: uppercase; padding: 6px 16px;
+        transform: skewX(var(--marker-skew));
+      }
+      #vc-pseq .headline {
+        font-family: var(--font-display); font-weight: var(--wt-black);
+        font-size: 72px; line-height: 1.24; letter-spacing: var(--track-tight);
+        color: var(--ink); max-width: 1280px;
+      }
+      #vc-pseq .headline em {
+        font-style: italic; font-weight: var(--wt-black);
+        background: linear-gradient(transparent 58%, var(--yellow) 58% 92%, transparent 92%);
+        padding: 0 6px;
+      }
+      #vc-pseq .stage {
+        position: absolute; left: 96px; right: 96px; top: 270px; bottom: 112px; z-index: 6;
+      }
+      /* Photo card base */
+      #vc-pseq .pcard {
+        position: absolute; background: #faf7f0;
+        border: 3px solid var(--ink);
+        padding: 14px 14px 58px 14px;
+        box-shadow: 10px 12px 0 rgba(23,19,14,0.18);
+        opacity: 0;
+      }
+      #vc-pseq .pcard .tape {
+        position: absolute; top: -16px; left: 50%; transform: translateX(-50%) rotate(-2deg);
+        width: 110px; height: 30px; background: rgba(244, 196, 48, 0.55);
+        border: 1px solid rgba(23,19,14,0.15);
+      }
+      #vc-pseq .pcard .pimg {
+        width: 100%; height: 100%;
+        background-color: var(--paper-2);
+        background-image: var(--tex-halftone);
+        background-size: var(--tex-halftone-size);
+        background-position: center;
+      }
+      #vc-pseq .pcard .pcap {
+        position: absolute; left: 16px; right: 16px; bottom: 10px;
+        display: flex; align-items: center; justify-content: space-between;
+        font-family: var(--font-label); font-weight: var(--wt-black);
+        font-size: 20px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink);
+      }
+      #vc-pseq .pcard .pbadge {
+        background: var(--ink); color: var(--paper);
+        font-size: 16px; padding: 3px 10px; letter-spacing: 0.12em;
+      }
+      /* Variant: split-stack */
+      #vc-pseq.v-split .header {
+        left: 96px; top: 200px; right: auto; width: 660px;
+      }
+      #vc-pseq.v-split .headline { font-size: 82px; }
+      #vc-pseq.v-split .stage {
+        left: 820px; right: 96px; top: 96px; bottom: 112px;
+      }
+      /* Variant: cinema-cuts */
+      #vc-pseq.v-cinema .header {
+        top: 48px; left: 72px; right: 72px; flex-direction: row; align-items: center; justify-content: space-between;
+      }
+      #vc-pseq.v-cinema .headline { font-size: 52px; }
+      #vc-pseq.v-cinema .stage {
+        left: 72px; right: 72px; top: 150px; bottom: 100px;
+      }
+      #vc-pseq.v-cinema .pcard {
+        inset: 0; padding: 12px 12px 68px 12px;
+      }
+      #vc-pseq.v-cinema .pcard .tape { display: none; }
+      #vc-pseq.v-cinema .pcard .pcap { font-size: 26px; bottom: 16px; }
+      #vc-pseq .source {
+        position: absolute; left: 96px; bottom: 44px; z-index: 15;
+        font-family: var(--font-label); font-weight: var(--wt-bold);
+        font-size: var(--size-tiny); letter-spacing: var(--track-wide);
+        text-transform: uppercase; color: var(--muted);
+      }
+      #vc-pseq .counter {
+        position: absolute; right: 96px; bottom: 42px; z-index: 15;
+        font-family: var(--font-label); font-weight: var(--wt-black);
+        font-size: 22px; letter-spacing: 0.14em; color: var(--ink);
+        background: var(--paper-2); border: 2px solid var(--ink); padding: 4px 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="vc-pseq" data-composition-id="vc-pseq" data-start="0" data-width="1920" data-height="1080">
+      <div class="grid"></div>
+      <div class="header">
+        <div class="kicker" data-slot="kicker">HỒ SƠ NHÂN VẬT</div>
+        <div class="headline" data-slot="headline">Hai nhân vật <em>trung tâm</em></div>
+      </div>
+      <div class="stage">
+        <div class="pcard c1"><div class="tape"></div><div class="pimg" data-slot="img1"></div><div class="pcap"><span class="ctext"></span><span class="pbadge">01</span></div></div>
+        <div class="pcard c2"><div class="tape"></div><div class="pimg" data-slot="img2"></div><div class="pcap"><span class="ctext"></span><span class="pbadge">02</span></div></div>
+        <div class="pcard c3"><div class="tape"></div><div class="pimg" data-slot="img3"></div><div class="pcap"><span class="ctext"></span><span class="pbadge">03</span></div></div>
+        <div class="pcard c4"><div class="tape"></div><div class="pimg" data-slot="img4"></div><div class="pcap"><span class="ctext"></span><span class="pbadge">04</span></div></div>
+      </div>
+      <div class="source" data-slot="source">TƯ LIỆU · 2026</div>
+      <div class="counter"><span class="cur">01</span> / <span class="tot">03</span></div>
+      <div class="vignette"></div>
+      <div class="grain"></div>
+      <div hidden id="vc-pseq-cfg" data-slot="config">{"variant":"polaroid-cascade","captions":["NHÂN VẬT 1","NHÂN VẬT 2","CẢ HAI CÙNG KHUNG HÌNH"],"count":3}</div>
+    </div>
+    <script>
+      (function() {
+        const root = document.getElementById("vc-pseq");
+        const cfgEl = document.getElementById("vc-pseq-cfg");
+        let cfg = {};
+        try { cfg = JSON.parse(cfgEl.textContent || "{}"); } catch(e) {}
+        const variant = cfg.variant || "polaroid-cascade";
+        const captions = cfg.captions || [];
+        const allCards = Array.from(root.querySelectorAll(".pcard"));
+        // Determine active count: config.count or number of cards that have background-image or captions
+        let count = cfg.count || captions.length || 3;
+        count = Math.max(2, Math.min(4, count));
+        const cards = allCards.slice(0, count);
+        allCards.slice(count).forEach(el => el.style.display = "none");
+
+        root.querySelector(".tot").textContent = String(count).padStart(2, "0");
+        cards.forEach((c, i) => {
+          c.querySelector(".ctext").textContent = captions[i] || ("ẢNH " + (i + 1));
+          c.querySelector(".pbadge").textContent = String(i + 1).padStart(2, "0");
+        });
+
+        const dur = parseFloat(root.getAttribute("data-duration")) || 8;
+        if (variant === "split-stack") root.classList.add("v-split");
+        if (variant === "cinema-cuts") root.classList.add("v-cinema");
+
+        // Layout geometry per variant
+        if (variant === "polaroid-cascade") {
+          const layouts = {
+            2: [
+              { left: "4%", top: "4%", width: "45%", height: "86%", rot: -2.2 },
+              { left: "51%", top: "8%", width: "45%", height: "86%", rot: 2.0 }
+            ],
+            3: [
+              { left: "0%", top: "6%", width: "33%", height: "84%", rot: -2.4 },
+              { left: "33.5%", top: "2%", width: "33%", height: "84%", rot: 1.4 },
+              { left: "67%", top: "8%", width: "33%", height: "84%", rot: -1.6 }
+            ],
+            4: [
+              { left: "0%", top: "6%", width: "26%", height: "82%", rot: -2.5 },
+              { left: "24.5%", top: "2%", width: "26%", height: "82%", rot: 1.8 },
+              { left: "49%", top: "8%", width: "26%", height: "82%", rot: -1.4 },
+              { left: "73.5%", top: "3%", width: "26%", height: "82%", rot: 2.1 }
+            ]
+          };
+          const pts = layouts[count];
+          cards.forEach((c, i) => {
+            Object.assign(c.style, { left: pts[i].left, top: pts[i].top, width: pts[i].width, height: pts[i].height, zIndex: 2 + i });
+            gsap.set(c, { rotation: pts[i].rot });
+          });
+        } else if (variant === "split-stack") {
+          const rots = [-2.5, 2.2, -1.2, 1.8];
+          cards.forEach((c, i) => {
+            Object.assign(c.style, { left: (i * 14) + "px", top: (i * 10) + "px", right: ((count - 1 - i) * 14) + "px", bottom: ((count - 1 - i) * 10) + "px", zIndex: 2 + i });
+            gsap.set(c, { rotation: rots[i % rots.length] });
+          });
+        } else {
+          cards.forEach((c, i) => { c.style.zIndex = 2 + i; });
+        }
+
+        window.__timelines = window.__timelines || {};
+        const tl = gsap.timeline({ paused: true });
+        tl.fromTo("#vc-pseq .grain", { backgroundPosition: "0px 0px" },
+          { backgroundPosition: "160px 100px", duration: 0.5, ease: "steps(4)", repeat: Math.max(6, Math.floor(dur * 2) - 1), yoyo: true }, 0);
+        tl.from("#vc-pseq .kicker", { autoAlpha: 0, x: -30, duration: 0.35, ease: "steps(5)" }, 0.08);
+        tl.from("#vc-pseq .headline", { autoAlpha: 0, y: 24, duration: 0.42, ease: "power3.out" }, 0.16);
+
+        // Spread photo appearances across the beat so each sentence gets a fresh photo!
+        const times = cfg.times || cards.map((_, i) => 0.35 + i * ((dur - 1.4) / count));
+        cards.forEach((c, i) => {
+          const t = Math.min(dur - 0.8, Math.max(0.25, times[i]));
+          if (variant === "cinema-cuts") {
+            tl.fromTo(c, { autoAlpha: 0, scale: 1.05 }, { autoAlpha: 1, scale: 1, duration: 0.25, ease: "steps(4)" }, t);
+          } else {
+            tl.fromTo(c, { autoAlpha: 0, y: 65, scale: 0.92 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.42, ease: "back.out(1.7)" }, t);
+          }
+          // Subtle highlight pulse on previous cards dimming slightly in split-stack
+          if (variant === "split-stack" && i > 0) {
+            tl.to(cards[i - 1], { filter: "brightness(0.86)", duration: 0.25 }, t);
+          }
+          tl.call(() => { root.querySelector(".cur").textContent = String(i + 1).padStart(2, "0"); }, [], t);
+        });
+
+        tl.from("#vc-pseq .source", { autoAlpha: 0, duration: 0.3 }, 0.5);
+        tl.set({}, {}, dur);
+        window.__timelines["vc-pseq"] = tl;
+      })();
+    </script>
+  </body>
+</html>

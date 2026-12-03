@@ -1,0 +1,19 @@
+/* Slate Intel — Tình báo / Công nghệ / Địa chính trị */
+:root {
+  --bg: #0E1319;
+  --bg2: #18222D;
+  --glow: rgba(65, 130, 195, .14);
+  --panel: #151C24;
+  --panel2: #1D2732;
+  --edge: #314152;
+  --cream: #EDF2F7;
+  --paper: #DCE3EA;
+  --paper-ink: #161E27;
+  --gold: #64B5F6;
+  --red: #D63B3B;
+  --red-hi: #C62828;
+  --salmon: #EF6C6C;
+  --mut: #8FA7BE;
+  --txt: #D6E0EA;
+  --muted-ui: #8799AC;
+}

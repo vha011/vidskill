@@ -1,0 +1,22 @@
+/* Blueprint Paper — Giấy kỹ thuật trắng lạnh + mực xanh đậm + cobalt + đỏ cảnh báo */
+:root {
+  --bg: #EBF0F5;
+  --bg2: #DCE5EE;
+  --glow: rgba(29, 95, 214, .09);
+  --panel: #F7FAFC;
+  --panel2: #DFE8F2;
+  --edge: #B5C6D8;
+  --frame-line: rgba(16, 32, 48, .18);
+  --rule-line: rgba(16, 32, 48, .16);
+  --tex-line: rgba(29, 95, 214, .065);
+  --cream: #102030;
+  --paper: #142538;
+  --paper-ink: #EDF3F9;
+  --gold: #1D5FD6;
+  --red: #C82829;
+  --red-hi: #B21E1F;
+  --salmon: #D94142;
+  --mut: #4F6780;
+  --txt: #1F344A;
+  --muted-ui: #566E87;
+}

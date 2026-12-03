@@ -1,0 +1,22 @@
+/* Warm Manila — Bìa hồ sơ manila vàng nhạt + mực nâu đen + đỏ gạch */
+:root {
+  --bg: #EDE0C8;
+  --bg2: #E0CFAF;
+  --glow: rgba(181, 52, 34, .09);
+  --panel: #F7EFE0;
+  --panel2: #E4D4B7;
+  --edge: #C2AF8E;
+  --frame-line: rgba(31, 24, 17, .18);
+  --rule-line: rgba(31, 24, 17, .16);
+  --tex-line: rgba(31, 24, 17, .055);
+  --cream: #1F1811;
+  --paper: #261E16;
+  --paper-ink: #F5EBDA;
+  --gold: #8A5312;
+  --red: #B53422;
+  --red-hi: #9E2919;
+  --salmon: #C94632;
+  --mut: #6D5B45;
+  --txt: #32281E;
+  --muted-ui: #72604A;
+}

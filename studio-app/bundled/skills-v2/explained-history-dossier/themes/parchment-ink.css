@@ -1,0 +1,22 @@
+/* Parchment Ink — Nền giấy hồ sơ kem sáng + mực đen + đỏ dấu mộc */
+:root {
+  --bg: #EFE8D8;
+  --bg2: #E4DAC4;
+  --glow: rgba(184, 41, 36, .08);
+  --panel: #F8F4EA;
+  --panel2: #E6DEC9;
+  --edge: #C4B89F;
+  --frame-line: rgba(24, 22, 18, .18);
+  --rule-line: rgba(24, 22, 18, .16);
+  --tex-line: rgba(24, 22, 18, .055);
+  --cream: #181612;
+  --paper: #211E19;
+  --paper-ink: #F2EBD9;
+  --gold: #9A5B13;
+  --red: #B82924;
+  --red-hi: #A3201C;
+  --salmon: #C93A32;
+  --mut: #6B6150;
+  --txt: #2F2B24;
+  --muted-ui: #6E6557;
+}

@@ -1,0 +1,206 @@
+{
+  "title": "Taylor Swift: Bí Ẩn Sáng Tác",
+  "aspect": "both",
+  "words": "assets/raw.mistakes-transcript.json",
+  "emphasis": {
+    "bí": "teal",
+    "ẩn": "teal",
+    "12": "green",
+    "mãnh": "red",
+    "liệt": "red"
+  },
+  "scenes": [
+    {
+      "type": "hook",
+      "start": 0.2,
+      "end": 3.4,
+      "kicker": "TAYLOR SWIFT · EXCLUSIVE INTERVIEW",
+      "title": "Bí Ẩn Sau Mỗi\nCa Khúc",
+      "accent": "cyan",
+      "sfx": "sfx_hit.wav",
+      "16:9": {
+        "position": "right"
+      }
+    },
+    {
+      "type": "punch",
+      "start": 4.1,
+      "end": 5.6,
+      "scale": 1.2
+    },
+    {
+      "type": "split",
+      "side": "right",
+      "start": 11.2,
+      "end": 19.6,
+      "kicker": "NGUỒN CẢM HỨNG",
+      "title": "Không Có Công Thức Cố Định",
+      "video": "assets/video/01_than_thoai.mp4",
+      "accent": "cyan",
+      "9:16": {
+        "title": "Không Có\nCông Thức Cố Định"
+      },
+      "pills": [
+        {
+          "text": "Cuộc sống",
+          "at": 12.4
+        },
+        {
+          "text": "Thần thoại",
+          "at": 14.0
+        },
+        {
+          "text": "Ngụ ngôn",
+          "at": 14.9
+        },
+        {
+          "text": "Sách & Phim",
+          "at": 15.8
+        },
+        {
+          "text": "Nhân vật",
+          "at": 16.9
+        },
+        {
+          "text": "Bài học",
+          "at": 18.2
+        }
+      ]
+    },
+    {
+      "type": "punch",
+      "start": 22.3,
+      "end": 23.8,
+      "scale": 1.25
+    },
+    {
+      "type": "stat",
+      "start": 28.2,
+      "end": 31.6,
+      "kicker": "TÂM LÝ SÁNG TÁC TUỔI TRẺ",
+      "stat": "17 – 22",
+      "subtitle": "Độ tuổi cảm nhận mọi thứ\nmãnh liệt & chi tiết nhất",
+      "accent": "cyan",
+      "chips": [
+        "Khao khát & vươn tới",
+        "Trăn trở suốt cả ngày",
+        "Để ý từng chi tiết nhỏ"
+      ]
+    },
+    {
+      "type": "punch",
+      "start": 36.0,
+      "end": 37.4,
+      "scale": 1.18
+    },
+    {
+      "type": "punch",
+      "start": 42.0,
+      "end": 43.4,
+      "scale": 1.2
+    },
+    {
+      "type": "broll",
+      "start": 47.4,
+      "end": 50.6,
+      "kicker": "CHI TIẾT TẠO NÊN HUYỀN THOẠI",
+      "title": "Tàn Nến Trên Cổ Tay Áo",
+      "desc": "Từ chiếc cúc áo đến vệt tàn nến — giữ trọn sự sắc nét ấy để biến cảm xúc thành âm nhạc.",
+      "video": "assets/video/02_tan_nen.mp4",
+      "video_from": 0.5,
+      "accent": "gold"
+    },
+    {
+      "type": "punch",
+      "start": 55.0,
+      "end": 56.4,
+      "scale": 1.18
+    },
+    {
+      "type": "punch",
+      "start": 61.5,
+      "end": 63.0,
+      "scale": 1.25
+    },
+    {
+      "type": "split",
+      "side": "left",
+      "start": 68.1,
+      "end": 76.0,
+      "kicker": "CỘT MỐC KHỞI ĐẦU",
+      "number": "12",
+      "title": "Tuổi Bắt Đầu\nSáng Tác",
+      "video": "assets/video/03_cay_dan.mp4",
+      "accent": "gold",
+      "sfx": "sfx_ping.wav",
+      "steps": [
+        "01 · Tình yêu ca hát bùng nổ",
+        "02 · Cầm lên cây đàn đầu tiên",
+        "03 · Trở thành trụ cột cuộc đời"
+      ]
+    },
+    {
+      "type": "punch",
+      "start": 79.0,
+      "end": 80.5,
+      "scale": 1.2,
+      "sfx": "none"
+    },
+    {
+      "type": "floating_card",
+      "start": 83.4,
+      "end": 89.0,
+      "kicker": "FOLK & COUNTRY",
+      "title": "Storytime Structure",
+      "desc": "Cấu trúc kể chuyện — thể loại đầu tiên khiến Taylor phải lòng nghệ thuật viết nhạc.",
+      "image": "assets/img/img_country_vinyl.jpg",
+      "accent": "cyan",
+      "16:9": {
+        "position": "left"
+      }
+    },
+    {
+      "type": "punch",
+      "start": 94.0,
+      "end": 95.4,
+      "scale": 1.2
+    },
+    {
+      "type": "split",
+      "side": "right",
+      "start": 100.3,
+      "end": 108.0,
+      "kicker": "ẢNH HƯỞNG CA TỪ",
+      "title": "Sức Mạnh Của Nhạc Emo",
+      "video": "assets/video/04_emo.mp4",
+      "accent": "red",
+      "badges": [
+        "DASHBOARD CONFESSIONAL",
+        "FALL OUT BOY"
+      ],
+      "quote": "Lấy một cụm từ quen thuộc — rồi xoay chuyển sắc lẹm như lưỡi dao.",
+      "9:16": {
+        "title": "Sức Mạnh Của\nNhạc Emo",
+        "quote": "Lấy cụm từ quen thuộc — xoay chuyển sắc lẹm như lưỡi dao."
+      }
+    },
+    {
+      "type": "punch",
+      "start": 112.0,
+      "end": 113.4,
+      "scale": 1.18
+    },
+    {
+      "type": "word_swap",
+      "start": 117.5,
+      "end": 120.9,
+      "flip_at": 119.2,
+      "kicker": "KỸ THUẬT ĐẢO NGỮ · FALL OUT BOY",
+      "prefix1": "DROP A",
+      "word1": "NAME",
+      "prefix2": ", BREAK A",
+      "word2": "HEART",
+      "caption": "Đảo vị trí từ khóa để tạo cú đấm cảm xúc"
+    }
+  ]
+}
