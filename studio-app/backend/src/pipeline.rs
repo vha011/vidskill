@@ -145,6 +145,9 @@ pub struct Invocation {
     pub program: String,
     pub args: Vec<String>,
     pub cwd: PathBuf,
+    /// Biến môi trường riêng của lệnh (ngoài `apply_env` chung). Dùng cho các
+    /// giá trị không được đi qua tầng quoting của cmd/bat — vd đích scaffold.
+    pub envs: Vec<(String, String)>,
 }
 
 /// Kiểm tra tiền điều kiện của từng bước — trả về thông báo lỗi tiếng Việt nếu thiếu.
@@ -234,6 +237,7 @@ pub fn invocation(p: &Paths, step: &str, a: &StepArgs) -> Result<Invocation, Str
             program: program.to_string(),
             args,
             cwd: kit,
+            envs: Vec::new(),
         });
     }
 
@@ -312,6 +316,7 @@ pub fn invocation(p: &Paths, step: &str, a: &StepArgs) -> Result<Invocation, Str
         program: py.display().to_string(),
         args,
         cwd: project,
+        envs: Vec::new(),
     })
 }
 
@@ -455,6 +460,9 @@ pub fn run_streaming(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     apply_env(&mut cmd);
+    for (k, v) in &inv.envs {
+        cmd.env(k, v);
+    }
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -684,6 +692,12 @@ pub fn new_project_invocation(p: &Paths, skill: &str, slug: &str, theme: Option<
         program,
         args,
         cwd: p.repo.clone(),
+        // Đích dự án đi qua env, không chỉ qua tham số --dest: tầng cmd/bat
+        // từng làm hỏng quoting khiến ps1 nhận $Dest bọc ngoặc kép.
+        envs: vec![(
+            "VIDSKILL_PROJECT_DEST".to_string(),
+            p.output.join(slug).display().to_string(),
+        )],
     })
 }
 
@@ -809,6 +823,7 @@ pub fn clone_invocation(
         program: py.display().to_string(),
         args,
         cwd: p.repo.clone(),
+        envs: Vec::new(),
     })
 }
 

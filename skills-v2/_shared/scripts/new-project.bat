@@ -21,7 +21,7 @@ if "%SKILL%"=="" (
     echo Dung: new-project.bat ^<skill^> ^<slug^> [--theme=^<ten^>]
     exit /b 1
 )
-if defined DEST (set "DESTARG=-Dest \"%DEST%\"") else (set "DESTARG=")
+if defined DEST (set DESTARG=-Dest "%DEST%") else (set "DESTARG=")
 if defined THEME (
     powershell -NoProfile -ExecutionPolicy Bypass -File "%PS1%" "%SKILL%" "%SLUG%" -Theme "%THEME%" %DESTARG%
 ) else (

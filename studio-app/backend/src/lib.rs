@@ -446,6 +446,9 @@ async fn scaffold_project(
         .current_dir(&inv.cwd)
         .stdin(std::process::Stdio::null());
     pipeline::apply_env(&mut cmd);
+    for (k, v) in &inv.envs {
+        cmd.env(k, v);
+    }
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;

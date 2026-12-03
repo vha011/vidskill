@@ -24,6 +24,16 @@ $Template = Join-Path $Here "$Skill\template\index.html"
 $Story = Join-Path $Here "$Skill\template\storyboard.json"
 $InputTable = Join-Path $Here "$Skill\template\INPUT.md"
 if (-not (Test-Path $Template) -and -not (Test-Path $Story) -and -not (Test-Path $InputTable)) { throw "Không có template cho $Skill" }
+# App truyen dich qua env (tranh loi quoting cua cmd/bat) - env uu tien hon tham so.
+if ($env:VIDSKILL_PROJECT_DEST) { $Dest = $env:VIDSKILL_PROJECT_DEST }
+# Chuan hoa $Dest: bo ngoac kep boc ngoai, bo prefix \\?\, bo \ o cuoi.
+if ($Dest) {
+  $Dest = $Dest.Trim().Trim('"')
+  if ($Dest.StartsWith("\\?\UNC\")) { $Dest = "\" + $Dest.Substring(8) }
+  elseif ($Dest.StartsWith("\\?\")) { $Dest = $Dest.Substring(4) }
+  $Dest = $Dest.TrimEnd('\')
+  if ($Dest -match '^[A-Za-z]:$') { $Dest = $Dest + '\' }
+}
 if (-not $Dest) { $Dest = Join-Path $Out $Slug }
 if (Test-Path $Dest) { throw "$Dest đã tồn tại" }
 if ($Theme) {
