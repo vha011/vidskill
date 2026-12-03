@@ -28,8 +28,21 @@ const ICON: Record<StepState["status"], string> = {
  * Mỗi dòng cho biết trạng thái + thời gian + nút chạy riêng. Nút "Chạy từ đây"
  * chạy cả dây chuyền từ bước đó trở đi — dừng ngay ở bước lỗi đầu tiên.
  */
-export default function PipelinePanel({ steps, state, env, busy, onRun, onCancel }: Props) {
+export default function PipelinePanel({ steps, state, env, busy, onRun, onCancel, onToast }: Props) {
   const [open, setOpen] = useState<string | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
+
+  /** Chép toàn bộ log của một bước (nút 📋 ở góc trên bên phải khung log) —
+   * cùng cơ chế navigator.clipboard như nút chép Device ID trong ServerSettings. */
+  const copyLog = async (stepId: string, log: string[]) => {
+    try {
+      await navigator.clipboard.writeText(log.join("\n"));
+      setCopied(stepId);
+      setTimeout(() => setCopied((c) => (c === stepId ? null : c)), 1500);
+    } catch {
+      onToast?.("Không chép được log của bước này", "err");
+    }
+  };
 
   const summary = useMemo(() => {
     let ok = 0;
@@ -105,7 +118,16 @@ export default function PipelinePanel({ steps, state, env, busy, onRun, onCancel
                 </button>
               </span>
               {isOpen ? (
-                <pre className="ps-log">{st.log.join("\n")}</pre>
+                <div className="ps-log-wrap">
+                  <button
+                    className="ghost icon-btn ps-copy"
+                    onClick={() => void copyLog(s.id, st.log)}
+                    title="Chép toàn bộ log của bước này"
+                  >
+                    {copied === s.id ? "✓ Đã chép" : "📋 Chép"}
+                  </button>
+                  <pre className="ps-log">{st.log.join("\n")}</pre>
+                </div>
               ) : null}
             </li>
           );
