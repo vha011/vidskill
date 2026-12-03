@@ -158,9 +158,14 @@ export function usePipeline() {
     };
   }, []);
 
-  /** Chạy từ một bước (mặc định: cả dây chuyền từ bước đó). */
+  /**
+   * Chạy từ một bước (mặc định: cả dây chuyền từ bước đó).
+   * Trả `{ id, error }`: `id = null` + `error` khi backend từ chối khởi chạy
+   * (tiền kiểm bước đầu hỏng, thiếu slug…) để nơi gọi báo rõ cho người dùng
+   * thay vì nuốt im lặng.
+   */
   const run = useCallback(
-    async (args: RunStepArgs) => {
+    async (args: RunStepArgs): Promise<{ id: string | null; error: string | null }> => {
       setError(null);
       const ids = steps.map((s) => s.id);
       const from = ids.indexOf(args.step);
@@ -174,7 +179,7 @@ export function usePipeline() {
       try {
         const id = await api.runStep(args);
         setRunId(id);
-        return id;
+        return { id, error: null };
       } catch (e) {
         const msg = String(e);
         setError(msg);
@@ -182,7 +187,7 @@ export function usePipeline() {
           ...p,
           [args.step]: { ...(p[args.step] ?? emptyStep()), status: "fail", note: msg },
         }));
-        return null;
+        return { id: null, error: msg };
       }
     },
     [steps],

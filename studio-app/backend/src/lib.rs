@@ -216,10 +216,12 @@ async fn run_step(
         vec![pipeline::STEPS[start].0.to_string()]
     };
 
-    // Tiền kiểm mọi bước trước khi chạy bất cứ thứ gì — tránh hỏng giữa đường.
-    for step in &plan {
-        pipeline::precheck(&p, step, &sa)?;
-    }
+    // Tiền kiểm CHỈ bước bắt đầu (để lệnh hỏng ngay, rõ ràng, khi bước đầu
+    // không chạy được). Các bước sau trong dây chuyền tiêu thụ sản phẩm của
+    // bước trước (mix cần vo.wav do voiceover sinh, qa cần MP4 do render
+    // sinh) nên không thể tiền kiểm toàn bộ lúc khởi đầu — từng bước được
+    // tiền kiểm ngay trước khi chạy ở vòng lặp dưới.
+    pipeline::precheck(&p, &args.step, &sa)?;
 
     let runner: tauri::State<'_, std::sync::Arc<pipeline::Runner>> = app.state();
     let svc = runner.inner().clone();
@@ -229,6 +231,10 @@ async fn run_step(
     let rid = run_id.clone();
     std::thread::spawn(move || {
         for step in plan {
+            if let Err(e) = pipeline::precheck(&p, &step, &sa) {
+                let _ = app2.emit("pipeline:error", (rid.clone(), step.clone(), e));
+                return;
+            }
             if step == "cards" && server_cards(&app2, &sa, &rid) {
                 continue;
             }
