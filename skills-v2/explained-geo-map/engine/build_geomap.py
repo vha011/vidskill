@@ -243,7 +243,11 @@ def cmd_build(args):
     if os.path.isfile(full_map_svg):
         map_inner = open(full_map_svg, encoding="utf-8").read()
     else:
-        map_inner = f'<img src="{esc(sb.get("map_image", "assets/img/austin_texas.jpg"))}" style="width:100%;height:100%;object-fit:cover;opacity:.7">'
+        map_image = sb.get("map_image", "")
+        if map_image and os.path.isfile(os.path.join(proj, map_image)):
+            map_inner = f'<img src="{esc(map_image)}" style="width:100%;height:100%;object-fit:cover;opacity:.7">'
+        else:
+            map_inner = ""
 
     beats = sb.get("beats", [])
     t_cur = 0.0
