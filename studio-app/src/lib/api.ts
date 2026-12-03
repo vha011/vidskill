@@ -392,14 +392,14 @@ function demo<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
 }
 
 const DEMO_STEPS: PipelineStep[] = [
-  { id: "voiceover", label: "Sinh giọng đọc (build_voiceover.py)" },
-  { id: "mix", label: "Trộn nhạc + chuẩn hoá −14 LUFS (mix_audio.py)" },
-  { id: "assets", label: "Tải ảnh/bản đồ thật (fetch_assets.py)" },
-  { id: "cards", label: "Ghép card Vox (cards.py build)" },
-  { id: "lint", label: "Kiểm tra HyperFrames (hyperframes lint)" },
-  { id: "render", label: "Render MP4 (hyperframes render)" },
-  { id: "package", label: "Đóng gói output (package_output.py)" },
-  { id: "qa", label: "Kiểm tra thành phẩm (qa_video.py)" },
+  { id: "voiceover", label: "Sinh giọng đọc" },
+  { id: "mix", label: "Trộn nhạc + chuẩn hoá −14 LUFS" },
+  { id: "assets", label: "Tải ảnh/bản đồ thật" },
+  { id: "cards", label: "Ghép card Vox" },
+  { id: "lint", label: "Kiểm tra HyperFrames" },
+  { id: "render", label: "Render MP4" },
+  { id: "package", label: "Đóng gói output" },
+  { id: "qa", label: "Kiểm tra thành phẩm" },
 ];
 
 export interface RuntimeComponent {

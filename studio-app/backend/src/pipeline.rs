@@ -40,14 +40,14 @@ pub struct Step {
 
 /// Danh sách bước hợp lệ, theo đúng thứ tự trong `_shared/PIPELINE.md`.
 pub const STEPS: &[(&str, &str)] = &[
-    ("voiceover", "Sinh giọng đọc (build_voiceover.py)"),
-    ("mix", "Trộn nhạc + chuẩn hoá −14 LUFS (mix_audio.py)"),
-    ("assets", "Tải ảnh/bản đồ thật (fetch_assets.py)"),
-    ("cards", "Ghép card Vox (cards.py build)"),
-    ("lint", "Kiểm tra HyperFrames (hyperframes lint)"),
-    ("render", "Render MP4 (hyperframes render)"),
-    ("package", "Đóng gói output (package_output.py)"),
-    ("qa", "Kiểm tra thành phẩm (qa_video.py)"),
+    ("voiceover", "Sinh giọng đọc"),
+    ("mix", "Trộn nhạc + chuẩn hoá −14 LUFS"),
+    ("assets", "Tải ảnh/bản đồ thật"),
+    ("cards", "Ghép card Vox"),
+    ("lint", "Kiểm tra HyperFrames"),
+    ("render", "Render MP4"),
+    ("package", "Đóng gói output"),
+    ("qa", "Kiểm tra thành phẩm"),
 ];
 
 /// Danh sách bước dưới dạng struct (cho UI).
