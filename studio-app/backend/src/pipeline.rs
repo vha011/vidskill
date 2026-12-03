@@ -76,6 +76,14 @@ pub const BLUEPRINT_STEPS: &[(&str, &str)] = &[
     ("qa", "Kiểm tra thành phẩm"),
 ];
 
+/// Các bước của họ Bds: chỉ một bước `engine` — engine của preset chạy
+/// trọn gói (bảng INPUT.md → bản đồ → giọng → nhạc → render → đóng gói)
+/// và tự chạy `qa_video.py` ở bước cuối của nó (dạng khuyến nghị, log
+/// nằm trong bước engine). Không thêm bước `qa` của app: tiêu chí nhịp
+/// đọc/hình tĩnh của nó hiệu chỉnh cho timeline họ cards, áp lên cảnh
+/// bản đồ vệ tinh của preset này chỉ sinh báo động oan.
+pub const BDS_STEPS: &[(&str, &str)] = &[("engine", "Dựng video bất động sản")];
+
 fn steps_of(list: &[(&str, &str)]) -> Vec<Step> {
     list.iter()
         .map(|(id, label)| Step {
@@ -100,6 +108,10 @@ pub enum Family {
     StickmanSplit,
     StickmanStagePan,
     Blueprint,
+    /// `bds-review-sales`: engine riêng của preset tự lo toàn bộ từ
+    /// `INPUT.md` (bản đồ vệ tinh, giọng, nhạc, render, đóng gói) qua cầu
+    /// nối `bds_bridge.py` — không storyboard, không cards.
+    Bds,
 }
 
 impl Family {
@@ -109,6 +121,9 @@ impl Family {
             Family::StickmanSplit => Some(("stickman-split-comedy", "split_engine.py")),
             Family::StickmanStagePan => Some(("stickman-stage-pan", "stagepan_engine.py")),
             Family::Blueprint => Some(("aigeek-blueprint", "app_bridge.py")),
+            // Bds không dùng khung lệnh engine chung — xem nhánh riêng
+            // trong `invocation` (cầu nối `bds_bridge.py`).
+            Family::Bds => None,
             Family::Cards => None,
         }
     }
@@ -127,6 +142,7 @@ pub fn family_of_storyboard(sb: &serde_json::Value) -> Family {
         Some("stickman-split-comedy") => return Family::StickmanSplit,
         Some("stickman-stage-pan") => return Family::StickmanStagePan,
         Some("aigeek-blueprint") => return Family::Blueprint,
+        Some("bds-review-sales") => return Family::Bds,
         _ => {}
     }
     if sb
@@ -193,6 +209,7 @@ pub fn family_of_project(project: &Path) -> Family {
         Some("stickman-split-comedy") => return Family::StickmanSplit,
         Some("stickman-stage-pan") => return Family::StickmanStagePan,
         Some("aigeek-blueprint") => return Family::Blueprint,
+        Some("bds-review-sales") => return Family::Bds,
         Some(_) => return Family::Cards,
         None => {}
     }
@@ -210,6 +227,7 @@ pub fn steps_for_project(project: &Path) -> Vec<Step> {
     match family_of_project(project) {
         Family::Cards => steps(),
         Family::Blueprint => steps_of(BLUEPRINT_STEPS),
+        Family::Bds => steps_of(BDS_STEPS),
         _ => steps_of(STICKMAN_STEPS),
     }
 }
@@ -332,6 +350,19 @@ pub fn precheck(p: &Paths, step: &str, a: &StepArgs) -> Result<(), String> {
             }
         }
         "cards" | "engine" => {
+            // Họ Bds: engine của preset tự lo giọng/nhạc/render từ
+            // INPUT.md — tiền điều kiện là bảng nhập liệu, không phải
+            // storyboard + vo.wav.
+            if step == "engine" && family_of_project(project) == Family::Bds {
+                let input = project.join("INPUT.md");
+                if !input.is_file() {
+                    return Err(format!(
+                        "Chưa có INPUT.md ({}). Preset bds-review-sales cần bảng nhập liệu — soạn kịch bản trước để app tạo INPUT.md từ dữ liệu bất động sản.",
+                        input.display()
+                    ));
+                }
+                return Ok(());
+            }
             let s = a
                 .storyboard_json
                 .clone()
@@ -401,6 +432,35 @@ pub fn invocation(p: &Paths, step: &str, a: &StepArgs) -> Result<Invocation, Str
     }
 
     if step == "engine" {
+        // Họ Bds: engine của preset có hợp đồng lệnh riêng (`run_bds.py`
+        // chạy trọn gói từ INPUT.md) — đi qua cầu nối trong
+        // `_shared/scripts`, không dùng khung lệnh
+        // `full <storyboard> --out --voice` của các họ engine còn lại.
+        if family_of_project(&project) == Family::Bds {
+            let bridge = scripts_dir(p).join("bds_bridge.py");
+            if !bridge.is_file() {
+                return Err(format!(
+                    "Không thấy cầu nối BĐS: {}",
+                    bridge.display()
+                ));
+            }
+            let py = python_for(p, step)?;
+            return Ok(Invocation {
+                program: py.display().to_string(),
+                args: vec![
+                    bridge.display().to_string(),
+                    a.slug.clone(),
+                    "--input".to_string(),
+                    project.join("INPUT.md").display().to_string(),
+                    "--kit".to_string(),
+                    kit.display().to_string(),
+                    "--out".to_string(),
+                    out_mp4.display().to_string(),
+                ],
+                cwd: project,
+                envs: layout_envs(p),
+            });
+        }
         let (preset, script) = family_of_project(&project).engine().ok_or_else(|| {
             "Bước engine chỉ dùng cho preset có engine riêng (stickman, aigeek-blueprint) — dự án này thuộc họ cards.".to_string()
         })?;

@@ -818,7 +818,7 @@ def _bds_input_text(topic: str, form: dict, skill: str, notes: list) -> str:
     return (
         "# INPUT — BẢNG NHẬP LIỆU BĐS\n\n"
         "## Bảng 1 — Thông tin chính\n"
-        "| Mục | Giá trị |\n|---|---|\n"
+        "| Mục | Nội dung |\n|---|---|\n"
         f"| Tên dự án | {first[:80]} |\n"
         "| Vị trí lô đất | |\n"
         f"| Giọng đọc | {form.get('voice', '')} |\n"
