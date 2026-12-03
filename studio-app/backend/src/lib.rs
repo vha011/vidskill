@@ -342,35 +342,49 @@ fn server_cards(app: &tauri::AppHandle, sa: &pipeline::StepArgs, run_id: &str) -
     }
 }
 
-/// Độ dài audio theo từng beat, suy từ `assets/timing.json` (câu `from`..`to`
-/// của beat) để gửi kèm `/compile`. Thiếu timing thì trả object rỗng.
+/// Độ dài audio của từng beat (giây, đúng thứ tự beat) suy từ
+/// `assets/timing.json` — câu `from`..`to` của beat — để gửi kèm `/compile`.
+/// Hợp đồng server (`CompileRequest.audio_durations`) là `list[float]`:
+/// mảng số theo beat, KHÔNG phải object map. Thiếu timing thì trả mảng rỗng.
 fn beat_durations(project: &std::path::Path, storyboard: &serde_json::Value) -> serde_json::Value {
-    let empty = || serde_json::json!({});
+    let empty = || serde_json::Value::Array(vec![]);
     let Ok(raw) = std::fs::read_to_string(project.join("assets").join("timing.json")) else {
         return empty();
     };
     let Ok(timing) = serde_json::from_str::<serde_json::Value>(&raw) else {
         return empty();
     };
+    serde_json::Value::Array(
+        beat_durations_from(&timing, storyboard)
+            .into_iter()
+            .map(|d| serde_json::json!(d))
+            .collect(),
+    )
+}
+
+/// Phần thuần của `beat_durations`: beat không map được vào timing (thiếu
+/// `from`/`to` hoặc vượt số câu) nhận 0.0 để mảng luôn khớp 1-1 với số beat.
+fn beat_durations_from(timing: &serde_json::Value, storyboard: &serde_json::Value) -> Vec<f64> {
     let Some(sentences) = timing.get("sentences").and_then(|v| v.as_array()) else {
-        return empty();
+        return vec![];
     };
-    let mut map = serde_json::Map::new();
-    if let Some(beats) = storyboard.get("beats").and_then(|v| v.as_array()) {
-        for (i, beat) in beats.iter().enumerate() {
+    let Some(beats) = storyboard.get("beats").and_then(|v| v.as_array()) else {
+        return vec![];
+    };
+    beats
+        .iter()
+        .map(|beat| {
             let from = beat.get("from").and_then(|v| v.as_u64()).unwrap_or(0) as usize;
             let to = beat.get("to").and_then(|v| v.as_u64()).unwrap_or(0) as usize;
             if from >= 1 && to >= from && to <= sentences.len() {
                 let start = sentences[from - 1].get("start").and_then(|v| v.as_f64()).unwrap_or(0.0);
                 let end = sentences[to - 1].get("end").and_then(|v| v.as_f64()).unwrap_or(0.0);
-                map.insert(i.to_string(), serde_json::json!((end - start).max(0.0)));
+                (end - start).max(0.0)
+            } else {
+                0.0
             }
-        }
-    }
-    if let Some(total) = timing.get("total") {
-        map.insert("total".to_string(), total.clone());
-    }
-    serde_json::Value::Object(map)
+        })
+        .collect()
 }
 
 /// Giải nén bundle HTML của server vào thư mục dự án (chặn path traversal
@@ -1375,5 +1389,32 @@ pub mod testing {
     /// Giới hạn ký tự thật của một slot trong card.
     pub fn slot_limit_for_test(card: &str, slot: &str) -> usize {
         crate::story::slot_limit(card, slot)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::beat_durations_from;
+
+    #[test]
+    fn beat_durations_are_a_per_beat_list() {
+        let timing = serde_json::json!({
+            "sentences": [
+                {"start": 0.0, "end": 2.0},
+                {"start": 2.0, "end": 5.0},
+                {"start": 5.0, "end": 9.0}
+            ],
+            "total": 9.0
+        });
+        let storyboard = serde_json::json!({
+            "beats": [
+                {"from": 1, "to": 2},
+                {"from": 3, "to": 3},
+                {"from": 9, "to": 9}
+            ]
+        });
+        // Beat 1-2 spans sentences 1..2 (0→5s), beat 3 is sentence 3 alone
+        // (5→9s), beat 4 is out of range and pads to 0.0 to stay 1-1.
+        assert_eq!(beat_durations_from(&timing, &storyboard), vec![5.0, 4.0, 0.0]);
     }
 }
