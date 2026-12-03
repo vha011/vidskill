@@ -553,11 +553,7 @@ async fn scaffold_project(
     for (k, v) in &inv.envs {
         cmd.env(k, v);
     }
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        cmd.creation_flags(0x0800_0000);
-    }
+    pipeline::hide_console(&mut cmd);
     let output = cmd
         .output()
         .map_err(|e| format!("Không chạy được {}: {e}", inv.program))?;
@@ -731,11 +727,7 @@ fn run_clone_process(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     pipeline::apply_env(&mut cmd);
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        cmd.creation_flags(0x0800_0000);
-    }
+    pipeline::hide_console(&mut cmd);
 
     let mut child = cmd
         .spawn()
@@ -1107,6 +1099,7 @@ fn run_antigravity(p: &config::Paths, request: &serde_json::Value, ai_env: &[(St
     for (k, v) in ai_env {
         cmd.env(k, v);
     }
+    pipeline::hide_console(&mut cmd);
     let mut child = cmd
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())

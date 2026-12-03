@@ -361,6 +361,19 @@ pub fn apply_env(cmd: &mut Command) {
         .env("NO_COLOR", "1");
 }
 
+/// Đặt cờ CREATE_NO_WINDOW (Windows) cho một `Command`: tiến trình con không
+/// nháy cửa sổ console đen khi chạy. Mọi điểm spawn phía backend đều qua đây;
+/// no-op trên hệ điều hành khác.
+pub fn hide_console(cmd: &mut Command) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000);
+    }
+    #[cfg(not(windows))]
+    let _ = cmd;
+}
+
 // ---------------------------------------------------------------------------
 // Runner — chạy, phát log, huỷ
 // ---------------------------------------------------------------------------
@@ -437,12 +450,8 @@ pub fn kill_tree(pid: u32) -> bool {
         cmd.stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null());
-        // CREATE_NO_WINDOW — không nháy cửa sổ đen.
-        #[cfg(windows)]
-        {
-            use std::os::windows::process::CommandExt;
-            cmd.creation_flags(0x0800_0000);
-        }
+        // CREATE_NO_WINDOW qua helper chung — không nháy cửa sổ đen.
+        hide_console(&mut cmd);
         cmd.status().map(|s| s.success()).unwrap_or(false)
     }
     #[cfg(not(windows))]
@@ -475,11 +484,7 @@ pub fn run_streaming(
     for (k, v) in &inv.envs {
         cmd.env(k, v);
     }
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
-    }
+    hide_console(&mut cmd);
 
     let mut child = cmd.spawn().map_err(|e| {
         format!(
@@ -583,11 +588,7 @@ fn probe(program: &str, arg: &str) -> Option<String> {
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     apply_env(&mut cmd);
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        cmd.creation_flags(0x0800_0000);
-    }
+    hide_console(&mut cmd);
     let out = cmd.output().ok()?;
     let mut s = String::from_utf8_lossy(&out.stdout).trim().to_string();
     if s.is_empty() {

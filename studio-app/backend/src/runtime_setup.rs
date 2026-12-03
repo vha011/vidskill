@@ -91,11 +91,10 @@ fn models_ok(p: &Paths) -> bool {
 }
 
 fn probe_program(program: &str, arg: &str) -> bool {
-    Command::new(program)
-        .arg(arg)
-        .output()
-        .map(|o| o.status.success())
-        .unwrap_or(false)
+    let mut cmd = Command::new(program);
+    cmd.arg(arg);
+    pipeline::hide_console(&mut cmd);
+    cmd.output().map(|o| o.status.success()).unwrap_or(false)
 }
 
 fn bin_ok(p: &Paths) -> bool {
@@ -271,6 +270,7 @@ fn copy_dir(src: &Path, dst: &Path, exclude_dirs: &[&str]) -> Result<(), String>
     {
         let mut cmd = Command::new("robocopy");
         cmd.arg(src).arg(dst).args(["/E", "/MT:16", "/NFL", "/NDL", "/NJH", "/NJS", "/NP"]);
+        pipeline::hide_console(&mut cmd);
         if !exclude_dirs.is_empty() {
             cmd.arg("/XD");
             for d in exclude_dirs {
@@ -319,7 +319,10 @@ fn dev_root(p: &Paths) -> Option<PathBuf> {
 }
 
 fn where_first(program: &str) -> Option<PathBuf> {
-    let out = Command::new("where").arg(program).output().ok()?;
+    let mut cmd = Command::new("where");
+    cmd.arg(program);
+    pipeline::hide_console(&mut cmd);
+    let out = cmd.output().ok()?;
     if !out.status.success() {
         return None;
     }
