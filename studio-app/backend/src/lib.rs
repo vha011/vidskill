@@ -1,5 +1,6 @@
 mod config;
 mod crypto;
+mod http_server;
 mod media;
 mod muse_connect;
 mod pipeline;
@@ -1438,6 +1439,12 @@ pub fn run() {    let paths = config::detect();
             }
             let paths = app.state::<Mutex<config::Paths>>().lock().unwrap().clone();
             watcher::start(app.handle().clone(), paths);
+
+            // HTTP server nội bộ để cấp media cho player (duration/seek) —
+            // bind lỗi thì bỏ qua, app vẫn dùng protocol như cũ.
+            if let Some(port) = http_server::start(app.handle().clone()) {
+                media::set_media_http_port(port);
+            }
             Ok(())
         })
         .register_uri_scheme_protocol("vidskill", |ctx, req| protocol::handle(&ctx, &req))

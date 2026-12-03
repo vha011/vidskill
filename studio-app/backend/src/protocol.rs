@@ -4,6 +4,12 @@
 //! tĩnh trong `tauri.conf.json`, trong khi `<ROOT>` của repo lại được dò động
 //! lúc chạy (có thể nằm ở bất kỳ đâu trên ổ đĩa). Protocol tự viết giải quyết
 //! đúng vấn đề này và cho phép áp chặt "chỉ phát file nằm trong `<ROOT>`".
+//!
+//! Lưu ý: trên Windows đường này đi qua lớp chặn `WebResourceRequested` của
+//! WebView2 — Chromium đối xử response như luồng không có độ dài xác định
+//! nên `<video>` không lấy được duration/seek. Đường cấp media chính cho
+//! player là HTTP server nội bộ ở `http_server.rs`; module này giữ vai trò
+//! dự phòng và là nơi chứa luật phân giải đường dẫn + Range dùng chung.
 
 use std::io::Read;
 use std::path::PathBuf;
@@ -15,7 +21,7 @@ use tauri::{Manager, UriSchemeContext};
 use crate::config::Paths;
 
 /// Đuôi file → kiểu MIME.
-fn mime_for(path: &std::path::Path) -> &'static str {
+pub(crate) fn mime_for(path: &std::path::Path) -> &'static str {
     match path
         .extension()
         .and_then(|s| s.to_str())
@@ -103,34 +109,64 @@ fn serve_file(pb: &std::path::Path) -> Result<Vec<u8>, String> {
     Ok(buf)
 }
 
-/// Đọc một đoạn byte theo header `Range: bytes=start-end`.
+/// Lỗi khi phân tích header `Range`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RangeError {
+    /// Cú pháp không hợp lệ (không phải `bytes=...`, nhiều range cùng lúc…).
+    Invalid,
+    /// Đúng cú pháp nhưng đoạn yêu cầu nằm ngoài file.
+    Unsatisfiable,
+}
+
+/// Phân tích header `Range` cho file có `total` byte, theo RFC 9110.
 ///
-/// `<video>` gửi request dạng Range khi tua hoặc khi codec cần đọc tuần tự.
-/// Nếu không xử lý Range, WebView2 vẫn tua được nhưng tốn băng thông và
-/// một số codec (H.264 trong MP4) có thể không seek chính xác.
+/// Hỗ trợ cả ba dạng: `bytes=<start>-<end>`, `bytes=<start>-` và dạng hậu tố
+/// `bytes=-<n>` (n byte cuối — Chromium dùng dạng này để đọc moov ở đuôi file).
+/// Chỉ nhận một range duy nhất. Trả về `(start, end)` theo chỉ số byte đóng
+/// (inclusive), đã kẹp `end` vào trong file.
+pub fn parse_range(range: &str, total: u64) -> Result<(u64, u64), RangeError> {
+    if total == 0 {
+        return Err(RangeError::Unsatisfiable);
+    }
+    let spec = range
+        .trim()
+        .strip_prefix("bytes=")
+        .ok_or(RangeError::Invalid)?;
+    if spec.contains(',') {
+        return Err(RangeError::Invalid);
+    }
+    let (start_s, end_s) = spec.split_once('-').ok_or(RangeError::Invalid)?;
+    let (start_s, end_s) = (start_s.trim(), end_s.trim());
+    if start_s.is_empty() {
+        // Dạng hậu tố: n byte cuối của file.
+        let n: u64 = end_s.parse().map_err(|_| RangeError::Invalid)?;
+        if n == 0 {
+            return Err(RangeError::Unsatisfiable);
+        }
+        return Ok((total.saturating_sub(n), total - 1));
+    }
+    let start: u64 = start_s.parse().map_err(|_| RangeError::Invalid)?;
+    if start >= total {
+        return Err(RangeError::Unsatisfiable);
+    }
+    let end: u64 = match end_s {
+        "" => total - 1,
+        v => v.parse().map_err(|_| RangeError::Invalid)?,
+    };
+    if end < start {
+        return Err(RangeError::Invalid);
+    }
+    Ok((start, end.min(total - 1)))
+}
+
+/// Đọc một đoạn byte theo header `Range: bytes=start-end`.
 pub fn serve_range(pb: &std::path::Path, range: &str) -> Result<(Vec<u8>, u64, u64, u64), String> {
     let meta = std::fs::metadata(pb).map_err(|e| e.to_string())?;
     let total = meta.len();
-
-    // Chỉ hỗ trợ dạng `bytes=<start>-<end>` (bỏ qua dạng `bytes=-N`).
-    let spec = range
-        .strip_prefix("bytes=")
-        .ok_or_else(|| "Range không hợp lệ".to_string())?;
-    let (start_s, end_s) = spec
-        .split_once('-')
-        .ok_or_else(|| "Range không hợp lệ".to_string())?;
-    let start: u64 = start_s
-        .trim()
-        .parse()
-        .map_err(|_| "Range không hợp lệ".to_string())?;
-    if start >= total {
-        return Err("Range nằm ngoài file".to_string());
-    }
-    let end: u64 = match end_s.trim() {
-        "" => total - 1,
-        v => v.parse::<u64>().map_err(|_| "Range không hợp lệ".to_string())?,
-    };
-    let end = end.min(total - 1);
+    let (start, end) = parse_range(range, total).map_err(|e| match e {
+        RangeError::Invalid => "Range không hợp lệ".to_string(),
+        RangeError::Unsatisfiable => "Range nằm ngoài file".to_string(),
+    })?;
     let len = end - start + 1;
 
     use std::io::{Read, Seek, SeekFrom};
@@ -178,6 +214,77 @@ pub fn strip_media_prefix(uri: &str) -> String {
     path.trim_start_matches('/').to_string()
 }
 
+/// Lỗi phân giải đường dẫn media — mang theo status HTTP và thông điệp
+/// để cả protocol lẫn HTTP server nội bộ dùng chung một luật trả lỗi.
+#[derive(Debug)]
+pub enum ResolveError {
+    /// Chuỗi path không hợp lệ (traversal, ký tự cấm…).
+    BadPath,
+    /// Tiền tố trỏ tới một gốc chưa được cấu hình (runtime/bundled).
+    MissingBase(&'static str),
+    /// File (hoặc thư mục gốc) không tồn tại trên đĩa.
+    NotFound,
+    /// File đích nằm ngoài gốc đã chọn sau khi canonicalize.
+    OutsideRoot,
+    /// Lỗi hệ thống khác khi canonicalize gốc.
+    Internal(String),
+}
+
+impl ResolveError {
+    pub fn status(&self) -> StatusCode {
+        match self {
+            ResolveError::BadPath => StatusCode::FORBIDDEN,
+            ResolveError::MissingBase(_) => StatusCode::NOT_FOUND,
+            ResolveError::NotFound => StatusCode::NOT_FOUND,
+            ResolveError::OutsideRoot => StatusCode::FORBIDDEN,
+            ResolveError::Internal(_) => StatusCode::INTERNAL_SERVER_ERROR,
+        }
+    }
+
+    pub fn message(&self) -> String {
+        match self {
+            ResolveError::BadPath => "Đường dẫn không hợp lệ".to_string(),
+            ResolveError::MissingBase(what) => format!("Không có thư mục {what}"),
+            ResolveError::NotFound => "Không tìm thấy file".to_string(),
+            ResolveError::OutsideRoot => "File nằm ngoài <ROOT> — bị từ chối".to_string(),
+            ResolveError::Internal(e) => e.clone(),
+        }
+    }
+}
+
+/// Phân giải đường dẫn tương đối (dạng `strip_media_prefix` trả về) thành
+/// đường dẫn tuyệt đối đã canonicalize, nằm trong gốc được chọn theo segment
+/// đầu tiên: `__out__` = OUTPUT, `__rt__` = runtime, `__bd__` = bundled;
+/// không có tiền tố thì lấy `<ROOT>`. Dùng chung cho protocol `vidskill://`
+/// và HTTP server nội bộ — một luật an toàn duy nhất cho mọi đường cấp file.
+pub fn resolve_media_path(paths: &Paths, raw: &str) -> Result<PathBuf, ResolveError> {
+    let rel = sanitize_rel(raw).ok_or(ResolveError::BadPath)?;
+    let mut comps = rel.components();
+    let first = comps
+        .next()
+        .and_then(|c| c.as_os_str().to_str().map(str::to_string));
+    let (base, rel) = match first.as_deref() {
+        Some("__out__") => (paths.output.clone(), comps.collect::<PathBuf>()),
+        Some("__rt__") => match &paths.runtime {
+            Some(r) => (r.clone(), comps.collect::<PathBuf>()),
+            None => return Err(ResolveError::MissingBase("runtime")),
+        },
+        Some("__bd__") => match &paths.bundled {
+            Some(b) => (b.clone(), comps.collect::<PathBuf>()),
+            None => return Err(ResolveError::MissingBase("bundled")),
+        },
+        _ => (paths.root.clone(), rel.clone()),
+    };
+
+    let candidate = base.join(&rel);
+    let canonical = std::fs::canonicalize(&candidate).map_err(|_| ResolveError::NotFound)?;
+    let root_canon = std::fs::canonicalize(&base).map_err(|e| ResolveError::Internal(e.to_string()))?;
+    if !canonical.starts_with(&root_canon) {
+        return Err(ResolveError::OutsideRoot);
+    }
+    Ok(canonical)
+}
+
 /// Ghi log ra file — `eprintln!` không hiện trong bản release (windows_subsystem).
 ///
 /// Dùng để chẩn đoán: xem `%TEMP%\vidskill-protocol.log`.
@@ -193,8 +300,6 @@ pub fn log_line(msg: &str) {
 ///
 /// `ctx` chứa `app_handle` để lấy state `Paths` (đã resolve `<ROOT>` lúc khởi động).
 pub fn handle(ctx: &UriSchemeContext<'_, tauri::Wry>, req: &Request<Vec<u8>>) -> Response<Vec<u8>> {
-    let _ = req;
-
     let paths = match ctx.app_handle().try_state::<Mutex<Paths>>() {
         Some(state) => match state.lock() {
             Ok(p) => p.clone(),
@@ -207,51 +312,13 @@ pub fn handle(ctx: &UriSchemeContext<'_, tauri::Wry>, req: &Request<Vec<u8>>) ->
     // wry (Windows) hoàn nguyên URI thành `vidskill://localhost/<path>`.
     // Cần bỏ tiền tố `localhost` để lấy đúng path tương đối so với <ROOT>.
     let raw = strip_media_prefix(&uri);
-    let rel = match sanitize_rel(&raw) {
-        Some(r) => r,
-        None => {
-            log_line(&format!("403 bad path: {uri}"));
-            return error_response(StatusCode::FORBIDDEN, "Đường dẫn không hợp lệ");
-        }
-    };
-
-    // Chọn gốc phục vụ theo segment đầu tiên: `__out__` = OUTPUT,
-    // `__rt__` = thư mục runtime, `__bd__` = bundled; không có tiền tố
-    // thì <ROOT> như trước (tương thích ngược).
-    let mut comps = rel.components();
-    let first = comps
-        .next()
-        .and_then(|c| c.as_os_str().to_str().map(str::to_string));
-    let (base, rel) = match first.as_deref() {
-        Some("__out__") => (paths.output.clone(), comps.collect::<PathBuf>()),
-        Some("__rt__") => match &paths.runtime {
-            Some(r) => (r.clone(), comps.collect::<PathBuf>()),
-            None => return error_response(StatusCode::NOT_FOUND, "Không có thư mục runtime"),
-        },
-        Some("__bd__") => match &paths.bundled {
-            Some(b) => (b.clone(), comps.collect::<PathBuf>()),
-            None => return error_response(StatusCode::NOT_FOUND, "Không có thư mục bundled"),
-        },
-        _ => (paths.root.clone(), rel.clone()),
-    };
-
-    // Ghép path tuyệt đối rồi kiểm tra nằm trong gốc đã chọn
-    let candidate = base.join(&rel);
-    let canonical = match std::fs::canonicalize(&candidate) {
+    let canonical = match resolve_media_path(&paths, &raw) {
         Ok(c) => c,
-        Err(_) => {
-            log_line(&format!("404 not found: {uri}"));
-            return error_response(StatusCode::NOT_FOUND, "Không tìm thấy file");
+        Err(e) => {
+            log_line(&format!("{} {}: {uri}", e.status().as_u16(), e.message()));
+            return error_response(e.status(), &e.message());
         }
     };
-    let root_canon = match std::fs::canonicalize(&base) {
-        Ok(r) => r,
-        Err(e) => return error_response(StatusCode::INTERNAL_SERVER_ERROR, &e.to_string()),
-    };
-    if !canonical.starts_with(&root_canon) {
-        log_line(&format!("403 outside root: {uri}"));
-        return error_response(StatusCode::FORBIDDEN, "File nằm ngoài <ROOT> — bị từ chối");
-    }
 
     let mime = mime_for(&canonical);
     let range_hdr = req
@@ -288,5 +355,46 @@ pub fn handle(ctx: &UriSchemeContext<'_, tauri::Wry>, req: &Request<Vec<u8>>) ->
                 .unwrap()
         }
         Err(e) => error_response(StatusCode::INTERNAL_SERVER_ERROR, &e),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{parse_range, RangeError};
+
+    #[test]
+    fn range_explicit_bounds() {
+        assert_eq!(parse_range("bytes=0-1023", 4096), Ok((0, 1023)));
+        assert_eq!(parse_range("bytes=100-199", 4096), Ok((100, 199)));
+    }
+
+    #[test]
+    fn range_open_end_and_clamping() {
+        assert_eq!(parse_range("bytes=0-", 4096), Ok((0, 4095)));
+        assert_eq!(parse_range("bytes=4000-", 4096), Ok((4000, 4095)));
+        // end vượt file → kẹp về byte cuối
+        assert_eq!(parse_range("bytes=0-99999", 4096), Ok((0, 4095)));
+    }
+
+    #[test]
+    fn range_suffix_reads_tail() {
+        assert_eq!(parse_range("bytes=-100", 4096), Ok((3996, 4095)));
+        // hậu tố dài hơn cả file → toàn bộ file
+        assert_eq!(parse_range("bytes=-99999", 4096), Ok((0, 4095)));
+    }
+
+    #[test]
+    fn range_out_of_file_is_unsatisfiable() {
+        assert_eq!(parse_range("bytes=4096-", 4096), Err(RangeError::Unsatisfiable));
+        assert_eq!(parse_range("bytes=-0", 4096), Err(RangeError::Unsatisfiable));
+        assert_eq!(parse_range("bytes=0-", 0), Err(RangeError::Unsatisfiable));
+    }
+
+    #[test]
+    fn range_invalid_syntax() {
+        assert_eq!(parse_range("items=0-1", 4096), Err(RangeError::Invalid));
+        assert_eq!(parse_range("bytes=0-1,5-6", 4096), Err(RangeError::Invalid));
+        assert_eq!(parse_range("bytes=500-400", 4096), Err(RangeError::Invalid));
+        assert_eq!(parse_range("bytes=abc-def", 4096), Err(RangeError::Invalid));
     }
 }

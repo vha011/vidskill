@@ -257,6 +257,10 @@ export default function VideoPlayerPanel({
               onPause={() => setPlaying(false)}
               onTimeUpdate={(e) => setCurrent(e.currentTarget.currentTime)}
               onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
+              onDurationChange={(e) => {
+                const d = e.currentTarget.duration;
+                if (Number.isFinite(d)) setDuration(d);
+              }}
               onEnded={() => setPlaying(false)}
               onError={(e) => {
                 const el = e.currentTarget;

@@ -25,7 +25,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; img-src 'self' http://vidskill.localhost data:; media-src 'self' http://vidskill.localhost; audio-src 'self' http://vidskill.localhost; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' ipc: http://ipc.localhost http://vidskill.localhost"
+      "csp": "default-src 'self'; img-src 'self' http://vidskill.localhost http://127.0.0.1:* data:; media-src 'self' http://vidskill.localhost http://127.0.0.1:*; audio-src 'self' http://vidskill.localhost http://127.0.0.1:*; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' ipc: http://ipc.localhost http://vidskill.localhost http://127.0.0.1:*"
     }
   },
   "bundle": {

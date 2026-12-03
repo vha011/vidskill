@@ -148,7 +148,7 @@ pub fn file_url(p: &Paths, path: &str) -> Option<String> {
         }
     }
     let (tag, rel) = found?;
-    let mut s = String::from(MEDIA_URL_PREFIX);
+    let mut s = media_prefix();
     if !tag.is_empty() {
         s.push_str(tag);
         s.push('/');
@@ -166,6 +166,25 @@ pub fn file_url(p: &Paths, path: &str) -> Option<String> {
 
 /// Tiền tố URL media — xem giải thích ở [`file_url`].
 pub const MEDIA_URL_PREFIX: &str = "http://vidskill.localhost/";
+
+/// Cổng của HTTP server nội bộ (127.0.0.1) cấp media — do `http_server`
+/// khởi động lúc mở app. Khi có, URL media trỏ vào server này thay vì
+/// protocol `vidskill.localhost` (xem lý do ở module `http_server`).
+static MEDIA_HTTP_PORT: std::sync::OnceLock<u16> = std::sync::OnceLock::new();
+
+/// Ghi nhận cổng HTTP media (gọi một lần trong setup, sau khi bind xong).
+pub fn set_media_http_port(port: u16) {
+    let _ = MEDIA_HTTP_PORT.set(port);
+}
+
+/// Tiền tố URL media đang dùng: HTTP loopback khi server nội bộ đã chạy,
+/// ngược lại quay về protocol như trước.
+fn media_prefix() -> String {
+    match MEDIA_HTTP_PORT.get() {
+        Some(port) => format!("http://127.0.0.1:{port}/"),
+        None => MEDIA_URL_PREFIX.to_string(),
+    }
+}
 
 /// Bỏ prefix UNC dài của Windows (`\\?\`) — `canonicalize()` trả về dạng này
 /// và làm hỏng đường dẫn khi ghép thành URL.
