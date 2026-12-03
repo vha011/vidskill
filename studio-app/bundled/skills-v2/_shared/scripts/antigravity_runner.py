@@ -166,7 +166,7 @@ CREATE_PROMPT = """Chủ đề: {topic}
 Preset: {preset_id} · Theme: {theme} · Giọng đọc: {voice} · Thời lượng mục tiêu: {seconds} giây.
 
 Hãy viết kịch bản video giải thích và trả về DUY NHẤT một object JSON dạng:
-{{"script": {{"voice": "{voice}", "pauses": {{"sentence": 0.35, "scene": 0.9, "question": 1.4}},
+{{"script": {{"voice": "{voice}", "pauses": {{"sentence": 0.7, "scene": 1.3, "question": 1.5}},
 "lead": 0.4, "tail": 0.8, "sentences": [{{"text": "...", "pause": "sentence|scene|question"}}]}},
 "storyboard": {{"style": "{style}", "theme": "{theme}", "lang": "vi",
 "beats": [{{"card": "<card id>", "from": 1, "to": 2, "slots": {{}}, "images": {{}}, "config": {{}}}}]}}}}
@@ -270,7 +270,7 @@ def _stub_create(form: dict) -> tuple[dict, dict]:
         sentences.append({"text": text, "pause": pause})
     script = {
         "voice": voice,
-        "pauses": {"sentence": 0.35, "scene": 0.9, "question": 1.4},
+        "pauses": {"sentence": 0.7, "scene": 1.3, "question": 1.5},
         "lead": 0.4,
         "tail": 0.8,
         "sentences": sentences,
