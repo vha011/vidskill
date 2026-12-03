@@ -974,6 +974,10 @@ textarea:focus {
   cursor: default;
 }
 
+.composer .composer-send svg {
+  display: block;
+}
+
 .composer .composer-send-busy {
   font-size: 22px;
   font-weight: 700;

@@ -184,8 +184,8 @@ export default function ChatPanel({
           {busy ? (
             <span className="composer-send-busy">…</span>
           ) : (
-            <svg viewBox="0 0 36 36" width="30" height="30" aria-hidden="true" focusable="false">
-              <path d="M6 30 L30 6 L18 30 L14 20 Z" fill="currentColor" />
+            <svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true" focusable="false">
+              <path d="M30.5 7.7 L23 26.2 L16.5 21.7 L5 29.2 L9.5 15.2 Z" fill="currentColor" />
             </svg>
           )}
         </button>
