@@ -34,5 +34,6 @@
 ```
 
 - `focus`: `left`, `right`, `both`.
+- `show_subtitles`: mặc định `true` (hiển thị phụ đề karaoke in hoa 4 từ/nhịp, nổi màu từ đang đọc kèm bóng viền đen giống hệt `stickman-split-comedy`; đặt `false` nếu muốn ẩn phụ đề).
 - `left_action` / `right_action`: `sit_talk`, `point_accuse`, `facepalm`, `lean_forward`, `slump_chair`, `stand_up`, `walk_out_right`, `walk_out_left`.
 - `left_emotion` / `right_emotion`: `neutral`, `happy`, `smug`, `annoyed`, `eyeroll`, `deadpan`, `angry`, `shocked`, `confused`, `awkward`.

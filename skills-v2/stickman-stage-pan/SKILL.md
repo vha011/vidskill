@@ -9,7 +9,7 @@ description: >
 
 # Stickman Stage Pan (9:16)
 
-Dựng video hoạt hình meme stickman dọc **1080×1920 (9:16, 24 fps)** trên một sân khấu toàn cảnh rộng (`2600×1920`), nơi hai nhân vật ngồi đối diện nhau còn camera lia ngang (whip-pan / smooth-glide / zoom punch) qua lại giữa hai người — hỗ trợ cả pha đứng dậy bước ra khỏi khung hình để chốt hài.
+Dựng video hoạt hình meme stickman dọc **1080×1920 (9:16, 24 fps)** trên một sân khấu toàn cảnh rộng (`2700×2700`), nơi hai nhân vật ngồi đối diện nhau còn camera lia ngang (whip-pan / smooth-glide / zoom punch) qua lại giữa hai người — kèm phụ đề karaoke nổi từ (đồng bộ chuẩn `stickman-split-comedy`, bật mặc định khi beat có `text`) và hỗ trợ pha đứng dậy bước ra khỏi khung hình để chốt hài.
 
 ## Quy trình 3 bước
 
