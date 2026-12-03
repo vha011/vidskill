@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Dựng video giải thích Vox v2 từ thư viện 106 card herk-edit-kit + 8 custom card Vox v2 (114 card).
+"""Dựng video giải thích Vox v2 từ thư viện 106 card editkit + 8 custom card Vox v2 (114 card).
 
   python cards.py list  [--style vox-explainer] [--purpose stat] [--intent compare] [--tier tier1]
       Liệt kê card + slot + hình học bố cục (geometry) + intent.
@@ -8,7 +8,7 @@
       đổi hình thức thể hiện dù cùng thể loại nội dung, cấm 2 cảnh liền kề cùng hình học).
   python cards.py themes
       Liệt kê 6 bảng màu Vox v2.
-  python cards.py build <thư-mục-dự-án> storyboard.json [--kit <ROOT>/herk-edit-kit] [--theme vox-yellow]
+  python cards.py build <thư-mục-dự-án> storyboard.json [--kit <ROOT>/editkit] [--theme vox-yellow]
       Ghép card + custom card + layering (backdrop ảnh/video + Tier-2 overlay) + Việt hóa chữ cứng
       + kiểm tra chống lặp (Variety Audit).
 
@@ -290,10 +290,22 @@ def card_geometry(cid, card_meta=None):
 
 
 def find_kit(arg):
-    for k in [arg, os.path.join(HERE, "..", "..", "..", "..", "herk-edit-kit"), os.path.join(os.getcwd(), "herk-edit-kit")]:
+    env_root = os.environ.get("VIDSKILL_ROOT")
+    candidates = [arg]
+    if env_root:
+        candidates.append(os.path.join(env_root, "editkit"))
+    candidates += [
+        os.path.join(HERE, "..", "..", "..", "editkit"),
+        os.path.join(HERE, "..", "..", "..", "..", "editkit"),
+        os.path.join(os.getcwd(), "editkit"),
+        # Fallback bo cuc dev cu:
+        os.path.join(HERE, "..", "..", "..", "..", "herk-edit-kit"),
+        os.path.join(os.getcwd(), "herk-edit-kit"),
+    ]
+    for k in candidates:
         if k and os.path.exists(os.path.join(k, "style-library", "registry.json")):
             return os.path.abspath(k)
-    sys.exit("Không tìm thấy herk-edit-kit (cần style-library/registry.json). Dùng --kit <đường dẫn>.")
+    sys.exit("Không tìm thấy editkit (cần style-library/registry.json). Dùng --kit <đường dẫn>.")
 
 
 def load_style(kit, style):
@@ -465,8 +477,13 @@ def localize_vi(body):
 def move_scale_zero_to_gsap(styles, body):
     # lint gsap_css_transform_conflict: CSS `transform: scaleX(0)` + tween scaleX → đặt trạng thái đầu bằng gsap.set
     sels = []
+
+    def clean_selector(raw):
+        # Selector is embedded into a JS string: CSS comments and newlines must never leak into it
+        return " ".join(re.sub(r"/\*.*?\*/", "", raw, flags=re.S).split())
+
     styles = re.sub(r"([^{}]+)\{([^}]*?)(transform:\s*scale([XY])\(0\);?)([^}]*)\}",
-                    lambda m: (sels.append((m.group(1).strip(), m.group(4))) or
+                    lambda m: (sels.append((clean_selector(m.group(1)), m.group(4))) or
                                m.group(1) + "{" + m.group(2) + m.group(5) + "}"), styles)
     if sels:
         sets = "".join(f'gsap.set({json.dumps(s)},{{scale{ax}:0}});' for s, ax in sels)
