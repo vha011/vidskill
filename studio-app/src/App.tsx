@@ -488,12 +488,12 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
           addLine(`✗ Không bắt đầu được dây chuyền: ${runErr ?? "lỗi không rõ"}`, "err");
           setMessages((m) => [
             ...m,
-            newMsg("assistant", `Đã sửa kịch bản nhưng **không dựng lại được**: ${runErr ?? "lỗi không rõ"}`),
+            newMsg("assistant", `Đã sửa kịch bản nhưng **không dựng lại được**: ${runErr ?? "lỗi không rõ"}`, true),
           ]);
         }
       } catch (e) {
         addLine(`✗ ${String(e)}`, "err");
-        setMessages((m) => [...m, newMsg("assistant", `Không sửa được: ${String(e)}`)]);
+        setMessages((m) => [...m, newMsg("assistant", `Không sửa được: ${String(e)}`, true)]);
       } finally {
         setBusy(false);
         setSendPhase(null);
@@ -594,6 +594,7 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
           newMsg(
             "assistant",
             `Kịch bản đã soạn xong (${nCau} câu) nhưng **không bắt đầu được dây chuyền dựng**: ${runErr ?? "lỗi không rõ"}`,
+            true,
           ),
         ]);
       }
@@ -616,7 +617,7 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
       }
     } catch (e) {
       addLine(`✗ ${String(e)}`, "err");
-      setMessages((m) => [...m, newMsg("assistant", `Không chạy được: ${String(e)}`)]);
+      setMessages((m) => [...m, newMsg("assistant", `Không chạy được: ${String(e)}`, true)]);
     } finally {
       setBusy(false);
       setSendPhase(null);
@@ -741,9 +742,6 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
           <span className="dot" />
           Vidskill Studio
         </div>
-        <span className="dim" style={{ fontSize: 11.5 }}>
-          Phase 2 · dây chuyền Python
-        </span>
         <div className="paths">
           {paths ? (
             <>

@@ -7,6 +7,8 @@ export type ChatMsg = {
   id: string;
   role: "user" | "assistant" | "system";
   text: string;
+  /** Tin báo lỗi (vd "Không chạy được: …") — hiện nút chép ở góc bong bóng. */
+  err?: boolean;
 };
 
 export type ProgressLine = {
@@ -116,6 +118,19 @@ export default function ChatPanel({
 
   const done = steps.filter((s) => stepState[s.id]?.status === "ok").length;
 
+  // Nút chép theo mẫu PipelinePanel (📋 Chép → ✓ Đã chép trong 1,5s): một nút
+  // cho toàn bộ nhật ký tiến trình, một nút riêng trên từng tin báo lỗi.
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const copyText = async (id: string, text: string, failMsg: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedId(id);
+      setTimeout(() => setCopiedId((c) => (c === id ? null : c)), 1500);
+    } catch {
+      onToast(failMsg, "err");
+    }
+  };
+
   return (
     <section className="panel chat-panel">
       <div className="panel-head">
@@ -153,12 +168,23 @@ export default function ChatPanel({
       ) : null}
 
       {showLog && progress.length > 0 ? (
-        <div className="progress-log">
-          {progress.map((p) => (
-            <span key={p.id} className={`ln ${p.kind}`}>
-              {p.text}
-            </span>
-          ))}
+        <div className="progress-log-wrap">
+          <button
+            className="ghost icon-btn ps-copy"
+            onClick={() =>
+              void copyText("progress-log", progress.map((p) => p.text).join("\n"), "Không chép được nhật ký tiến trình")
+            }
+            title="Chép toàn bộ nhật ký tiến trình đang hiển thị"
+          >
+            {copiedId === "progress-log" ? "✓ Đã chép" : "📋 Chép"}
+          </button>
+          <div className="progress-log">
+            {progress.map((p) => (
+              <span key={p.id} className={`ln ${p.kind}`}>
+                {p.text}
+              </span>
+            ))}
+          </div>
         </div>
       ) : null}
 
@@ -172,9 +198,18 @@ export default function ChatPanel({
           </div>
         ) : null}
         {messages.map((m) => (
-          <div key={m.id} className={`msg ${m.role}`}>
+          <div key={m.id} className={`msg ${m.role}${m.err ? " has-copy" : ""}`}>
             {m.role !== "system" ? <div className="who">{m.role === "user" ? "Bạn" : "Studio"}</div> : null}
             {m.text}
+            {m.err ? (
+              <button
+                className="ghost icon-btn ps-copy"
+                onClick={() => void copyText(m.id, m.text, "Không chép được nội dung tin nhắn này")}
+                title="Chép nội dung tin nhắn này"
+              >
+                {copiedId === m.id ? "✓ Đã chép" : "📋 Chép"}
+              </button>
+            ) : null}
           </div>
         ))}
       </div>
@@ -226,8 +261,9 @@ export default function ChatPanel({
   );
 }
 
-export const newMsg = (role: ChatMsg["role"], text: string): ChatMsg => ({
+export const newMsg = (role: ChatMsg["role"], text: string, err = false): ChatMsg => ({
   id: uid(),
   role,
   text,
+  ...(err ? { err: true } : {}),
 });

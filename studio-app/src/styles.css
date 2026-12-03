@@ -846,6 +846,16 @@ textarea:focus {
   font-weight: 700;
 }
 
+.progress-log-wrap {
+  position: relative;
+  margin: 0 12px 8px;
+}
+
+.progress-log-wrap .progress-log {
+  margin: 0;
+  padding-top: 24px;
+}
+
 .progress-log {
   margin: 0 12px 8px;
   border: 1px solid var(--border);
@@ -1463,12 +1473,19 @@ kbd {
   padding-top: 24px;
 }
 
-.pstep .ps-copy {
+.pstep .ps-copy,
+.progress-log-wrap .ps-copy,
+.msg .ps-copy {
   position: absolute;
   top: 4px;
   right: 4px;
   z-index: 1;
   background: var(--card-2);
+}
+
+.msg.has-copy {
+  position: relative;
+  padding-right: 84px;
 }
 
 .pipeline-foot {
