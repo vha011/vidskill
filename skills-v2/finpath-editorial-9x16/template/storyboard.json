@@ -1,0 +1,79 @@
+{
+  "slug": "ten-du-an",
+  "title": "Tiêu đề video Finpath 9:16",
+  "palette": "finpath-lime",
+  "captions": "off",
+  "brand_text": "",
+  "scenes": [
+    {
+      "id": "s01",
+      "type": "satellite_zoom_hook",
+      "stage": "satellite",
+      "map_region": "vietnam",
+      "icon": "cargo_ship",
+      "kicker": "PHÂN TÍCH ĐỘC QUYỀN",
+      "headline": "CON SỐ KHIẾN CẢ THỊ TRƯỜNG SỐC",
+      "big_number": "475 TỶ USD",
+      "sub_number": "CỘT MỐC LỊCH SỬ",
+      "voice_text": "Một con số gần 500 tỷ đô vừa thay đổi hoàn toàn cục diện kinh tế Việt Nam.",
+      "transition_in": "zoom_blur"
+    },
+    {
+      "id": "s02",
+      "type": "title_card_slam",
+      "stage": "broll",
+      "bg_query": "Ho Chi Minh City skyline night",
+      "kicker": "BÍ MẬT ĐẰNG SAU",
+      "title_lines": ["CHUYỆN GÌ ĐANG", "THỰC SỰ", "XẢY RA?"],
+      "highlight_line": 2,
+      "voice_text": "Vậy thực sự chuyện gì đang diễn ra phía sau bức màn này?",
+      "transition_in": "flash_hit"
+    },
+    {
+      "id": "s03",
+      "type": "news_receipt",
+      "stage": "kraft_split",
+      "outlet": "HỒ SƠ CÔNG BỐ",
+      "date": "QUÝ 4 / 2026",
+      "news_headline": "Dòng vốn đảo chiều mạnh chưa từng có trong 10 năm",
+      "news_body": "Báo cáo mới nhất ghi nhận tốc độ giải ngân tăng đột biến tại các khu công nghiệp trọng điểm.",
+      "circle_text": "+185%",
+      "source": "Tổng cục Thống kê",
+      "voice_text": "Báo cáo công bố cho thấy tốc độ giải ngân bật tăng tới 185 phần trăm.",
+      "transition_in": "whip_up"
+    },
+    {
+      "id": "s04",
+      "type": "bar_chart",
+      "stage": "dark",
+      "kicker": "DỮ LIỆU THỰC TẾ",
+      "headline": "TỐC ĐỘ TĂNG TRƯỞNG QUA 4 NĂM",
+      "unit": " TỶ",
+      "callout": "GẤP 3 LẦN",
+      "bars": [
+        {"label": "2022", "value": 42, "display": "42 TỶ"},
+        {"label": "2023", "value": 68, "display": "68 TỶ"},
+        {"label": "2024", "value": 95, "display": "95 TỶ"},
+        {"label": "2025", "value": 128, "display": "128 TỶ", "highlight": true}
+      ],
+      "source": "Báo cáo thị trường",
+      "voice_text": "Chỉ trong bốn năm, quy mô đã tăng gấp ba lần lên 128 tỷ.",
+      "transition_in": "whip_left"
+    },
+    {
+      "id": "s05",
+      "type": "kinetic_equation",
+      "stage": "dark",
+      "kicker": "KẾT LUẬN",
+      "headline": "BÀI HỌC RÚT RA",
+      "items": [
+        {"title": "NỀN TẢNG VỮNG", "sub": "Dòng tiền thực & biên lợi nhuận", "icon": "vault"},
+        {"operator": "+", "title": "THỜI ĐIỂM VÀNG", "sub": "Chuyển dịch chuỗi cung ứng", "icon": "cargo_ship"},
+        {"operator": "=", "title": "LỢI THẾ BỀN VỮNG", "sub": "Chiến thắng dài hạn", "icon": "gold_bar", "result": true}
+      ],
+      "cta_badge": "FOLLOW ĐỂ XEM PHẦN 2",
+      "voice_text": "Nền tảng vững cộng đúng thời điểm tạo ra lợi thế bền vững. Follow kênh để xem tiếp phần hai.",
+      "transition_in": "whip_up"
+    }
+  ]
+}
