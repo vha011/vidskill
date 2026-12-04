@@ -24,6 +24,8 @@ from finpath_primitives import (
     draw_optional_captions,
     draw_polaroid_callout,
     draw_rubber_stamp,
+    draw_style_chrome,
+    draw_styled_panel,
     draw_tape_label,
     draw_timeline_runner,
     get_vector_sprite,
@@ -113,6 +115,23 @@ def _build_stage(scene: dict[str, Any], t: float, pal: dict[str, Any], media: Me
     return make_dark_grid_stage(pal, seed=seed)
 
 
+def _is_light_stage(scene: dict[str, Any], pal: dict[str, Any]) -> bool:
+    stype = scene.get("type", "kinetic_equation")
+    default_stage = {
+        "satellite_zoom_hook": "satellite",
+        "geo_route_map": "satellite",
+        "title_card_slam": "broll",
+        "dossier_stamp": "wood",
+        "news_receipt": "kraft_split",
+        "sticker_collage": "kraft_split",
+        "shutter_grid": "dark",
+    }.get(stype, "dark")
+    stage = scene.get("stage", default_stage)
+    if stage == "kraft":
+        return True
+    return bool(pal.get("light", False)) and stage == "dark"
+
+
 def _draw_top_kicker_and_title(
     canvas: Image.Image,
     scene: dict[str, Any],
@@ -122,6 +141,9 @@ def _draw_top_kicker_and_title(
     dark_text: bool = False,
 ) -> int:
     """Draws an animated kicker tape badge + crisp headline; returns y bottom cursor."""
+    dark_text = dark_text or _is_light_stage(scene, pal)
+    st = pal.get("style") or {}
+    hl_font_key = st.get("headline_font", "extrabold")
     y = y_base
     if scene.get("timeline"):
         y = max(y, 368)
@@ -129,33 +151,40 @@ def _draw_top_kicker_and_title(
     kicker = scene.get("kicker") or scene.get("tag")
     if kicker:
         pk = ease_out_back(progress(t, 0.05, 0.30), 1.4)
+        k_bg = pal["danger"] if scene.get("mood") == "crisis" else pal["accent"]
+        k_fg = (250, 250, 250) if scene.get("mood") == "crisis" else pal.get("accent_fg", pal["highlight_fg"])
         draw_tape_label(
             canvas,
             W // 2,
             y,
             str(kicker).upper(),
-            bg=pal["danger"] if scene.get("mood") == "crisis" else pal["accent"],
-            fg=(250, 250, 250) if scene.get("mood") == "crisis" else pal["highlight_fg"],
+            bg=k_bg,
+            fg=k_fg,
             font_size=28,
             angle=-1.4,
             scale=pk,
             alpha=clamp01(progress(t, 0.02, 0.18)),
+            pal=pal,
         )
         y += 66
 
     headline = scene.get("headline") or ""
     if headline:
         ph = ease_out_cubic(progress(t, 0.10, 0.32))
-        f = load_font("extrabold", int(scene.get("headline_size", 58)))
+        hl_sz = int(scene.get("headline_size", 66 if hl_font_key == "condensed" else 58))
+        f = load_font(hl_font_key, hl_sz)
         d = ImageDraw.Draw(canvas, "RGBA")
         lines = wrap_text(d, str(headline).upper(), f, W - 120, max_lines=3)
-        lh = int(scene.get("headline_size", 58)) + 14
+        lh = hl_sz + 14
         fg = pal["ink"] if dark_text else pal["text"]
         accent_words = set(str(w).upper() for w in (scene.get("accent_words") or []))
         y_off = int((1.0 - ph) * 36)
         for i, ln in enumerate(lines):
             is_accent_line = any(aw in ln for aw in accent_words) if accent_words else (i == len(lines) - 1 and len(lines) > 1 and not dark_text)
-            col = (*pal["accent"], 255) if (is_accent_line and not dark_text) else (*fg, 255)
+            if dark_text and i == len(lines) - 1 and len(lines) > 1:
+                col = (*pal["accent"], 255)
+            else:
+                col = (*pal["accent"], 255) if (is_accent_line and not dark_text) else (*fg, 255)
             draw_shadow_text(
                 canvas,
                 (W // 2, y + i * lh + y_off),
@@ -628,10 +657,8 @@ def _render_bar_chart(scene: dict[str, Any], t: float, dur: float, pal: dict[str
 
     # Glass editorial chart panel
     px0, py0, px1, py1 = 68, max(y_top + 30, 520), W - 68, 1540
-    panel = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    dp = ImageDraw.Draw(panel, "RGBA")
-    dp.rounded_rectangle((px0, py0, px1, py1), radius=24, fill=(18, 22, 26, 215), outline=(255, 255, 255, 36), width=2)
-    canvas.paste(panel, (0, 0), panel)
+    is_light = _is_light_stage(scene, pal)
+    draw_styled_panel(canvas, (px0, py0, px1, py1), pal)
 
     chart_x0, chart_x1 = px0 + 62, px1 - 62
     chart_y0, chart_y1 = py0 + 130, py1 - 135
@@ -640,7 +667,7 @@ def _render_bar_chart(scene: dict[str, Any], t: float, dur: float, pal: dict[str
     # Horizontal gridlines
     for g in range(5):
         gy = int(chart_y1 - (chart_y1 - chart_y0) * (g / 4.0))
-        d.line([(chart_x0, gy), (chart_x1, gy)], fill=(255, 255, 255, 28), width=2)
+        d.line([(chart_x0, gy), (chart_x1, gy)], fill=(20, 22, 24, 34) if is_light else (255, 255, 255, 28), width=2)
 
     n = len(bars)
     slot_w = (chart_x1 - chart_x0) / max(1, n)
@@ -666,20 +693,22 @@ def _render_bar_chart(scene: dict[str, Any], t: float, dur: float, pal: dict[str
         elif is_hi:
             col = pal["accent"]
         else:
-            col = (94, 108, 114)
+            col = (140, 146, 152) if is_light else (94, 108, 114)
 
         d.rounded_rectangle((bx0, by0, bx1, chart_y1), radius=10, fill=(*col, 245))
         if is_hi or is_danger:
             dg.rounded_rectangle((bx0, by0, bx1, chart_y1), radius=10, outline=(*col, 220), width=4)
 
         # Value label floating above bar
-        f_v = load_font("extrabold", 34 if (is_hi or is_danger) else 28)
-        v_col = (*col, 255) if (is_hi or is_danger) else (228, 234, 232, 235)
-        draw_shadow_text(canvas, (bx_c, by0 - 26), disp, f_v, v_col, anchor="mb")
+        num_f = (pal.get("style") or {}).get("number_font", "extrabold")
+        f_v = load_font(num_f, 34 if (is_hi or is_danger) else 28)
+        v_col = (*col, 255) if (is_hi or is_danger) else ((*pal["ink"], 235) if is_light else (228, 234, 232, 235))
+        draw_shadow_text(canvas, (bx_c, by0 - 26), disp, f_v, v_col, anchor="mb", shadow_alpha=0 if is_light else 160)
 
         # X-axis label
         f_x = load_font("bold", 28)
-        draw_shadow_text(canvas, (bx_c, chart_y1 + 36), lbl, f_x, (*pal["accent"], 255) if is_hi else (190, 198, 200, 235), anchor="mt")
+        x_col = (*pal["accent"], 255) if is_hi else ((*pal["ink"], 220) if is_light else (190, 198, 200, 235))
+        draw_shadow_text(canvas, (bx_c, chart_y1 + 36), lbl, f_x, x_col, anchor="mt", shadow_alpha=0 if is_light else 160)
 
     paste_glow(canvas, glow, radii=(6, 16))
 
@@ -688,9 +717,9 @@ def _render_bar_chart(scene: dict[str, Any], t: float, dur: float, pal: dict[str
     if badge:
         pb = ease_out_back(progress(t, 0.85, 0.35), 1.5)
         is_neg = str(badge).strip().startswith("-") or scene.get("mood") == "crisis"
-        draw_tape_label(canvas, px1 - 210, py0 + 58, str(badge).upper(), bg=pal["danger"] if is_neg else pal["accent"], fg=(252, 252, 252) if is_neg else pal["ink"], font_size=30, angle=2.0, scale=pb)
+        draw_tape_label(canvas, px1 - 210, py0 + 58, str(badge).upper(), bg=pal["danger"] if is_neg else pal["accent"], fg=(252, 252, 252) if is_neg else pal.get("accent_fg", pal["ink"]), font_size=30, angle=2.0, scale=pb, pal=pal)
 
-    _draw_source_footer(canvas, scene.get("source"), pal)
+    _draw_source_footer(canvas, scene.get("source"), pal, dark_text=is_light)
     return canvas
 
 
@@ -714,17 +743,15 @@ def _render_line_chart(scene: dict[str, Any], t: float, dur: float, pal: dict[st
         vmax = vmin + 1.0
 
     px0, py0, px1, py1 = 68, max(y_top + 32, 530), W - 68, 1520
-    panel = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    dp = ImageDraw.Draw(panel, "RGBA")
-    dp.rounded_rectangle((px0, py0, px1, py1), radius=24, fill=(16, 20, 24, 222), outline=(255, 255, 255, 36), width=2)
-    canvas.paste(panel, (0, 0), panel)
+    is_light = _is_light_stage(scene, pal)
+    draw_styled_panel(canvas, (px0, py0, px1, py1), pal)
 
     cx0, cx1 = px0 + 84, px1 - 84
     cy0, cy1 = py0 + 140, py1 - 135
     d = ImageDraw.Draw(canvas, "RGBA")
     for g in range(5):
         gy = int(cy1 - (cy1 - cy0) * (g / 4.0))
-        d.line([(cx0 - 20, gy), (cx1 + 20, gy)], fill=(255, 255, 255, 26), width=2)
+        d.line([(cx0 - 20, gy), (cx1 + 20, gy)], fill=(20, 22, 24, 34) if is_light else (255, 255, 255, 26), width=2)
 
     coords: list[tuple[float, float]] = []
     n = max(2, len(points))
@@ -767,19 +794,20 @@ def _render_line_chart(scene: dict[str, Any], t: float, dur: float, pal: dict[st
     # X labels and milestone value tags
     for i, pt in enumerate(points):
         px, py = coords[i]
-        draw_shadow_text(canvas, (px, cy1 + 36), str(pt.get("label", "")), load_font("bold", 26), (195, 204, 206, 235), anchor="mt")
+        draw_shadow_text(canvas, (px, cy1 + 36), str(pt.get("label", "")), load_font("bold", 26), (*pal["ink"], 220) if is_light else (195, 204, 206, 235), anchor="mt", shadow_alpha=0 if is_light else 150)
         if f_seg >= i - 0.05:
             disp = str(pt.get("display") or f"{float(pt.get('value', 0)):g}{unit}")
             is_key = bool(pt.get("note") or i in (0, len(points) - 1))
             if is_key:
-                draw_shadow_text(canvas, (px, py - 32), disp, load_font("extrabold", 30), (*line_col, 255) if i == len(points) - 1 else (242, 246, 244, 245), anchor="mb")
+                num_f = (pal.get("style") or {}).get("number_font", "extrabold")
+                draw_shadow_text(canvas, (px, py - 32), disp, load_font(num_f, 30), (*line_col, 255) if i == len(points) - 1 else ((*pal["ink"], 235) if is_light else (242, 246, 244, 245)), anchor="mb", shadow_alpha=0 if is_light else 150)
             if pt.get("note"):
-                draw_tape_label(canvas, px, py - 88, str(pt["note"]).upper(), bg=line_col, fg=(252, 252, 252) if is_down else pal["ink"], font_size=24, angle=-2.0)
+                draw_tape_label(canvas, px, py - 88, str(pt["note"]).upper(), bg=line_col, fg=(252, 252, 252) if is_down else pal.get("accent_fg", pal["ink"]), font_size=24, angle=-2.0, pal=pal)
 
     if scene.get("callout"):
-        draw_tape_label(canvas, W // 2, py0 + 54, str(scene["callout"]).upper(), bg=line_col, fg=(252, 252, 252) if is_down else pal["ink"], font_size=30, angle=0.0, scale=ease_out_back(progress(t, 0.85, 0.35)))
+        draw_tape_label(canvas, W // 2, py0 + 54, str(scene["callout"]).upper(), bg=line_col, fg=(252, 252, 252) if is_down else pal.get("accent_fg", pal["ink"]), font_size=30, angle=0.0, scale=ease_out_back(progress(t, 0.85, 0.35)), pal=pal)
 
-    _draw_source_footer(canvas, scene.get("source"), pal)
+    _draw_source_footer(canvas, scene.get("source"), pal, dark_text=is_light)
     return canvas
 
 
@@ -815,28 +843,30 @@ def _render_tier_table(scene: dict[str, Any], t: float, dur: float, pal: dict[st
         is_hi = bool(r.get("highlight", False))
         is_bad = bool(r.get("danger", False))
 
-        fill_c = (*pal["accent"], 245) if is_hi else ((*pal["danger"], 235) if is_bad else (24, 28, 32, 232))
-        border_c = (*pal["accent"], 255) if is_hi else ((*pal["danger"], 255) if is_bad else (255, 255, 255, 85))
-        fg_main = pal["ink"] if is_hi else (248, 250, 248)
-        fg_sub = (36, 42, 32) if is_hi else (188, 196, 198)
+        is_light = _is_light_stage(scene, pal)
+        fill_c = (*pal["accent"], 245) if is_hi else ((*pal["danger"], 235) if is_bad else ((*pal["bg_panel"], 242) if is_light else (*pal["bg_panel"], 232)))
+        border_c = (*pal["accent"], 255) if is_hi else ((*pal["danger"], 255) if is_bad else ((*pal["ink"], 210) if is_light else (255, 255, 255, 85)))
+        fg_main = pal.get("accent_fg", pal["ink"]) if is_hi else ((248, 250, 248) if is_bad else (pal["ink"] if is_light else (248, 250, 248)))
+        fg_sub = (pal.get("accent_fg", (36, 42, 32))) if is_hi else ((236, 224, 224) if is_bad else (pal["muted"] if is_light else (188, 196, 198)))
 
-        d.rounded_rectangle((x0, ry0, x1, ry1), radius=18, fill=fill_c, outline=border_c, width=4 if (is_hi or is_bad) else 2)
+        draw_styled_panel(canvas, (x0, ry0, x1, ry1), pal, fill=fill_c, border=border_c, border_w=4 if (is_hi or is_bad) else 2)
         if is_hi or is_bad:
-            dg.rounded_rectangle((x0, ry0, x1, ry1), radius=18, outline=border_c, width=5)
+            dg.rounded_rectangle((x0, ry0, x1, ry1), radius=int((pal.get("style") or {}).get("card_radius", 18)), outline=border_c, width=5)
 
         # Left label + note
-        draw_shadow_text(canvas, (x0 + 36, ry0 + row_h * 0.36), str(r.get("name", "")).upper(), load_font("extrabold", 36), (*fg_main, 255), anchor="lm", shadow_alpha=0 if is_hi else 120)
+        draw_shadow_text(canvas, (x0 + 36, ry0 + row_h * 0.36), str(r.get("name", "")).upper(), load_font("extrabold", 36), (*fg_main, 255), anchor="lm", shadow_alpha=0 if (is_hi or is_light) else 120)
         if r.get("note"):
             draw_shadow_text(canvas, (x0 + 36, ry0 + row_h * 0.72), str(r["note"]), load_font("medium", 26), (*fg_sub, 240), anchor="lm", shadow_alpha=0)
 
         # Right price / metric
-        p_col = pal["ink"] if is_hi else (pal["accent"] if not is_bad else (255, 255, 255))
-        draw_shadow_text(canvas, (x1 - 36, ry0 + row_h * 0.50), str(r.get("price", "")).upper(), load_font("extrabold", 42), (*p_col, 255), anchor="rm", shadow_alpha=0 if is_hi else 140)
+        num_f = (pal.get("style") or {}).get("number_font", "extrabold")
+        p_col = pal.get("accent_fg", pal["ink"]) if is_hi else (pal["accent"] if not is_bad else (255, 255, 255))
+        draw_shadow_text(canvas, (x1 - 36, ry0 + row_h * 0.50), str(r.get("price", "")).upper(), load_font(num_f, 40), (*p_col, 255), anchor="rm", shadow_alpha=0 if (is_hi or is_light) else 140)
 
     paste_glow(canvas, glow, radii=(6, 14))
 
     if scene.get("callout"):
-        draw_tape_label(canvas, W // 2, start_y + len(rows[:5]) * (row_h + gap) + 52, str(scene["callout"]).upper(), bg=pal["accent_alt"], fg=pal["ink"], font_size=32, angle=-1.5, scale=ease_out_back(progress(t, 1.0, 0.35)))
+        draw_tape_label(canvas, W // 2, start_y + len(rows[:5]) * (row_h + gap) + 52, str(scene["callout"]).upper(), bg=pal["accent_alt"], fg=pal.get("accent_alt_fg", pal["ink"]), font_size=32, angle=-1.5, scale=ease_out_back(progress(t, 1.0, 0.35)), pal=pal)
 
     _draw_source_footer(canvas, scene.get("source"), pal)
     return canvas
@@ -892,17 +922,21 @@ def _render_flow_network(scene: dict[str, Any], t: float, dur: float, pal: dict[
 
         bx0, by0 = (W - card_w) // 2, cy - card_h // 2 + int((1.0 - clamp01(pn)) * 36)
         bx1, by1 = bx0 + card_w, by0 + card_h
-        d.rounded_rectangle((bx0, by0, bx1, by1), radius=20, fill=(20, 24, 28, 236), outline=(*border_c, 245), width=4 if (is_accent or is_danger) else 2)
+        is_light = _is_light_stage(scene, pal)
+        card_fill = (*pal["bg_panel"], 244) if is_light else (*pal["bg_panel"], 236)
+        draw_styled_panel(canvas, (bx0, by0, bx1, by1), pal, fill=card_fill, border=(*border_c, 245), border_w=4 if (is_accent or is_danger) else 2)
         if is_accent or is_danger:
-            dg.rounded_rectangle((bx0, by0, bx1, by1), radius=20, outline=(*border_c, 210), width=4)
+            dg.rounded_rectangle((bx0, by0, bx1, by1), radius=int((pal.get("style") or {}).get("card_radius", 20)), outline=(*border_c, 210), width=4)
 
         # Step number badge + vector sprite
         sp = get_vector_sprite(str(node.get("icon") or "bank"), size=112, accent=pal["accent"], diecut=False)
         paste_centered(canvas, sp, bx0 + 96, (by0 + by1) // 2, scale=0.95)
 
-        draw_shadow_text(canvas, (bx0 + 186, by0 + 54), str(node.get("title", "")).upper(), load_font("extrabold", 38), (*border_c, 255) if (is_accent or is_danger) else (246, 250, 248, 255), anchor="lm")
+        t_col = (*border_c, 255) if (is_accent or is_danger) else ((*pal["ink"], 255) if is_light else (246, 250, 248, 255))
+        draw_shadow_text(canvas, (bx0 + 186, by0 + 54), str(node.get("title", "")).upper(), load_font("extrabold", 38), t_col, anchor="lm", shadow_alpha=0 if is_light else 160)
         if node.get("sub"):
-            draw_shadow_text(canvas, (bx0 + 186, by0 + 114), str(node["sub"]), load_font("medium", 29), (204, 212, 214, 240), anchor="lm")
+            s_col = (*pal["muted"], 245) if is_light else (204, 212, 214, 240)
+            draw_shadow_text(canvas, (bx0 + 186, by0 + 114), str(node["sub"]), load_font("medium", 29), s_col, anchor="lm", shadow_alpha=0 if is_light else 120)
 
     paste_glow(canvas, glow, radii=(5, 14))
     _draw_source_footer(canvas, scene.get("source"), pal)
@@ -1125,11 +1159,12 @@ def _render_kinetic_equation(scene: dict[str, Any], t: float, dur: float, pal: d
                 op = str(it.get("operator") or ("=" if i == len(items[:3]) - 1 else "+"))
                 draw_shadow_text(canvas, (W // 2, cy - 144), op, load_font("extrabold", 54), (*pal["accent_alt"], 255), anchor="mm")
             is_res = bool(it.get("result", i == len(items[:3]) - 1))
-            bg_c = pal["accent"] if is_res else (24, 28, 32)
-            fg_c = pal["ink"] if is_res else (246, 248, 246)
+            is_light = _is_light_stage(scene, pal)
+            bg_c = pal["accent"] if is_res else pal["bg_panel"]
+            fg_c = pal.get("accent_fg", pal["ink"]) if is_res else (pal["ink"] if is_light else (246, 248, 246))
             bw, bh = 860, 172
             bx0, by0 = (W - bw) // 2, cy - bh // 2 + int((1.0 - clamp01(p)) * 36)
-            d.rounded_rectangle((bx0, by0, bx0 + bw, by0 + bh), radius=20, fill=(*bg_c, 245), outline=(*pal["accent"], 255) if is_res else (255, 255, 255, 55), width=4 if is_res else 2)
+            draw_styled_panel(canvas, (bx0, by0, bx0 + bw, by0 + bh), pal, fill=(*bg_c, 245), border=(*pal["accent"], 255) if is_res else ((*pal["ink"], 210) if is_light else (255, 255, 255, 55)), border_w=4 if is_res else 2)
             if it.get("icon"):
                 paste_centered(canvas, get_vector_sprite(str(it["icon"]), size=104, accent=pal["accent"], diecut=False), bx0 + 88, by0 + bh // 2)
                 tx = bx0 + 174
@@ -1137,9 +1172,10 @@ def _render_kinetic_equation(scene: dict[str, Any], t: float, dur: float, pal: d
             else:
                 tx = W // 2
                 anc = "mm"
-            draw_shadow_text(canvas, (tx, by0 + 62), str(it.get("title", "")).upper(), load_font("extrabold", 42), (*fg_c, 255), anchor=anc, shadow_alpha=0 if is_res else 140)
+            draw_shadow_text(canvas, (tx, by0 + 62), str(it.get("title", "")).upper(), load_font("extrabold", 42), (*fg_c, 255), anchor=anc, shadow_alpha=0 if (is_res or is_light) else 140)
             if it.get("sub"):
-                draw_shadow_text(canvas, (tx, by0 + 118), str(it["sub"]), load_font("bold", 28), ((34, 42, 28, 235) if is_res else (194, 202, 204, 235)), anchor=anc, shadow_alpha=0)
+                sub_c = (*fg_c, 220) if is_res else ((*pal["muted"], 240) if is_light else (194, 202, 204, 235))
+                draw_shadow_text(canvas, (tx, by0 + 118), str(it["sub"]), load_font("bold", 28), sub_c, anchor=anc, shadow_alpha=0)
             cy += 290
     else:
         # Hero counter / big punchline / CTA closing card
@@ -1257,6 +1293,8 @@ def render_scene_frame(
     # Persistent top TimelineRunner if enabled on this scene
     if scene.get("timeline"):
         draw_timeline_runner(frame, scene["timeline"], t, dur, pal)
+    else:
+        draw_style_chrome(frame, pal, scene)
 
     # Subtle brand watermark (top-right, tiny & classy — optional)
     if brand_logo is not None:

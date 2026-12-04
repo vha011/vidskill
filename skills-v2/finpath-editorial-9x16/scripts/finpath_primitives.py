@@ -110,19 +110,104 @@ def draw_tape_label(
     alpha: float = 1.0,
     pad_x: int = 22,
     pad_y: int = 12,
+    pal: dict[str, Any] | None = None,
 ) -> None:
     if alpha <= 0.01 or scale <= 0.01 or not text:
         return
-    font = load_font("extrabold", font_size)
+    st = (pal or {}).get("style") or {}
+    shape = st.get("badge_shape", "tape")
+    eff_angle = angle * float(st.get("tape_angle_mult", 1.0))
+    font_key = "mono" if shape == "bracket" else ("condensed" if shape in ("brutal", "rule") else "extrabold")
+    font = load_font(font_key, font_size)
     tmp = ImageDraw.Draw(Image.new("RGBA", (10, 10)))
     tw, th = text_size(tmp, text, font)
     bw, bh = tw + pad_x * 2, th + pad_y * 2 + 6
-    badge = Image.new("RGBA", (bw + 20, bh + 20), (0, 0, 0, 0))
+    badge = Image.new("RGBA", (bw + 28, bh + 28), (0, 0, 0, 0))
     d = ImageDraw.Draw(badge, "RGBA")
-    d.rectangle((12, 16, bw + 12, bh + 16), fill=(0, 0, 0, 115))
-    d.rectangle((10, 10, bw + 10, bh + 10), fill=(*bg, 255))
-    d.text((10 + bw // 2, 10 + bh // 2 - 2), text, font=font, fill=(*fg, 255), anchor="mm")
-    paste_centered(canvas, badge, cx, cy, scale=scale, angle=angle, alpha=alpha)
+    if shape == "pill":
+        r = bh // 2
+        d.rounded_rectangle((14, 18, bw + 14, bh + 18), radius=r, fill=(0, 0, 0, 95))
+        d.rounded_rectangle((12, 12, bw + 12, bh + 12), radius=r, fill=(*bg, 255))
+    elif shape == "bracket":
+        d.rectangle((12, 12, bw + 12, bh + 12), fill=(12, 18, 28, 235), outline=(*bg, 255), width=3)
+        d.rectangle((12, 12, 22, bh + 12), fill=(*bg, 255))
+        fg = bg
+    elif shape == "brutal":
+        d.rectangle((20, 20, bw + 20, bh + 20), fill=(8, 10, 12, 255))
+        d.rectangle((12, 12, bw + 12, bh + 12), fill=(*bg, 255), outline=(10, 12, 14, 255), width=4)
+    elif shape == "rule":
+        d.rectangle((17, 17, bw + 17, bh + 17), fill=(18, 20, 22, 210))
+        d.rectangle((12, 12, bw + 12, bh + 12), fill=(*bg, 255), outline=(18, 20, 22, 255), width=3)
+    else:
+        d.rectangle((14, 18, bw + 14, bh + 18), fill=(0, 0, 0, 115))
+        d.rectangle((12, 12, bw + 12, bh + 12), fill=(*bg, 255))
+    d.text((12 + bw // 2, 12 + bh // 2 - 2), text, font=font, fill=(*fg, 255), anchor="mm")
+    paste_centered(canvas, badge, cx, cy, scale=scale, angle=eff_angle, alpha=alpha)
+
+
+def draw_styled_panel(
+    canvas: Image.Image,
+    box: tuple[int, int, int, int],
+    pal: dict[str, Any],
+    fill: tuple[int, int, int, int] | None = None,
+    border: tuple[int, int, int, int] | None = None,
+    border_w: int = 2,
+) -> None:
+    """Draws a style-aware editorial card/panel (classic, HUD L-brackets, brutalist hard shadow, paper print)."""
+    st = pal.get("style") or {}
+    is_light = bool(pal.get("light", False))
+    x0, y0, x1, y1 = box
+    rad = int(st.get("card_radius", 20))
+    shadow_mode = st.get("card_shadow", "soft")
+    if fill is None:
+        fill = (*pal["bg_panel"], 242 if is_light else 222)
+    if border is None:
+        border = (*pal["ink"], 220) if is_light else (255, 255, 255, 42)
+    bw = max(border_w, 3) if (shadow_mode == "hard" or is_light) else border_w
+
+    layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(layer, "RGBA")
+    if shadow_mode == "hard":
+        off = 10 if rad == 0 else 7
+        sh_col = (*pal["ink"], 225) if is_light else (0, 0, 0, 220)
+        d.rounded_rectangle((x0 + off, y0 + off, x1 + off, y1 + off), radius=rad, fill=sh_col)
+    elif shadow_mode == "soft" and not is_light:
+        d.rounded_rectangle((x0 + 4, y0 + 8, x1 + 4, y1 + 8), radius=rad, fill=(0, 0, 0, 110))
+
+    d.rounded_rectangle((x0, y0, x1, y1), radius=rad, fill=fill, outline=border, width=bw)
+
+    if st.get("corner_brackets"):
+        ac = (*pal["accent"], 255)
+        bl = 28
+        for cx, cy, sx, sy in [(x0, y0, 1, 1), (x1, y0, -1, 1), (x0, y1, 1, -1), (x1, y1, -1, -1)]:
+            d.line([(cx, cy), (cx + sx * bl, cy)], fill=ac, width=4)
+            d.line([(cx, cy), (cx, cy + sy * bl)], fill=ac, width=4)
+    canvas.paste(layer, (0, 0), layer)
+
+
+def draw_style_chrome(canvas: Image.Image, pal: dict[str, Any], scene: dict[str, Any]) -> None:
+    """Subtle top/bottom editorial frame chrome matching the selected style preset."""
+    st = pal.get("style") or {}
+    chrome = st.get("header_chrome", "none")
+    if chrome == "none":
+        return
+    is_light = bool(pal.get("light", False))
+    d = ImageDraw.Draw(canvas, "RGBA")
+    if chrome == "ticker":
+        d.rectangle((54, 112, W - 54, 146), fill=(10, 16, 26, 215), outline=(*pal["accent"], 190), width=2)
+        d.ellipse((68, 122, 82, 136), fill=(*pal["accent"], 255))
+        sid = str(scene.get("id", "S01")).upper()
+        d.text((94, 129), f"TERMINAL // {sid} · LIVE FEED", font=load_font("mono", 18), fill=(*pal["accent"], 245), anchor="lm")
+        d.text((W - 68, 129), str(pal.get("palette_name", "")).upper(), font=load_font("mono_reg", 17), fill=(170, 195, 220, 220), anchor="rm")
+    elif chrome == "masthead":
+        ink = (*pal["ink"], 220) if is_light else (238, 240, 236, 180)
+        d.line([(54, 116), (W - 54, 116)], fill=ink, width=4)
+        d.line([(54, 124), (W - 54, 124)], fill=ink, width=1)
+        d.line([(54, H - 122), (W - 54, H - 122)], fill=ink, width=2)
+    elif chrome == "hazard":
+        ac = (*pal["accent"], 235)
+        d.rectangle((54, 116, 260, 128), fill=ac)
+        d.rectangle((W - 260, H - 128, W - 54, H - 116), fill=ac)
 
 
 _STAMP_CACHE: dict[tuple[Any, ...], Image.Image] = {}

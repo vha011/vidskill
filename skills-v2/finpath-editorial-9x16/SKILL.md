@@ -26,7 +26,21 @@ Người dùng chỉ cần gõ **1 dòng cực ngắn**, ví dụ:
    - **Chủ đề / câu hỏi trung tâm** (hoặc link bài viết / kịch bản thô người dùng dán vào).
 2. **Có mặc định thông minh — KHÔNG hỏi rườm rà nếu người dùng không nêu**, chỉ tóm tắt 1 dòng lựa chọn đang áp dụng và cho phép đổi sau:
    - **Thời lượng**: mặc định `60–75 giây` (12–16 cảnh, mỗi cảnh 2,8–4,5 giây). Hỗ trợ từ `30 giây` đến `4 phút`.
-   - **Bảng màu (`palette`)**: mặc định `finpath-lime` (nền tối `#101214` + xanh chanh neon `#CBF73E` + đỏ mộc `#E31E2E` + giấy kraft ấm `#C0AA84` + bàn gỗ `#402A1A` — chuẩn 4 video mẫu). Có thể đổi sang `finpath-gold`, `finpath-crimson`, `finpath-cyan`, `finpath-amber`, `finpath-emerald`.
+   - **Phong cách đồ hoạ (`style`)**: mặc định `finpath-classic` (chuẩn 4 video mẫu). Có **6 style preset** khác biệt rõ rệt về khung, nền, font chữ và nhãn:
+     1. `finpath-classic` — Chuẩn 4 video mẫu Finpath (lưới 60px, băng keo nghiêng, sticker cắt bế; ghép mặc định `finpath-lime`)
+     2. `terminal-hud` — Sàn Bloomberg / HUD kỹ thuật (khung góc chữ L, thanh ticker live, scanline, font mono; ghép mặc định `bloomberg-terminal`)
+     3. `paper-dossier` — Báo chí điều tra nền giấy sáng kiểu Vox / NYT (chấm halftone giấy in, viền mực đen sắc, masthead báo chí; ghép mặc định `noir-paper`)
+     4. `kinetic-brutalist` — Tạp chí năng lượng cao (góc vuông 0px, đổ bóng khối cứng, chữ Condensed; ghép mặc định `cobalt-editorial`)
+     5. `cinema-noir` — Phim tài liệu điện ảnh tối (spotlight mềm, vignette sâu, tối giản sang trọng; ghép mặc định `slate-copper`)
+     6. `clean-modern` — Fintech hiện đại (bo tròn lớn 28px, nhãn pill thẳng, khoảng thở tinh gọn; ghép mặc định `arctic-ice`)
+   - **Combo màu (`palette`)**: hỗ trợ **14 combo màu** (12 tối + 2 nền giấy sáng), có thể ghép chéo tự do với bất kỳ `style` nào (84 tổ hợp):
+     - Nhóm chuẩn Finpath: `finpath-lime` (mặc định), `finpath-gold`, `finpath-crimson`, `finpath-cyan`, `finpath-amber`, `finpath-emerald`
+     - Nhóm mở rộng tối: `bloomberg-terminal` (đen + cam sàn + xanh dữ liệu), `cobalt-editorial` (navy + vàng nắng + san hô), `cyber-violet` (tím than + tím neon + xanh mint), `slate-copper` (xám đá + đồng ánh kim + ngọc lam), `olive-dossier` (rêu quân sự + vàng cát + cam tín hiệu), `arctic-ice` (xanh băng + trắng tuyết + cam san hô)
+     - Nhóm nền giấy sáng: `noir-paper` (giấy báo kem + mực đen + đỏ son + xanh mực), `swiss-ivory` (trắng ngà Thuỵ Sĩ + đen tuyền + đỏ Thuỵ Sĩ)
+   - Xem ảnh so sánh trực quan 8 combo tiêu biểu tại `examples/style-gallery/style_gallery.jpg`, hoặc đổi nhanh style + màu cho cả dự án bằng 1 lệnh:
+     ```bash
+     <PY> skills-v2/finpath-editorial-9x16/scripts/finpath_engine.py <PROJ> theme --style terminal-hud --palette bloomberg-terminal --render
+     ```
    - **Giọng đọc**: mặc định giọng `Minh Đức` (hoặc giọng trong `voice_choice.txt`) qua `VieNeu-TTS` cục bộ; nếu máy chưa cài TTS, engine vẫn xuất video hoàn chỉnh kèm nhạc nền investigative + SFX đồng bộ, và có thể ghép giọng sau chỉ bằng 1 lệnh `patch --voice`.
    - **Phụ đề (`captions`)**: mặc định `off` (đúng 4 video mẫu Finpath: chữ đồ hoạ động là trung tâm, không để phụ đề đè đáy). Chỉ bật `subtle` hoặc `karaoke` khi người dùng yêu cầu.
    - **Tư liệu hình ảnh**: mặc định tự động kết hợp **ảnh vệ tinh Esri thật + ảnh Wikimedia tự do (`--fetch`) + 18 vector sticker viền trắng sắc nét**; đồng thời xuất `ASSETS.md` để người dùng thay từng ảnh/clip thật sau nếu muốn.
