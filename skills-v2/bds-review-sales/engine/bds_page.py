@@ -26,13 +26,13 @@ html,body{margin:0;background:#000}
 .ring{position:absolute;left:-40px;top:-20px;width:80px;height:40px;border-radius:50%;border:4px solid #ff4d57;opacity:0}
 .tag{padding:7px 18px;background:linear-gradient(#11444e,#0a2a31);border:3px solid #3fd3ea;border-radius:6px;color:#fff;
  font:800 italic 26px/1.2 "BVP";letter-spacing:.5px;box-shadow:0 0 18px rgba(63,211,234,.55);white-space:nowrap}
-.priceb{position:absolute;left:70px;top:300px;width:960px}
+.priceb{position:absolute;left:50px;top:290px;width:980px;box-sizing:border-box}
 .pre{font:800 italic 50px/1.2 "BVP";color:#fff;text-shadow:0 3px 0 #000,0 6px 16px rgba(0,0,0,.8)}
 .price{font:800 italic 176px/1.2 "BVP";color:#f3192b;letter-spacing:-3px;white-space:nowrap;transform-origin:25% 60%;
  text-shadow:0 2px 0 #ffd5d5,0 5px 0 #b10f1e,0 9px 0 #870a16,0 13px 0 #5e0610,0 24px 30px rgba(0,0,0,.65)}
 .sub{margin-top:4px;font:800 italic 54px/1.2 "BVP";color:#ffe14a;text-shadow:0 3px 0 #000,0 0 14px rgba(0,0,0,.85)}
-.bigt{position:absolute;left:0;width:1080px;text-align:center;transform:translateY(-50%)}
-.big1,.big2{font:800 italic 148px/1.18 "BVP";letter-spacing:-2px;white-space:nowrap}
+.bigt{position:absolute;left:40px;width:1000px;box-sizing:border-box;text-align:center;transform:translateY(-50%)}
+.big1,.big2{font:800 italic 140px/1.18 "BVP";letter-spacing:-2px;white-space:normal;overflow-wrap:break-word}
 .big1{color:#fff;text-shadow:0 4px 0 #0f8a55,0 8px 0 #0b6a41,0 12px 0 #074d2f,0 22px 34px rgba(0,0,0,.7)}
 .big2{color:#ff2335;text-shadow:0 4px 0 #fff,0 8px 0 #a50d1b,0 12px 0 #6a0711,0 22px 34px rgba(0,0,0,.7)}
 .alab{text-align:center}
@@ -44,46 +44,48 @@ html,body{margin:0;background:#000}
 .poi{position:absolute;left:-25px;top:-25px;transform-origin:25px 25px}
 .pi{width:50px;height:50px;box-sizing:border-box;background:#121212;border:3px solid #ffd21a;border-radius:9px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.7)}
 .pi svg{width:32px;height:32px}
-.pl{position:absolute;top:5px;left:62px;font:700 31px/1.2 "BVP";color:#fff;white-space:nowrap;text-shadow:0 2px 3px #000,0 0 12px rgba(0,0,0,.95)}
-.poi.l .pl{left:auto;right:62px}
+.pl{position:absolute;top:2px;left:60px;font:700 27px/1.2 "BVP";color:#fff;white-space:normal;width:max-content;max-width:360px;
+ background:rgba(8,12,18,.72);padding:5px 11px;border-radius:7px;text-shadow:0 2px 3px #000;box-sizing:border-box}
+.poi.l .pl{left:auto;right:60px;text-align:right}
 .callout{position:absolute;background:#fff;padding:5px;border-radius:4px;box-shadow:0 12px 26px rgba(0,0,0,.65)}
 .callout img{display:block;width:100%;height:160px;object-fit:cover}
 .cl{background:#111;color:#fff;font:700 26px/1.25 "BVP";padding:6px 8px;text-align:center}
-.inset{position:absolute;left:60px;top:1230px;width:470px;height:330px;border:7px solid #fff;overflow:hidden;background:#222;box-shadow:0 16px 34px rgba(0,0,0,.65)}
+.inset{position:absolute;left:60px;top:1190px;width:470px;height:320px;border:7px solid #fff;overflow:hidden;background:#222;box-shadow:0 16px 34px rgba(0,0,0,.65)}
 .inset img,.pframe img,.bph img{display:block;width:100%;height:100%;object-fit:cover}
-.quote{position:absolute;left:60px;right:60px;text-align:center;font:800 italic 54px/1.25 "BVP";text-transform:uppercase;text-shadow:0 3px 0 #000,0 0 20px rgba(0,0,0,.95)}
+.quote{position:absolute;left:55px;right:55px;text-align:center;font:800 italic 46px/1.25 "BVP";text-transform:uppercase;text-shadow:0 3px 0 #000,0 0 20px rgba(0,0,0,.95)}
 .quote .w,.btit .w{display:inline-block}
-.cta{position:absolute;left:0;width:1080px;top:1170px;text-align:center}
-.c1{font:800 italic 70px/1.2 "BVP";color:#f6ff3a;-webkit-text-stroke:4px #0c3a10;paint-order:stroke fill;text-shadow:0 6px 0 #0c3a10,0 12px 22px rgba(0,0,0,.7)}
-.c2{margin-top:14px;font:800 italic 56px/1.2 "BVP";color:#ff2335;-webkit-text-stroke:4px #fff;paint-order:stroke fill;text-shadow:0 8px 20px rgba(0,0,0,.7)}
-.c3{margin:30px auto 0;width:max-content;background:#e3262f;color:#fff;font:800 58px/1.2 "BVP";padding:10px 38px;border-radius:70px;border:4px solid #fff;box-shadow:0 10px 24px rgba(0,0,0,.6)}
+.cta{position:absolute;left:40px;width:1000px;top:1120px;box-sizing:border-box;text-align:center}
+.c1{font:800 italic 66px/1.2 "BVP";color:#f6ff3a;-webkit-text-stroke:4px #0c3a10;paint-order:stroke fill;text-shadow:0 6px 0 #0c3a10,0 12px 22px rgba(0,0,0,.7)}
+.c2{margin-top:12px;font:800 italic 52px/1.2 "BVP";color:#ff2335;-webkit-text-stroke:4px #fff;paint-order:stroke fill;text-shadow:0 8px 20px rgba(0,0,0,.7)}
+.c3{margin:24px auto 0;width:max-content;max-width:960px;box-sizing:border-box;background:#e3262f;color:#fff;font:800 54px/1.2 "BVP";padding:10px 34px;border-radius:70px;border:4px solid #fff;box-shadow:0 10px 24px rgba(0,0,0,.6)}
 .panel{background:linear-gradient(180deg,#000 0%,#02030b 50%,#091a86 100%)}
 .grid{position:absolute;left:0;top:0;width:1080px;height:1920px;
  background-image:linear-gradient(rgba(255,255,255,.14) 2px,transparent 2px),linear-gradient(90deg,rgba(255,255,255,.14) 2px,transparent 2px);
  background-size:90px 90px}
-.pplan{position:absolute;left:140px;top:150px;width:800px;height:720px;filter:drop-shadow(0 0 22px rgba(46,168,255,.45))}
-.lcard{position:absolute;left:110px;right:110px;top:930px;border:3px solid #e8f01e;padding:30px 30px 38px;text-align:center;background:rgba(0,0,0,.35)}
-.lt{font:800 italic 58px/1.25 "BVP";color:#f4f42a}
-.ll{margin-top:16px;font:500 italic 42px/1.25 "BVP";color:#fff}
-.lv{font:700 italic 46px/1.25 "BVP";color:#ff2b3a}
-.ln{margin-top:16px;font:700 italic 38px/1.25 "BVP";color:#e8f01e}
+.pplan{position:absolute;left:140px;top:110px;width:800px;height:600px;filter:drop-shadow(0 0 22px rgba(46,168,255,.45))}
+.lcard{position:absolute;left:80px;right:80px;top:750px;max-height:830px;box-sizing:border-box;overflow:hidden;border:3px solid #e8f01e;padding:26px 28px 32px;text-align:center;background:rgba(0,0,0,.35)}
+.lt{font:800 italic 52px/1.22 "BVP";color:#f4f42a;overflow-wrap:break-word}
+.ll{margin-top:14px;font:500 italic 38px/1.22 "BVP";color:#fff;overflow-wrap:break-word}
+.lv{font:700 italic 42px/1.22 "BVP";color:#ff2b3a;overflow-wrap:break-word}
+.ln{margin-top:14px;font:700 italic 34px/1.22 "BVP";color:#e8f01e;overflow-wrap:break-word}
 .pframe{position:absolute;border:7px solid #fff;background:#222;box-shadow:0 18px 40px rgba(0,0,0,.7)}
-.pcap,.bcap{position:absolute;left:-40px;right:-40px;bottom:-76px;text-align:center;font:800 italic 46px/1.25 "BVP";color:#fff;text-shadow:0 3px 0 #000}
+.pcap,.bcap{position:absolute;left:0;right:0;top:calc(100% + 14px);bottom:auto;text-align:center;font:800 italic 36px/1.22 "BVP";color:#fff;text-shadow:0 3px 0 #000,0 0 12px rgba(0,0,0,.9);overflow-wrap:break-word}
+.pframe.compact .pcap{font-size:30px}
 .bitem{position:absolute;left:0;top:0;width:1080px;height:1920px}
-.bicon{position:absolute;left:390px;top:220px;width:300px;height:285px}
+.bicon{position:absolute;left:420px;top:150px;width:240px;height:228px}
 .bicon svg{width:100%;height:100%}
-.btit{position:absolute;left:70px;right:70px;top:540px;text-align:center;font:800 50px/1.25 "BVP";color:#fff}
+.btit{position:absolute;left:60px;right:60px;top:405px;text-align:center;font:800 46px/1.25 "BVP";color:#fff}
 .bph{position:absolute;border:6px solid #fff;background:#222;box-shadow:0 16px 36px rgba(0,0,0,.7)}
-.bph.one{left:150px;top:780px;width:780px;height:500px}
-.bph.two.t0{left:200px;top:720px;width:680px;height:380px}
-.bph.two.t1{left:200px;top:1220px;width:680px;height:380px}
+.bph.one{left:130px;top:580px;width:820px;height:520px}
+.bph.two.t0{left:190px;top:560px;width:700px;height:380px}
+.bph.two.t1{left:190px;top:1080px;width:700px;height:380px}
 .bitem.solo .bicon{left:330px;top:520px;width:420px;height:400px}
 .bitem.solo .btit{top:980px;font-size:58px}
 #clouds{pointer-events:none}
 .cloud{position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.97) 0%,rgba(255,255,255,.85) 38%,rgba(255,255,255,0) 70%)}
 #attr{position:absolute;right:22px;bottom:16px;font:500 18px/1.2 "Inter";color:rgba(255,255,255,.6);text-shadow:0 1px 2px #000}
-#caps{position:absolute;left:60px;right:60px;bottom:250px;height:200px}
-.cap{position:absolute;left:0;right:0;text-align:center;font:800 50px/1.25 "BVP";color:#fff;text-shadow:0 4px 14px rgba(0,0,0,.95);opacity:0}
+#caps{position:absolute;left:50px;right:50px;bottom:110px;height:150px;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:20}
+.cap{position:absolute;left:0;right:0;text-align:center;font:800 46px/1.28 "BVP";color:#fff;-webkit-text-stroke:2px rgba(0,0,0,.65);paint-order:stroke fill;text-shadow:0 3px 0 #000,0 5px 16px rgba(0,0,0,.95);opacity:0}
 .cap .w{display:inline-block;margin:0 .16em}
 """
 
@@ -92,6 +94,22 @@ JS = r"""
 const D = __DATA__;
 const tl = gsap.timeline({paused:true});
 const Q = (s, r) => Array.from((r || document).querySelectorAll(s));
+// Tự co cỡ chữ nếu tràn khung ngang/dọc để không mất chữ ở mép 1080x1920
+const fitW = (sel, maxW) => Q(sel).forEach(el => {
+  const sw = el.scrollWidth;
+  if (sw > maxW) {
+    const fs = parseFloat(getComputedStyle(el).fontSize);
+    if (fs > 18) el.style.fontSize = Math.max(18, Math.floor(fs * (maxW / sw) * 0.96)) + 'px';
+  }
+});
+fitW('.big1,.big2,.price,.c1,.c2,.c3', 950);
+fitW('.al1,.al2,.llab,.ltag,.tag,.lt', 840);
+Q('.lcard').forEach(card => {
+  if (card.scrollHeight > 820) {
+    const k = Math.max(0.65, 810 / card.scrollHeight);
+    Q('.lt,.ll,.lv,.ln', card).forEach(el => { el.style.fontSize = Math.floor(parseFloat(getComputedStyle(el).fontSize) * k) + 'px'; });
+  }
+});
 D.cam.forEach(([t, d, ease, st]) => st.forEach(([id, x, y, s]) => {
   if (d <= 0) tl.set('#' + id, {x: x, y: y, scale: s}, t);
   else tl.to('#' + id, {x: x, y: y, scale: s, duration: d, ease: ease}, t);
@@ -182,6 +200,35 @@ def ensure_assets(proj, repo):
                   open(hf, "w", encoding="utf-8"), indent=2)
 
 
+def _chunk_captions(text, a, b, max_words=6):
+    """Chia phụ đề thành từng cụm ngắn 5-6 chữ, tránh mồ côi 1-2 chữ ở cuối."""
+    words = str(text or "").split()
+    if not words:
+        return []
+    chunks, cur = [], []
+    for w in words:
+        cur.append(w)
+        if len(cur) >= max_words or (len(cur) >= 3 and w[-1:] in ",;:–-"):
+            chunks.append(cur)
+            cur = []
+    if cur:
+        if chunks and len(cur) <= 2 and len(chunks[-1]) >= 4:
+            merged = chunks.pop() + cur
+            mid = (len(merged) + 1) // 2
+            chunks.extend([merged[:mid], merged[mid:]])
+        else:
+            chunks.append(cur)
+    weights = [max(1, sum(len(w) for w in ch) + len(ch)) for ch in chunks]
+    tot_w = sum(weights)
+    span = max(0.05, b - a)
+    out, t = [], a
+    for i, (ch, wt) in enumerate(zip(chunks, weights)):
+        t2 = b if i == len(chunks) - 1 else t + span * (wt / tot_w)
+        out.append([round(t, 3), round(t2, 3), " ".join(ch)])
+        t = t2
+    return out
+
+
 def build_page(proj, sb, geo, repo, log=print):
     ensure_assets(proj, repo)
     times, total, real = B.load_timing(proj, sb)
@@ -225,7 +272,8 @@ def build_page(proj, sb, geo, repo, log=print):
     caps = []
     if sb.get("captions"):
         flat = B.flatten(sb)
-        caps = [[round(a, 3), round(b, 3), f["text"]] for f, (a, b) in zip(flat, times)]
+        for f, (a, b) in zip(flat, times):
+            caps.extend(_chunk_captions(f["text"], a, b, max_words=6))
     data = {"cam": cam, "vis": vis, "layers": [l["id"] for l in layers], "dim": dims, "intro": intro, "caps": caps}
     credit = f'<div id="attr" class="clip" data-start="0" data-duration="{total}" data-track-index="6">Ảnh vệ tinh: Esri, Maxar</div>' if layers else ""
     capdiv = f'<div id="caps" class="clip" data-start="0" data-duration="{total}" data-track-index="7"></div>' if caps else ""
