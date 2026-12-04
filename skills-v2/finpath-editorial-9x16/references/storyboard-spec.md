@@ -6,7 +6,8 @@
 |---|---|---|---|
 | `slug` | string | tên thư mục | Tên định danh file đầu ra |
 | `title` | string | bắt buộc | Tiêu đề video (hiện trong `ASSETS.md` và log) |
-| `palette` | string | `"finpath-lime"` | 1 trong 6 bảng màu: `finpath-lime`, `finpath-gold`, `finpath-crimson`, `finpath-cyan`, `finpath-amber`, `finpath-emerald`, hoặc `"auto"` |
+| `style` | string | `"finpath-classic"` | 1 trong 6 phong cách đồ hoạ: `finpath-classic`, `terminal-hud`, `paper-dossier`, `kinetic-brutalist`, `cinema-noir`, `clean-modern`, hoặc `"auto"` |
+| `palette` | string | `"finpath-lime"` | 1 trong 14 combo màu: `finpath-lime`, `finpath-gold`, `finpath-crimson`, `finpath-cyan`, `finpath-amber`, `finpath-emerald`, `bloomberg-terminal`, `cobalt-editorial`, `cyber-violet`, `slate-copper`, `olive-dossier`, `arctic-ice`, `noir-paper` (sáng), `swiss-ivory` (sáng), hoặc `"auto"` |
 | `captions` | string | `"off"` | `"off"` (chuẩn Finpath), `"subtle"` (chữ nhỏ đáy), hoặc `"karaoke"` (chạy từng từ neon) |
 | `brand_text` | string | `""` | Nhãn thương hiệu nhỏ góc phải trên (để trống nếu không cần) |
 | `brand_logo` | string | `""` | Đường dẫn logo PNG trong suốt góc phải trên (slot `global_logo`) |

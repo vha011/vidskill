@@ -50,9 +50,9 @@ from finpath_assets import (
 )
 from finpath_scenes import SCENE_TYPES, get_scene_events, render_scene_frame
 from finpath_sound import build_master_audio
-from finpath_style import FPS, H, W, get_palette, load_font, plan_style
+from finpath_style import FPS, H, W, PALETTES, STYLE_PRESETS, get_palette, load_font, plan_style
 
-ENGINE_VERSION = "1.0.0"
+ENGINE_VERSION = "1.1.0"
 
 
 def resolve_project_and_sb(target: Path) -> tuple[Path, Path]:
@@ -141,6 +141,7 @@ def compute_scene_hash(
     logo_p = resolve_asset_path(project_dir, sb.get("brand_logo"))
     payload = {
         "v": ENGINE_VERSION,
+        "style": sb.get("style", "finpath-classic"),
         "palette": sb.get("palette", "finpath-lime"),
         "style_seed": int(sb.get("style_seed", 1)),
         "caption_mode": sb.get("captions", "off"),
@@ -162,7 +163,7 @@ def _render_segment_worker(task: dict[str, Any]) -> dict[str, Any]:
     sc = task["scene"]
     n_frames = int(task["n_frames"])
     dur = float(task["dur"])
-    pal = get_palette(task["palette"])
+    pal = get_palette(task["palette"], task.get("style"))
     seed = int(task["seed"])
     caption_mode = str(task["caption_mode"])
     brand_text = task.get("brand_text") or None
@@ -260,7 +261,7 @@ def cmd_check(project_dir: Path, sb_path: Path) -> int:
     existing = sum(1 for s in slots if (project_dir / s["rel_path"]).exists())
 
     print(f"Finpath Check: {sb.get('title', project_dir.name)}")
-    print(f"  Scenes: {len(timeline)} | Total duration: {total_dur:.2f}s | Palette: {sb.get('palette', 'finpath-lime')}")
+    print(f"  Scenes: {len(timeline)} | Total duration: {total_dur:.2f}s | Style: {sb.get('style', 'finpath-classic')} | Palette: {sb.get('palette', 'finpath-lime')}")
     print(f"  Asset slots: {existing}/{len(slots)} present on disk (missing slots use procedural/auto-fetch)")
     for w in warnings:
         print(f"  WARN: {w}")
@@ -275,7 +276,7 @@ def cmd_check(project_dir: Path, sb_path: Path) -> int:
 def cmd_stills(project_dir: Path, sb_path: Path, out_sheet: Path | None = None, only_scenes: set[str] | None = None) -> Path:
     sb = json.loads(sb_path.read_text(encoding="utf-8"))
     timeline = resolve_timeline(project_dir, sb)
-    pal = get_palette(sb.get("palette"))
+    pal = get_palette(sb.get("palette"), sb.get("style"))
     seed = int(sb.get("style_seed", 1))
     caption_mode = str(sb.get("captions", "off"))
     media = MediaPool(project_dir)
@@ -389,6 +390,7 @@ def render_video(
     cache_dir.mkdir(parents=True, exist_ok=True)
 
     palette = sb.get("palette", "finpath-lime")
+    style_name = sb.get("style", "finpath-classic")
     seed = int(sb.get("style_seed", 1))
     caption_mode = str(sb.get("captions", "off"))
 
@@ -417,6 +419,7 @@ def render_video(
                 "scene": it["scene"],
                 "n_frames": it["n_frames"],
                 "dur": it["dur"],
+                "style": style_name,
                 "palette": palette,
                 "seed": seed + it["idx"] * 13,
                 "caption_mode": caption_mode,
@@ -650,6 +653,13 @@ def main() -> None:
     p_pat.add_argument("--music", default=None)
     p_pat.add_argument("--workers", type=int, default=None)
 
+    p_thm = sub.add_parser("theme", help="Switch visual style and/or color palette for the project")
+    p_thm.add_argument("--style", default=None, choices=sorted(STYLE_PRESETS.keys()))
+    p_thm.add_argument("--palette", default=None, choices=sorted(PALETTES.keys()))
+    p_thm.add_argument("--render", action="store_true", help="Immediately re-render video with new theme")
+    p_thm.add_argument("--out", default=None)
+    p_thm.add_argument("--workers", type=int, default=None)
+
     args = ap.parse_args()
     project_dir, sb_path = resolve_project_and_sb(args.target)
 
@@ -685,6 +695,20 @@ def main() -> None:
             force_scenes=forced,
             workers=args.workers,
         )
+    elif args.cmd == "theme":
+        sb = json.loads(sb_path.read_text(encoding="utf-8"))
+        if args.style:
+            sb["style"] = args.style
+            if not args.palette:
+                sb["palette"] = STYLE_PRESETS[args.style]["default_palette"]
+        if args.palette:
+            sb["palette"] = args.palette
+        sb_path.write_text(json.dumps(sb, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"Theme updated -> style={sb.get('style', 'finpath-classic')}, palette={sb.get('palette', 'finpath-lime')}")
+        cmd_stills(project_dir, sb_path)
+        if args.render:
+            out_mp4 = _default_out_mp4(project_dir, sb_path, args.out)
+            render_video(project_dir=project_dir, sb_path=sb_path, out_mp4=out_mp4, workers=args.workers)
 
 
 if __name__ == "__main__":

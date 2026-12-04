@@ -32,10 +32,12 @@ SAFE_BOTTOM = 210
 SAFE_LEFT = 54
 SAFE_RIGHT = 54
 
-# 6 cohesive editorial palettes; default `finpath-lime` matches all 4 reference videos exactly.
+# 14 cohesive editorial color combos (12 dark + 2 light/paper);
+# default `finpath-lime` matches all 4 Finpath reference videos exactly.
 PALETTES: dict[str, dict[str, Any]] = {
     "finpath-lime": {
         "name": "Finpath Electric Lime (Chuẩn 4 video mẫu)",
+        "light": False,
         "bg_dark": (16, 18, 20),
         "bg_panel": (22, 26, 28),
         "bg_kraft": (192, 170, 132),
@@ -54,6 +56,7 @@ PALETTES: dict[str, dict[str, Any]] = {
     },
     "finpath-gold": {
         "name": "Finpath Sovereign Gold (Tài chính · Vàng · Ngân hàng)",
+        "light": False,
         "bg_dark": (14, 16, 19),
         "bg_panel": (22, 25, 30),
         "bg_kraft": (196, 176, 140),
@@ -72,6 +75,7 @@ PALETTES: dict[str, dict[str, Any]] = {
     },
     "finpath-crimson": {
         "name": "Finpath Investigative Alert (Điều tra · Pháp lý · Nợ xấu)",
+        "light": False,
         "bg_dark": (18, 17, 19),
         "bg_panel": (28, 25, 28),
         "bg_kraft": (188, 168, 136),
@@ -90,6 +94,7 @@ PALETTES: dict[str, dict[str, Any]] = {
     },
     "finpath-cyan": {
         "name": "Finpath Tech & Macro (Công nghệ · Chuỗi cung ứng · AI)",
+        "light": False,
         "bg_dark": (11, 16, 22),
         "bg_panel": (18, 26, 36),
         "bg_kraft": (184, 170, 144),
@@ -108,6 +113,7 @@ PALETTES: dict[str, dict[str, Any]] = {
     },
     "finpath-amber": {
         "name": "Finpath Industrial Trade (Sản xuất · Ô tô · Xuất khẩu)",
+        "light": False,
         "bg_dark": (17, 17, 15),
         "bg_panel": (26, 26, 23),
         "bg_kraft": (196, 172, 128),
@@ -126,6 +132,7 @@ PALETTES: dict[str, dict[str, Any]] = {
     },
     "finpath-emerald": {
         "name": "Finpath Market Pulse (Tiêu dùng · Bán lẻ · BĐS)",
+        "light": False,
         "bg_dark": (12, 19, 17),
         "bg_panel": (19, 29, 26),
         "bg_kraft": (190, 172, 138),
@@ -141,6 +148,240 @@ PALETTES: dict[str, dict[str, Any]] = {
         "grid": (220, 255, 235, 10),
         "highlight_bg": (178, 248, 48),
         "highlight_fg": (12, 18, 14),
+    },
+    "bloomberg-terminal": {
+        "name": "Bloomberg Terminal (Sàn chứng khoán · Dữ liệu vĩ mô)",
+        "light": False,
+        "bg_dark": (7, 10, 15),
+        "bg_panel": (14, 20, 30),
+        "bg_kraft": (178, 164, 138),
+        "bg_cream": (224, 222, 214),
+        "bg_wood": (46, 34, 24),
+        "accent": (255, 140, 26),       # #FF8C1A terminal orange
+        "accent_alt": (42, 179, 255),   # #2AB3FF data blue
+        "danger": (255, 59, 78),
+        "danger_soft": (255, 106, 118),
+        "text": (242, 246, 252),
+        "muted": (142, 160, 184),
+        "ink": (10, 14, 20),
+        "grid": (42, 179, 255, 16),
+        "highlight_bg": (255, 140, 26),
+        "highlight_fg": (10, 12, 16),
+    },
+    "cobalt-editorial": {
+        "name": "Cobalt & Sun (Kinh tế quốc tế · The Economist / WSJ)",
+        "light": False,
+        "bg_dark": (11, 21, 40),
+        "bg_panel": (19, 34, 62),
+        "bg_kraft": (198, 184, 154),
+        "bg_cream": (236, 230, 214),
+        "bg_wood": (54, 38, 28),
+        "accent": (255, 226, 74),       # #FFE24A sun yellow
+        "accent_alt": (104, 212, 255),
+        "danger": (255, 76, 84),        # #FF4C54 coral crimson
+        "danger_soft": (255, 122, 128),
+        "text": (246, 248, 252),
+        "muted": (162, 178, 204),
+        "ink": (12, 20, 36),
+        "grid": (160, 205, 255, 13),
+        "highlight_bg": (255, 226, 74),
+        "highlight_fg": (12, 20, 36),
+    },
+    "cyber-violet": {
+        "name": "Cyber Violet (AI · Crypto · Startup Công nghệ)",
+        "light": False,
+        "bg_dark": (16, 12, 28),
+        "bg_panel": (26, 20, 44),
+        "bg_kraft": (182, 166, 184),
+        "bg_cream": (228, 222, 238),
+        "bg_wood": (46, 30, 44),
+        "accent": (199, 125, 255),      # #C77DFF electric violet
+        "accent_alt": (0, 245, 212),    # #00F5D4 cyber mint
+        "danger": (255, 56, 100),       # #FF3864 hot crimson
+        "danger_soft": (255, 108, 142),
+        "text": (246, 244, 254),
+        "muted": (168, 158, 194),
+        "ink": (16, 12, 26),
+        "grid": (199, 125, 255, 15),
+        "highlight_bg": (0, 245, 212),
+        "highlight_fg": (14, 12, 24),
+    },
+    "slate-copper": {
+        "name": "Slate & Copper (Địa chính trị · Năng lượng · Hạ tầng)",
+        "light": False,
+        "bg_dark": (22, 25, 30),
+        "bg_panel": (32, 37, 44),
+        "bg_kraft": (196, 172, 142),
+        "bg_cream": (232, 224, 212),
+        "bg_wood": (66, 44, 30),
+        "accent": (232, 146, 70),       # #E89246 burnished copper
+        "accent_alt": (84, 214, 223),   # #54D6DF teal
+        "danger": (218, 62, 68),
+        "danger_soft": (234, 106, 110),
+        "text": (246, 244, 240),
+        "muted": (166, 172, 180),
+        "ink": (20, 22, 26),
+        "grid": (232, 186, 140, 12),
+        "highlight_bg": (232, 146, 70),
+        "highlight_fg": (18, 18, 20),
+    },
+    "olive-dossier": {
+        "name": "Olive Dossier (Hồ sơ mật · Quốc phòng · Lịch sử kinh tế)",
+        "light": False,
+        "bg_dark": (20, 26, 21),
+        "bg_panel": (30, 38, 31),
+        "bg_kraft": (204, 188, 150),
+        "bg_cream": (232, 224, 202),
+        "bg_wood": (64, 44, 26),
+        "accent": (232, 196, 88),       # #E8C458 sand gold
+        "accent_alt": (242, 100, 25),   # #F26419 signal orange
+        "danger": (214, 48, 42),
+        "danger_soft": (232, 96, 88),
+        "text": (244, 242, 232),
+        "muted": (168, 174, 158),
+        "ink": (18, 22, 18),
+        "grid": (232, 216, 160, 11),
+        "highlight_bg": (232, 196, 88),
+        "highlight_fg": (18, 22, 18),
+    },
+    "arctic-ice": {
+        "name": "Arctic Ice (Khoa học · Y tế · Công nghệ sạch)",
+        "light": False,
+        "bg_dark": (11, 22, 32),
+        "bg_panel": (19, 35, 50),
+        "bg_kraft": (188, 196, 204),
+        "bg_cream": (232, 238, 244),
+        "bg_wood": (46, 38, 34),
+        "accent": (120, 230, 255),      # #78E6FF arctic ice
+        "accent_alt": (255, 194, 72),
+        "danger": (255, 96, 74),        # #FF604A coral alert
+        "danger_soft": (255, 138, 120),
+        "text": (245, 250, 255),
+        "muted": (152, 178, 198),
+        "ink": (10, 20, 30),
+        "grid": (120, 230, 255, 13),
+        "highlight_bg": (120, 230, 255),
+        "highlight_fg": (10, 20, 30),
+    },
+    "noir-paper": {
+        "name": "Noir Paper (Giấy báo sáng · Vox / NYT Editorial)",
+        "light": True,
+        "bg_dark": (239, 233, 221),     # #EFE9DD warm newsprint
+        "bg_panel": (249, 246, 239),
+        "bg_kraft": (218, 205, 180),
+        "bg_cream": (246, 242, 234),
+        "bg_wood": (76, 52, 34),
+        "accent": (217, 38, 38),        # #D92626 editorial vermilion
+        "accent_alt": (29, 91, 150),    # #1D5B96 ink blue
+        "danger": (198, 24, 34),
+        "danger_soft": (224, 72, 78),
+        "text": (20, 22, 24),
+        "muted": (96, 98, 102),
+        "ink": (20, 22, 24),
+        "grid": (20, 22, 24, 15),
+        "highlight_bg": (246, 214, 74),
+        "highlight_fg": (20, 22, 24),
+    },
+    "swiss-ivory": {
+        "name": "Swiss Ivory (Tối giản Thuỵ Sĩ · Trắng ngà · Đỏ son)",
+        "light": True,
+        "bg_dark": (244, 241, 234),     # #F4F1EA swiss ivory
+        "bg_panel": (255, 254, 250),
+        "bg_kraft": (226, 220, 206),
+        "bg_cream": (250, 248, 244),
+        "bg_wood": (68, 46, 30),
+        "accent": (225, 37, 27),        # #E1251B swiss red
+        "accent_alt": (240, 180, 0),    # #F0B400 ochre gold
+        "danger": (225, 37, 27),
+        "danger_soft": (238, 86, 78),
+        "text": (17, 18, 20),
+        "muted": (92, 96, 104),
+        "ink": (17, 18, 20),
+        "grid": (17, 18, 20, 12),
+        "highlight_bg": (240, 198, 42),
+        "highlight_fg": (17, 18, 20),
+    },
+}
+
+# 6 distinct visual style presets (geometry, card chrome, typography, background pattern)
+STYLE_PRESETS: dict[str, dict[str, Any]] = {
+    "finpath-classic": {
+        "name": "Finpath Classic (Chuẩn 4 video mẫu · Băng keo nghiêng · Lưới 60px)",
+        "default_palette": "finpath-lime",
+        "bg_pattern": "grid",
+        "card_radius": 20,
+        "card_shadow": "soft",
+        "corner_brackets": False,
+        "tape_angle_mult": 1.0,
+        "badge_shape": "tape",
+        "headline_font": "extrabold",
+        "number_font": "extrabold",
+        "header_chrome": "none",
+    },
+    "terminal-hud": {
+        "name": "Terminal HUD (Sàn Bloomberg · Khung góc chữ L · Font Mono · Scanline)",
+        "default_palette": "bloomberg-terminal",
+        "bg_pattern": "scanline",
+        "card_radius": 4,
+        "card_shadow": "none",
+        "corner_brackets": True,
+        "tape_angle_mult": 0.0,
+        "badge_shape": "bracket",
+        "headline_font": "extrabold",
+        "number_font": "mono",
+        "header_chrome": "ticker",
+    },
+    "paper-dossier": {
+        "name": "Paper Dossier (Báo chí Vox/NYT · Nền giấy in · Viền mực sắc · Chấm halftone)",
+        "default_palette": "noir-paper",
+        "bg_pattern": "paper_dots",
+        "card_radius": 6,
+        "card_shadow": "hard",
+        "corner_brackets": False,
+        "tape_angle_mult": 0.0,
+        "badge_shape": "rule",
+        "headline_font": "condensed",
+        "number_font": "condensed",
+        "header_chrome": "masthead",
+    },
+    "kinetic-brutalist": {
+        "name": "Kinetic Brutalist (Tạp chí năng lượng cao · Góc vuông 0px · Đổ bóng cứng · Condensed)",
+        "default_palette": "cobalt-editorial",
+        "bg_pattern": "stripes",
+        "card_radius": 0,
+        "card_shadow": "hard",
+        "corner_brackets": False,
+        "tape_angle_mult": 1.35,
+        "badge_shape": "brutal",
+        "headline_font": "condensed",
+        "number_font": "condensed",
+        "header_chrome": "hazard",
+    },
+    "cinema-noir": {
+        "name": "Cinema Noir (Phim tài liệu điện ảnh · Ánh sáng spotlight · Vignette sâu)",
+        "default_palette": "slate-copper",
+        "bg_pattern": "spotlight",
+        "card_radius": 14,
+        "card_shadow": "soft",
+        "corner_brackets": False,
+        "tape_angle_mult": 0.35,
+        "badge_shape": "tape",
+        "headline_font": "extrabold",
+        "number_font": "extrabold",
+        "header_chrome": "none",
+    },
+    "clean-modern": {
+        "name": "Clean Modern (Fintech tối giản · Bo tròn lớn · Nhãn Pill thẳng · Sạch sắc nét)",
+        "default_palette": "arctic-ice",
+        "bg_pattern": "minimal",
+        "card_radius": 28,
+        "card_shadow": "soft",
+        "corner_brackets": False,
+        "tape_angle_mult": 0.0,
+        "badge_shape": "pill",
+        "headline_font": "extrabold",
+        "number_font": "extrabold",
+        "header_chrome": "none",
     },
 }
 
@@ -163,10 +404,30 @@ CAMERA_MOTIONS = [
 ]
 
 
-def get_palette(name: str | None) -> dict[str, Any]:
-    if not name or name not in PALETTES:
-        return PALETTES["finpath-lime"]
-    return PALETTES[name]
+def get_style(name: str | None) -> dict[str, Any]:
+    if not name or name not in STYLE_PRESETS:
+        return dict(STYLE_PRESETS["finpath-classic"])
+    return dict(STYLE_PRESETS[name])
+
+
+def get_palette(name: str | None, style_name: str | None = None) -> dict[str, Any]:
+    st_key = style_name if (style_name and style_name in STYLE_PRESETS) else "finpath-classic"
+    st = STYLE_PRESETS[st_key]
+    if not name or name == "auto" or name not in PALETTES:
+        pal_key = st["default_palette"] if (style_name and style_name in STYLE_PRESETS) else "finpath-lime"
+    else:
+        pal_key = name
+    pal = dict(PALETTES[pal_key])
+    pal["palette_name"] = pal_key
+    pal["style_name"] = st_key
+    pal["style"] = st
+    ar, ag, ab = pal["accent"]
+    luma = 0.299 * ar + 0.587 * ag + 0.114 * ab
+    pal["accent_fg"] = (14, 16, 18) if luma > 145 else (250, 250, 250)
+    br, bg, bb = pal["accent_alt"]
+    luma_alt = 0.299 * br + 0.587 * bg + 0.114 * bb
+    pal["accent_alt_fg"] = (14, 16, 18) if luma_alt > 145 else (250, 250, 250)
+    return pal
 
 
 # ---------------------------------------------------------------------------
@@ -528,22 +789,43 @@ def _add_vignette_and_grain(arr: np.ndarray, vignette: float = 0.42, grain: floa
 
 
 def make_dark_grid_stage(pal: dict[str, Any], seed: int = 1, glow_pos: tuple[float, float] = (0.5, 0.35)) -> Image.Image:
-    key = ("dark", pal["bg_dark"], pal["accent"], seed, glow_pos)
+    st = pal.get("style") or STYLE_PRESETS["finpath-classic"]
+    pattern = st.get("bg_pattern", "grid")
+    is_light = bool(pal.get("light", False))
+    key = ("dark", pal["bg_dark"], pal["accent"], pattern, is_light, seed, glow_pos)
     if key in _STAGE_CACHE:
         return _STAGE_CACHE[key].copy()
     base = np.full((H, W, 3), pal["bg_dark"], dtype=np.float32)
     yy, xx = np.ogrid[:H, :W]
     gx, gy = glow_pos[0] * W, glow_pos[1] * H
     r2 = ((xx - gx) / (W * 0.65)) ** 2 + ((yy - gy) / (H * 0.45)) ** 2
-    glow = np.exp(-r2 * 1.9)[..., None] * 0.085
-    base += glow * np.array(pal["accent"], dtype=np.float32)
+    if not is_light:
+        glow_amp = 0.14 if pattern == "spotlight" else (0.04 if pattern == "minimal" else 0.085)
+        glow = np.exp(-r2 * (1.4 if pattern == "spotlight" else 1.9))[..., None] * glow_amp
+        base += glow * np.array(pal["accent"], dtype=np.float32)
     grid_alpha = pal["grid"][3] / 255.0
     grid_rgb = np.array(pal["grid"][:3], dtype=np.float32)
-    base[::60, :, :] = base[::60, :, :] * (1 - grid_alpha) + grid_rgb * grid_alpha
-    base[:, ::60, :] = base[:, ::60, :] * (1 - grid_alpha) + grid_rgb * grid_alpha
-    arr = _add_vignette_and_grain(base, vignette=0.45, grain=4.2, seed=seed + 10)
+    if pattern == "grid":
+        base[::60, :, :] = base[::60, :, :] * (1 - grid_alpha) + grid_rgb * grid_alpha
+        base[:, ::60, :] = base[:, ::60, :] * (1 - grid_alpha) + grid_rgb * grid_alpha
+    elif pattern == "scanline":
+        base[::48, :, :] = base[::48, :, :] * (1 - grid_alpha) + grid_rgb * grid_alpha
+        base[:, ::48, :] = base[:, ::48, :] * (1 - grid_alpha) + grid_rgb * grid_alpha
+        base[::4, :, :] *= 0.94
+    elif pattern == "paper_dots":
+        base[::28, ::28, :] = base[::28, ::28, :] * 0.84 + grid_rgb * 0.16
+        base[1::28, 1::28, :] = base[1::28, 1::28, :] * 0.88 + grid_rgb * 0.12
+    elif pattern == "stripes":
+        base[::90, :, :] = base[::90, :, :] * (1 - grid_alpha * 1.4) + grid_rgb * (grid_alpha * 1.4)
+        base[:, ::90, :] = base[:, ::90, :] * (1 - grid_alpha * 1.6) + grid_rgb * (grid_alpha * 1.6)
+    elif pattern == "minimal":
+        base[::80, ::80, :] = base[::80, ::80, :] * (1 - grid_alpha) + grid_rgb * grid_alpha
+    vig = 0.14 if is_light else (0.58 if pattern == "spotlight" else (0.28 if pattern == "minimal" else 0.45))
+    gr = 3.2 if is_light else (2.2 if pattern == "minimal" else 4.2)
+    arr = _add_vignette_and_grain(np.clip(base, 0, 255), vignette=vig, grain=gr, seed=seed + 10)
     img = Image.fromarray(arr, mode="RGB")
-    _STAGE_CACHE[key] = img
+    if len(_STAGE_CACHE) < 64:
+        _STAGE_CACHE[key] = img
     return img.copy()
 
 
@@ -752,17 +1034,36 @@ def _load_history(path: Path) -> list[dict[str, Any]]:
     return rows
 
 
-def plan_style(storyboard_path: Path, history_path: Path = DEFAULT_HISTORY, palette_override: str | None = None) -> dict[str, Any]:
+def plan_style(
+    storyboard_path: Path,
+    history_path: Path = DEFAULT_HISTORY,
+    palette_override: str | None = None,
+    style_override: str | None = None,
+) -> dict[str, Any]:
     sb = json.loads(storyboard_path.read_text(encoding="utf-8"))
     hist = _load_history(history_path)
     used_sigs = {h.get("signature") for h in hist}
     recent_palettes = [h.get("palette") for h in hist[-3:]]
+    recent_styles = [h.get("style") for h in hist[-2:]]
+
+    style_names = list(STYLE_PRESETS.keys())
+    chosen_style = style_override or sb.get("style")
+    if not chosen_style or chosen_style == "auto":
+        if not hist:
+            chosen_style = "finpath-classic"
+        else:
+            scands = [s for s in style_names if s not in recent_styles] or style_names
+            chosen_style = scands[len(hist) % len(scands)]
+    elif chosen_style not in STYLE_PRESETS:
+        chosen_style = "finpath-classic"
 
     pal_names = list(PALETTES.keys())
     chosen_pal = palette_override or sb.get("palette")
     if not chosen_pal or chosen_pal == "auto":
-        if not hist:
-            chosen_pal = "finpath-lime"
+        if style_override and style_override in STYLE_PRESETS:
+            chosen_pal = STYLE_PRESETS[chosen_style]["default_palette"]
+        elif not hist:
+            chosen_pal = STYLE_PRESETS[chosen_style]["default_palette"]
         else:
             candidates = [p for p in pal_names if p not in recent_palettes] or pal_names
             chosen_pal = candidates[len(hist) % len(candidates)]
@@ -784,11 +1085,12 @@ def plan_style(storyboard_path: Path, history_path: Path = DEFAULT_HISTORY, pale
                 sc["transition_in"] = tr_pool[(idx + seed) % len(tr_pool)]
         prev_trans = sc["transition_in"]
 
-    sig = hashlib.sha1(f"{chosen_pal}:{default_trans}:{seed}:{len(scenes)}".encode()).hexdigest()[:12]
+    sig = hashlib.sha1(f"{chosen_style}:{chosen_pal}:{default_trans}:{seed}:{len(scenes)}".encode()).hexdigest()[:12]
     while sig in used_sigs:
         seed += 1
-        sig = hashlib.sha1(f"{chosen_pal}:{default_trans}:{seed}:{len(scenes)}".encode()).hexdigest()[:12]
+        sig = hashlib.sha1(f"{chosen_style}:{chosen_pal}:{default_trans}:{seed}:{len(scenes)}".encode()).hexdigest()[:12]
 
+    sb["style"] = chosen_style
     sb["palette"] = chosen_pal
     sb["style_seed"] = seed
     sb["style_signature"] = sig
@@ -799,12 +1101,13 @@ def plan_style(storyboard_path: Path, history_path: Path = DEFAULT_HISTORY, pale
         f.write(json.dumps({
             "ts": datetime.now(timezone.utc).isoformat(),
             "slug": sb.get("slug", storyboard_path.parent.name),
+            "style": chosen_style,
             "palette": chosen_pal,
             "seed": seed,
             "signature": sig,
         }, ensure_ascii=False) + "\n")
 
-    return {"palette": chosen_pal, "seed": seed, "signature": sig, "scenes": len(scenes)}
+    return {"style": chosen_style, "palette": chosen_pal, "seed": seed, "signature": sig, "scenes": len(scenes)}
 
 
 def main():
@@ -812,15 +1115,21 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     p_plan = sub.add_parser("plan")
     p_plan.add_argument("storyboard", type=Path)
+    p_plan.add_argument("--style", default=None)
     p_plan.add_argument("--palette", default=None)
     p_plan.add_argument("--history", type=Path, default=DEFAULT_HISTORY)
     sub.add_parser("palettes")
+    sub.add_parser("styles")
     args = ap.parse_args()
     if args.cmd == "palettes":
         for k, v in PALETTES.items():
-            print(f"  {k:18s} — {v['name']}")
+            mode = "LIGHT" if v.get("light") else "DARK "
+            print(f"  {k:20s} [{mode}] — {v['name']}")
+    elif args.cmd == "styles":
+        for k, v in STYLE_PRESETS.items():
+            print(f"  {k:20s} (mặc định: {v['default_palette']:18s}) — {v['name']}")
     elif args.cmd == "plan":
-        res = plan_style(args.storyboard, args.history, args.palette)
+        res = plan_style(args.storyboard, args.history, args.palette, args.style)
         print(json.dumps(res, ensure_ascii=False))
 
 
