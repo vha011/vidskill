@@ -1,0 +1,199 @@
+{
+  "slug": "fdi-vietnam-showcase",
+  "title": "Giải mã cỗ máy tỷ đô: Từ bản đồ FDI đến bẫy tài chính",
+  "palette": "finpath-lime",
+  "captions": "off",
+  "brand_text": "FINPATH STYLE",
+  "scenes": [
+    {
+      "id": "s01",
+      "type": "satellite_zoom_hook",
+      "stage": "satellite",
+      "map_region": "vietnam",
+      "icon": "cargo_ship",
+      "kicker": "HỒ SƠ KINH TẾ 9:16",
+      "headline": "BÍ MẬT ĐẰNG SAU CỖ MÁY XUẤT KHẨU",
+      "big_number": "475 TỶ USD",
+      "sub_number": "KỶ LỤC XUẤT KHẨU 2025",
+      "source": "Tổng cục Hải quan",
+      "duration": 3.4,
+      "voice_text": "475 tỷ đô xuất khẩu trong một năm. Điều gì thực sự vận hành cỗ máy khổng lồ này?",
+      "transition_in": "zoom_blur"
+    },
+    {
+      "id": "s02",
+      "type": "title_card_slam",
+      "stage": "broll",
+      "bg_query": "container port aerial",
+      "kicker": "CON SỐ GÂY SỐC",
+      "title_lines": ["75% KIM NGẠCH", "NẰM TRONG TAY", "KHỐI NGOẠI"],
+      "highlight_line": 2,
+      "big_number": "75,4%",
+      "subtext": "Tỷ trọng doanh nghiệp FDI năm 2025",
+      "duration": 3.0,
+      "voice_text": "Hơn 75 phần trăm kim ngạch xuất khẩu nằm trong tay khối doanh nghiệp ngoại.",
+      "transition_in": "flash_hit"
+    },
+    {
+      "id": "s03",
+      "type": "geo_route_map",
+      "stage": "satellite",
+      "map_region": "east_asia",
+      "vehicle": "airplane",
+      "kicker": "DÒNG VỐN DỊCH CHUYỂN",
+      "headline": "TỪ SEOUL THẲNG TỚI BẮC NINH",
+      "origin": {"x": 0.69, "y": 0.39, "label": "SEOUL"},
+      "destination": {"x": 0.36, "y": 0.66, "label": "VIỆT NAM"},
+      "polaroids": [
+        {"caption": "Tổ hợp điện tử", "x": 255, "y": 1485, "query": "semiconductor cleanroom factory"},
+        {"caption": "Cảng xuất khẩu", "x": 820, "y": 1515, "query": "cargo ship port crane"}
+      ],
+      "timeline": {"start_year": 2008, "end_year": 2025, "from_year": 2008, "to_year": 2018, "icon": "car", "subtitle": "LÀN SÓNG NHÀ MÁY"},
+      "duration": 3.6,
+      "voice_text": "Từ năm 2008, làn sóng đại bàng công nghệ đổ bộ trực tiếp từ Seoul sang Việt Nam.",
+      "transition_in": "whip_up"
+    },
+    {
+      "id": "s04",
+      "type": "stack_tower",
+      "stage": "dark",
+      "icon": "crate",
+      "kicker": "TĂNG TỐC CHÓNG MẶT",
+      "headline": "XUẤT KHẨU TĂNG GẤP 7 LẦN",
+      "columns": [
+        {"label": "2010", "count": 2, "value": "72 TỶ $"},
+        {"label": "2016", "count": 4, "value": "176 TỶ $"},
+        {"label": "2025", "count": 7, "value": "475 TỶ $", "highlight": true}
+      ],
+      "timeline": {"start_year": 2008, "end_year": 2025, "from_year": 2018, "to_year": 2025, "icon": "cargo_ship", "subtitle": "BÙNG NỔ KIM NGẠCH"},
+      "source": "Tổng cục Thống kê",
+      "duration": 3.6,
+      "voice_text": "Từ 72 tỷ đô năm 2010, tổng xuất khẩu vọt lên 475 tỷ đô chỉ sau 15 năm.",
+      "transition_in": "whip_left"
+    },
+    {
+      "id": "s05",
+      "type": "news_receipt",
+      "stage": "kraft_split",
+      "outlet": "BÁO CÁO NGÀNH",
+      "date": "THÁNG 10 / 2025",
+      "news_headline": "Cảnh báo lệ thuộc chuỗi cung ứng và biên lợi nhuận gia công",
+      "news_body": "Tỷ lệ nội địa hóa ngành điện tử vẫn quanh mức thấp khiến phần lớn giá trị gia tăng chảy ngược về công ty mẹ.",
+      "circle_text": "CHỈ 15%",
+      "hero_query": "electronics circuit board manufacturing",
+      "source": "Bộ Công Thương",
+      "twist": true,
+      "duration": 3.8,
+      "voice_text": "Nhưng đây mới là sự thật ít người để ý: tỷ lệ giá trị giữ lại chỉ khoảng 15 phần trăm.",
+      "transition_in": "torn_wipe"
+    },
+    {
+      "id": "s06",
+      "type": "dossier_stamp",
+      "stage": "wood",
+      "kicker": "RỦI RO PHÁP LÝ & THUẾ",
+      "headline": "HỢP ĐỒNG ƯU ĐÃI ĐỨNG TRƯỚC ÁP LỰC",
+      "doc_header": "HỒ SƠ THUẾ TỐI THIỂU TOÀN CẦU",
+      "doc_code": "OECD PILLAR-2",
+      "clauses": [
+        {"label": "QUY TẮC MỚI", "value": "Thuế suất tối thiểu 15% với tập đoàn đa quốc gia", "highlight": true},
+        {"label": "TÁC ĐỘNG TRỰC TIẾP", "value": "Ưu đãi miễn giảm thuế cũ không còn là vũ khí độc quyền", "highlight": false},
+        {"label": "YÊU CẦU BẮT BUỘC", "value": "Chuyển sang hỗ trợ R&D, hạ tầng và nhân lực chất lượng cao", "highlight": true}
+      ],
+      "stamp": "HẾT HIỆU LỰC",
+      "stamp_at": 1.45,
+      "source": "Khung thuế OECD",
+      "duration": 3.8,
+      "voice_text": "Khi thuế tối thiểu toàn cầu 15 phần trăm có hiệu lực, chiêu bài miễn thuế cũ lập tức mất tác dụng.",
+      "transition_in": "whip_up"
+    },
+    {
+      "id": "s07",
+      "type": "shutter_grid",
+      "stage": "dark",
+      "kicker": "TOÀN CẢNH HỆ SINH THÁI",
+      "big_number": "1.200+",
+      "headline": "NHÀ CUNG ỨNG CẤP 1 CẦN NÂNG CHUẨN",
+      "subtext": "Cửa hẹp nhưng phần thưởng cực lớn cho doanh nghiệp nội",
+      "duration": 3.2,
+      "voice_text": "Hơn một nghìn hai trăm doanh nghiệp nội đang đứng trước bài toán nâng chuẩn để lọt vào chuỗi cung ứng.",
+      "transition_in": "zoom_blur"
+    },
+    {
+      "id": "s08",
+      "type": "bar_chart",
+      "stage": "dark",
+      "kicker": "SO SÁNH GIÁ TRỊ GIA TĂNG",
+      "headline": "BIÊN LỢI NHUẬN THEO TẦNG CHUỖI GIÁ TRỊ",
+      "unit": "%",
+      "callout": "GẤP 6 LẦN",
+      "bars": [
+        {"label": "LẮP RÁP", "value": 8, "display": "8%", "danger": true},
+        {"label": "LINH KIỆN", "value": 19, "display": "19%"},
+        {"label": "PHẦN MỀM", "value": 34, "display": "34%"},
+        {"label": "THIẾT KẾ", "value": 48, "display": "48%", "highlight": true}
+      ],
+      "source": "Phân tích chuỗi giá trị",
+      "duration": 3.4,
+      "voice_text": "Lắp ráp chỉ giữ lại 8 phần trăm biên lợi nhuận, trong khi thiết kế và công nghệ lõi lên tới 48 phần trăm.",
+      "transition_in": "whip_left"
+    },
+    {
+      "id": "s09",
+      "type": "tier_table",
+      "stage": "kraft_split",
+      "kicker": "CẤU TRÚC CHI PHÍ",
+      "headline": "BA TẦNG CẠNH TRANH CỦA DOANH NGHIỆP",
+      "rows": [
+        {"name": "GIA CÔNG THUẦN TÚY", "price": "BIÊN 5–8%", "note": "Dễ bị thay thế khi lương tăng", "danger": true},
+        {"name": "NHÀ CUNG ỨNG CẤP 1", "price": "BIÊN 18–22%", "note": "Đạt chuẩn tự động hóa quốc tế"},
+        {"name": "LÀM CHỦ CÔNG NGHỆ LÕI", "price": "BIÊN 40%+", "note": "Định giá cao, tăng trưởng bền", "highlight": true}
+      ],
+      "callout": "BƯỚC NHẢY QUYẾT ĐỊNH",
+      "duration": 3.6,
+      "voice_text": "Sự khác biệt giữa gia công thuần túy và làm chủ công nghệ lõi quyết định toàn bộ tương lai doanh nghiệp.",
+      "transition_in": "whip_up"
+    },
+    {
+      "id": "s10",
+      "type": "flow_network",
+      "stage": "dark",
+      "kicker": "CÔNG THỨC CHUYỂN MÌNH",
+      "headline": "BA BƯỚC ĐỂ THOÁT BẪY GIA CÔNG",
+      "nodes": [
+        {"title": "HẠ TẦNG & NĂNG LƯỢNG", "sub": "Cảng biển sâu + điện sạch ổn định", "icon": "factory"},
+        {"title": "CHUỖI CUNG ỨNG NỘI ĐỊA", "sub": "Bắt tay FDI chuyển giao tiêu chuẩn", "icon": "bank"},
+        {"title": "THƯƠNG HIỆU TOÀN CẦU", "sub": "Giữ trọn biên lợi nhuận cao nhất", "icon": "gold_bar", "highlight": true}
+      ],
+      "duration": 3.6,
+      "voice_text": "Hạ tầng mạnh, chuỗi cung ứng nội lớn lên, và cuối cùng là thương hiệu làm chủ công nghệ.",
+      "transition_in": "whip_left"
+    },
+    {
+      "id": "s11",
+      "type": "split_compare",
+      "left": {"title": "CHIẾN LƯỢC CŨ", "value": "GIÁ RẺ", "sub": "Cạnh tranh bằng nhân công & miễn thuế", "tone": "danger", "icon": "padlock"},
+      "right": {"title": "CHIẾN LƯỢC MỚI", "value": "GIÁ TRỊ CAO", "sub": "Công nghệ lõi, R&D và thương hiệu riêng", "tone": "accent", "icon": "diamond"},
+      "divider_badge": "CHUYỂN DỊCH",
+      "duration": 3.4,
+      "voice_text": "Cuộc chơi thập kỷ tới không còn là ai rẻ hơn, mà là ai nắm giữ giá trị cao hơn.",
+      "transition_in": "torn_wipe"
+    },
+    {
+      "id": "s12",
+      "type": "kinetic_equation",
+      "stage": "kraft_split",
+      "kicker": "TỔNG KẾT",
+      "headline": "CƠ HỘI CHỈ MỞ TRONG 10 NĂM",
+      "items": [
+        {"title": "VỐN FDI CHẤT LƯỢNG", "sub": "Đòn bẩy công nghệ & thị trường", "icon": "cargo_ship"},
+        {"operator": "+", "title": "DOANH NGHIỆP NỘI TỰ CHỦ", "sub": "Nâng cấp R&D & quản trị", "icon": "vault"},
+        {"operator": "=", "title": "BỨT PHÁ THU NHẬP CAO", "sub": "Kỳ tích kinh tế thế hệ mới", "icon": "dollar_coin", "result": true}
+      ],
+      "cta_badge": "LƯU & FOLLOW ĐỂ XEM PHẦN TIẾP",
+      "duration": 3.6,
+      "voice_text": "FDI là bàn đạp, nhưng doanh nghiệp nội tự chủ mới là động cơ bứt phá. Follow ngay để không bỏ lỡ số tiếp theo.",
+      "transition_in": "whip_up"
+    }
+  ]
+}
