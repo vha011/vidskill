@@ -551,8 +551,28 @@ fn beat_durations(project: &std::path::Path, storyboard: &serde_json::Value) -> 
     )
 }
 
+/// Cuối cảnh của một câu trong `timing.json`: `scene_end` nếu có, không thì
+/// `end + pause_after`, không thì `end`.
+fn sentence_scene_end(sentence: &serde_json::Value) -> f64 {
+    if let Some(v) = sentence.get("scene_end").and_then(|v| v.as_f64()) {
+        return v;
+    }
+    let end = sentence.get("end").and_then(|v| v.as_f64()).unwrap_or(0.0);
+    end + sentence
+        .get("pause_after")
+        .and_then(|v| v.as_f64())
+        .unwrap_or(0.0)
+}
+
 /// Phần thuần của `beat_durations`: beat không map được vào timing (thiếu
 /// `from`/`to` hoặc vượt số câu) nhận 0.0 để mảng luôn khớp 1-1 với số beat.
+///
+/// Mỗi beat dài từ ranh giới cảnh của beat trước (beat đầu bắt đầu ở 0.0 —
+/// nuốt cả khoảng lặng mở đầu trước câu đầu) tới `scene_end` của câu cuối
+/// beat đó, tức gồm cả `pause_after` sau câu cuối. Công thức cũ
+/// (`end - start`) chỉ tính phần đọc, lược mất khoảng nghỉ giữa các beat
+/// + lặng đầu/cuối, khiến video engine (dossier/FDI) ngắn hơn giọng chuẩn
+/// đúng tổng các khoảng nghỉ đó.
 fn beat_durations_from(timing: &serde_json::Value, storyboard: &serde_json::Value) -> Vec<f64> {
     let Some(sentences) = timing.get("sentences").and_then(|v| v.as_array()) else {
         return vec![];
@@ -560,15 +580,17 @@ fn beat_durations_from(timing: &serde_json::Value, storyboard: &serde_json::Valu
     let Some(beats) = storyboard.get("beats").and_then(|v| v.as_array()) else {
         return vec![];
     };
+    let mut boundary = 0.0f64;
     beats
         .iter()
         .map(|beat| {
             let from = beat.get("from").and_then(|v| v.as_u64()).unwrap_or(0) as usize;
             let to = beat.get("to").and_then(|v| v.as_u64()).unwrap_or(0) as usize;
             if from >= 1 && to >= from && to <= sentences.len() {
-                let start = sentences[from - 1].get("start").and_then(|v| v.as_f64()).unwrap_or(0.0);
-                let end = sentences[to - 1].get("end").and_then(|v| v.as_f64()).unwrap_or(0.0);
-                (end - start).max(0.0)
+                let end = sentence_scene_end(&sentences[to - 1]);
+                let duration = ((end - boundary).max(0.0) * 1000.0).round() / 1000.0;
+                boundary = end;
+                duration
             } else {
                 0.0
             }
@@ -1754,6 +1776,25 @@ mod tests {
         // Beat 1-2 spans sentences 1..2 (0→5s), beat 3 is sentence 3 alone
         // (5→9s), beat 4 is out of range and pads to 0.0 to stay 1-1.
         assert_eq!(beat_durations_from(&timing, &storyboard), vec![5.0, 4.0, 0.0]);
+    }
+
+    #[test]
+    fn beat_durations_keep_inter_beat_pauses() {
+        // 3 câu có nghỉ sau mỗi câu; beat 1 ôm câu 1-2, beat 2 ôm câu 3.
+        let timing = serde_json::json!({
+            "sentences": [
+                {"start": 0.4, "end": 6.0, "pause_after": 1.3, "scene_end": 7.3},
+                {"start": 7.3, "end": 11.14, "pause_after": 1.5, "scene_end": 12.64},
+                {"start": 12.64, "end": 16.96, "pause_after": 0.7, "scene_end": 17.66}
+            ],
+            "total": 17.66
+        });
+        let storyboard = serde_json::json!({
+            "beats": [{"from": 1, "to": 2}, {"from": 3, "to": 3}]
+        });
+        // Beat 1: 0.0 -> 12.64 (gồm lặng mở đầu 0.4s + nghỉ sau câu 2);
+        // beat 2: 12.64 -> 17.66. Tổng = 17.66 = total của timing.
+        assert_eq!(beat_durations_from(&timing, &storyboard), vec![12.64, 5.02]);
     }
 
     #[test]
