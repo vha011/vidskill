@@ -574,10 +574,10 @@
     <!-- Filter bar -->
     <div class="filters">
       <div class="filter-pills">
-        <button class="fbtn active" data-filter="all">Tất cả (23)</button>
+        <button class="fbtn active" data-filter="all">Tất cả (20)</button>
         <button class="fbtn" data-filter="16:9">Ngang 16:9 (11)</button>
-        <button class="fbtn" data-filter="9:16">Dọc 9:16 (15)</button>
-        <button class="fbtn" data-filter="themed">Có chọn bảng màu (13)</button>
+        <button class="fbtn" data-filter="9:16">Dọc 9:16 (12)</button>
+        <button class="fbtn" data-filter="themed">Có chọn bảng màu (10)</button>
         <button class="fbtn" data-filter="special">Hoạt hình / AI Geek / Quay thật (10)</button>
       </div>
       <span class="count-note">Chọn bảng màu · Đổi cảnh 1/2/3 trên thẻ · Click ảnh để phóng to</span>
@@ -690,7 +690,7 @@
       {
         id: "explained-cartoon-story-hyd",
         alias: "cartoon-hyd",
-        name: "Cartoon Story 2D (Hydrogen)",
+        name: "Stickman Cartoon Story (2D Character di chuyển)",
         ratio: "16:9",
         supportsB: false,
         category: ["16:9", "themed", "special"],
@@ -739,6 +739,7 @@
         supportsB: false,
         category: ["16:9", "9:16", "themed", "special"],
         badge: "MỚI · RADAR CRT + BLUEPRINT",
+        video: "video-reference/spacex-starship-v3.mp4",
         frames: [
           { src: "showreel_thumbs/aigeek-blueprint-1.jpg", label: "Starship V3 Full Stack (Cyanotype)" },
           { src: "showreel_thumbs/aigeek-blueprint-2.jpg", label: "Super Heavy V3 — Chú thích kỹ thuật" },
@@ -750,49 +751,6 @@
           { id: "cyanotype", name: "Cyanotype (Xanh Prussian)", bg: "#0D2442", ink: "#E6F1FF", accent: "#F59E0B", accentInk: "#0D2442", red: "#EF4444", note: "Bản vẽ xanh Prussian + cam an toàn" },
           { id: "graphite", name: "Graphite (Than Chì)", bg: "#16181D", ink: "#F1F5F9", accent: "#F97316", accentInk: "#16181D", red: "#EF4444", note: "Nền than chì kỹ thuật + cam tín hiệu" },
           { id: "diazo", name: "Diazo (Giấy Can Sáng)", bg: "#ECEAE2", ink: "#12263A", accent: "#1D4ED8", accentInk: "#FFFFFF", red: "#DC2626", note: "Giấy can sáng + mực xanh kỹ thuật + đỏ" }
-        ]
-      },
-      {
-        id: "explained-fdi-timeline",
-        name: "FDI Timeline (Kinh tế vĩ mô)",
-        ratio: "9:16",
-        supportsB: false,
-        category: ["9:16", "themed"],
-        badge: "DỌC 9:16 · 6 THEME",
-        video: "video-reference/fdi-my-vn-2027.mp4",
-        frames: [
-          { src: "showreel_thumbs/explained-fdi-timeline-1.jpg", label: "TMĐT VN 2026 (Amber Industrial)" },
-          { src: "showreel_thumbs/explained-fdi-timeline-2.jpg", label: "FDI Mỹ 2027 (Emerald Grid)" }
-        ],
-        desc: "Thước TimelineRunner chạy trên đỉnh, biểu đồ tròn/cột, sơ đồ chính sách phát sáng, ảnh tư liệu đóng mộc đỏ và phụ đề Karaoke nhảy từng từ cực bắt mắt cho Shorts/TikTok/Reels.",
-        bestFor: "Kinh tế vĩ mô · Thương mại điện tử · Chính sách theo năm",
-        themes: [
-          { id: "amber-industrial", name: "Amber Industrial", bg: "#120F0B", ink: "#FFFFFF", accent: "#F59E0B", accentInk: "#120F0B", red: "#DC2626", note: "Nền tối công nghiệp + vàng hổ phách (TMĐT 2026)" },
-          { id: "emerald-grid", name: "Emerald Grid", bg: "#07120E", ink: "#FFFFFF", accent: "#10B981", accentInk: "#07120E", red: "#F43F5E", note: "Lưới xanh ngọc lục bảo (FDI Mỹ 2027)" },
-          { id: "obsidian-lime", name: "Obsidian Lime (Gốc)", bg: "#0D0B0C", ink: "#FFFFFF", accent: "#CBF73E", accentInk: "#0D0B0C", red: "#E5202E", note: "Nền than + Lime nhấn + mộc đỏ chuẩn gốc" },
-          { id: "midnight-cyan", name: "Midnight Cyan", bg: "#081018", ink: "#FFFFFF", accent: "#38BDF8", accentInk: "#081018", red: "#EF4444", note: "Xanh đêm công nghệ + cyan sáng" },
-          { id: "slate-violet", name: "Slate Violet", bg: "#0D0F18", ink: "#FFFFFF", accent: "#A78BFA", accentInk: "#0D0F18", red: "#FB7185", note: "Xanh tím hiện đại cho kinh tế số" },
-          { id: "crimson-press", name: "Crimson Press", bg: "#140D0E", ink: "#FFFFFF", accent: "#FACC15", accentInk: "#140D0E", red: "#E11D48", note: "Nền đỏ trầm + vàng báo chí" }
-        ]
-      },
-      {
-        id: "explained-data-finance",
-        name: "Data Finance (Tài chính & Cổ phiếu)",
-        ratio: "9:16",
-        supportsB: false,
-        category: ["9:16", "themed"],
-        badge: "DỌC 9:16 · TERMINAL",
-        video: "video-reference/pnj-khung-hoang-tai-chinh.mp4",
-        frames: [
-          { src: "showreel_thumbs/explained-data-finance-1.jpg", label: "PNJ Khủng hoảng 2026 (Obsidian Gold)" }
-        ],
-        desc: "Chuyên báo cáo tài chính, doanh thu & cổ phiếu (kiểu PNJ): thanh ticker VN30/HOSE, thẻ đối chiếu 3D, biểu đồ cột lợi nhuận gradient, bento 3 trụ cột và phụ đề Karaoke.",
-        bestFor: "Báo cáo tài chính · Cổ phiếu · Doanh nghiệp niêm yết",
-        themes: [
-          { id: "midnight-bloomberg", name: "Midnight Bloomberg", bg: "#070D19", ink: "#FFFFFF", accent: "#10B981", accentInk: "#070D19", red: "#F97316", note: "Xanh đêm Bloomberg + ngọc + xanh điện" },
-          { id: "emerald-terminal", name: "Emerald Terminal (Gốc)", bg: "#080F0D", ink: "#FFFFFF", accent: "#ADF400", accentInk: "#080F0D", red: "#E70A23", note: "Xanh đen + Lime dữ liệu + vàng nhấn" },
-          { id: "obsidian-gold", name: "Obsidian Gold", bg: "#0A0A0F", ink: "#FFFFFF", accent: "#FACC15", accentInk: "#0A0A0F", red: "#EF4444", note: "Đen Obsidian + vàng kim + xanh băng" },
-          { id: "carbon-crimson", name: "Carbon Crimson", bg: "#121216", ink: "#FFFFFF", accent: "#FEF08A", accentInk: "#121216", red: "#F43F5E", note: "Than chì + vàng kem + đỏ cảnh báo" }
         ]
       },
       {
@@ -818,52 +776,8 @@
         ]
       },
       {
-        id: "explained-investigative",
-        name: "Investigative (Phóng sự điều tra)",
-        ratio: "9:16",
-        supportsB: false,
-        category: ["9:16", "themed"],
-        badge: "DỌC 9:16 · ĐIỀU TRA",
-        video: "video-reference/gdp-viet-nam-2026.mp4",
-        frames: [
-          { src: "showreel_thumbs/explained-investigative-1.jpg", label: "Hồ sơ GDP Việt Nam 2026 (Kraft Archive)" }
-        ],
-        desc: "Nền lưới than hồ sơ mật, ảnh Polaroid nghiêng, nhãn giấy kraft, biểu đồ so sánh cột đỏ/vàng, khung kết luận và dấu mộc đóng dấu đỏ cực sắc nét.",
-        bestFor: "Phóng sự điều tra · Hồ sơ kinh tế · Kiện tụng · Nợ doanh nghiệp",
-        themes: [
-          { id: "kraft-archive", name: "Kraft Archive", bg: "#1E1B18", ink: "#FAFAF9", accent: "#F59E0B", accentInk: "#1C1917", red: "#B91C1C", note: "Hồ sơ lưu trữ nâu tối + vàng hổ phách + giấy kraft" },
-          { id: "asphalt-lime", name: "Asphalt Lime (Gốc)", bg: "#252525", ink: "#FFFFFF", accent: "#CCF53C", accentInk: "#111111", red: "#E3202E", note: "Xám than lưới + lime xé mép + đỏ hồ sơ" },
-          { id: "noir-crimson", name: "Noir Crimson", bg: "#141417", ink: "#FFFFFF", accent: "#FACC15", accentInk: "#111111", red: "#DC2626", note: "Nền đen điều tra + vàng + đỏ thẫm" },
-          { id: "cobalt-intel", name: "Cobalt Intel", bg: "#0F172A", ink: "#F8FAFC", accent: "#38BDF8", accentInk: "#0F172A", red: "#EF4444", note: "Tình báo xanh đêm + xanh băng" },
-          { id: "obsidian-amber", name: "Obsidian Amber", bg: "#111214", ink: "#FFFFFF", accent: "#FB923C", accentInk: "#111111", red: "#E11D48", note: "Đen obsidian + cam cảnh báo" },
-          { id: "forest-dossier", name: "Forest Dossier", bg: "#131C18", ink: "#FFFFFF", accent: "#A3E635", accentInk: "#111111", red: "#EF4444", note: "Xanh rêu hồ sơ + lime" }
-        ]
-      },
-      {
-        id: "explained-gym-business",
-        name: "Gym Business (Mô hình kinh doanh)",
-        ratio: "9:16",
-        supportsB: false,
-        category: ["9:16", "themed"],
-        badge: "DỌC 9:16 · KINH DOANH",
-        video: "video-reference/california-vo-tran.mp4",
-        frames: [
-          { src: "showreel_thumbs/explained-gym-business-1.jpg", label: "California Fitness vỡ trận (Asphalt Lime)" }
-        ],
-        desc: "Case study mô hình kinh doanh & điểm hòa vốn: bảng giá 3 tầng, biểu đồ cột chi phí/doanh thu có mốc nguy hiểm, thẻ trích dẫn báo chí và bản đồ vùng đóng cửa.",
-        bestFor: "Mô hình kinh doanh · Điểm hòa vốn · Case study sụp đổ / tăng trưởng",
-        themes: [
-          { id: "asphalt-lime", name: "Asphalt Lime (Gốc)", bg: "#0E1114", ink: "#FFFFFF", accent: "#CBF73E", accentInk: "#0E1114", red: "#C5202B", note: "Nền tối + Lime nhấn + đỏ chi phí" },
-          { id: "midnight-amber", name: "Midnight Amber", bg: "#0B101B", ink: "#FFFFFF", accent: "#FBBF24", accentInk: "#0B101B", red: "#EF4444", note: "Xanh đêm + vàng hổ phách" },
-          { id: "emerald-biz", name: "Emerald Biz", bg: "#081410", ink: "#FFFFFF", accent: "#34D399", accentInk: "#081410", red: "#F43F5E", note: "Xanh ngọc kinh doanh tăng trưởng" },
-          { id: "cobalt-steel", name: "Cobalt Steel", bg: "#0A1220", ink: "#FFFFFF", accent: "#38BDF8", accentInk: "#0A1220", red: "#F97316", note: "Xanh thép doanh nghiệp công nghệ" },
-          { id: "crimson-dark", name: "Crimson Dark", bg: "#150D10", ink: "#FFFFFF", accent: "#FDE047", accentInk: "#150D10", red: "#E11D48", note: "Đỏ tối cho case study khủng hoảng" },
-          { id: "obsidian-gold", name: "Obsidian Gold", bg: "#0C0C0E", ink: "#FFFFFF", accent: "#F59E0B", accentInk: "#0C0C0E", red: "#E11D48", note: "Đen tuyền + vàng kim cao cấp" }
-        ]
-      },
-      {
         id: "explained-oversimplified-chibi",
-        name: "OverSimplified Chibi (Hoạt hình hài hước)",
+        name: "Stickman OverSimplified Chibi (Hoạt hình hài hước)",
         ratio: "9:16 · 16:9",
         supportsB: false,
         category: ["9:16", "16:9", "special"],
@@ -900,6 +814,33 @@
           { hex: "#1B2432", label: "Điện ảnh 3D" },
           { hex: "#F59E0B", label: "Ánh sáng ấm" },
           { hex: "#38BDF8", label: "Tương phản lạnh" }
+        ]
+      },
+      {
+        id: "finpath-editorial-9x16",
+        alias: "finpath",
+        name: "Finpath Editorial 9:16 (Kinh tế - Kinh doanh)",
+        ratio: "9:16",
+        supportsB: false,
+        category: ["9:16", "themed"],
+        badge: "DỌC 9:16 · 14 CẢNH · 6 STYLE",
+        video: "video-reference/chuoi-tra-sua-vn-2026.mp4",
+        frames: [
+          { src: "showreel_thumbs/finpath-editorial-9x16-1.jpg", label: "Hook Vệ tinh · Title Slam · Báo Khoanh Đỏ (Trà sữa)" },
+          { src: "showreel_thumbs/finpath-editorial-9x16-2.jpg", label: "Bảng Giá · Đóng Mộc Hồ Sơ · Lưới Ảnh Gen Z" },
+          { src: "showreel_thumbs/finpath-editorial-9x16-3.jpg", label: "So Sánh Xé Giấy · Biểu Đồ Cột · Sơ Đồ Dòng Tiền" }
+        ],
+        desc: "Động cơ Python thuần (Pillow + NumPy + FFmpeg) với 14 loại cảnh chuẩn Finpath, 6 style đồ họa × 14 bảng màu, 18 sticker viền trắng, motion blur thật, nhạc + SFX −14 LUFS có ngắt nhạc twist và cache từng cảnh siêu nhanh.",
+        bestFor: "Tài chính · Kinh tế · Thị trường F&B · Phóng sự điều tra 9:16",
+        themes: [
+          { id: "finpath-lime", name: "Finpath Lime (Mặc định)", bg: "#101214", ink: "#F6F8F6", accent: "#CBF73E", accentInk: "#0E100E", red: "#E31E2E", note: "Chuẩn 4 video mẫu Finpath" },
+          { id: "finpath-gold", name: "Sovereign Gold", bg: "#0E1013", ink: "#F8F8F4", accent: "#F8CA2A", accentInk: "#10100E", red: "#E52434", note: "Tài chính · Vàng · Ngân hàng" },
+          { id: "finpath-crimson", name: "Investigative Alert", bg: "#121113", ink: "#F8F6F6", accent: "#CCF53C", accentInk: "#0E100E", red: "#EC1C2C", note: "Điều tra · Pháp lý · Nợ xấu" },
+          { id: "finpath-cyan", name: "Tech & Macro", bg: "#0B1016", ink: "#F4F9FC", accent: "#48EBB8", accentInk: "#0C1012", red: "#EF3648", note: "Công nghệ · Chuỗi cung ứng · AI" },
+          { id: "bloomberg-terminal", name: "Bloomberg Terminal", bg: "#070A0F", ink: "#F2F6FC", accent: "#FF8C1A", accentInk: "#0A0C10", red: "#FF3B4E", note: "Sàn chứng khoán · Dữ liệu vĩ mô" },
+          { id: "cobalt-editorial", name: "Cobalt & Sun", bg: "#0B1528", ink: "#F6F8FC", accent: "#FFE24A", accentInk: "#0C1424", red: "#FF4C54", note: "Kinh tế quốc tế · Economist / WSJ" },
+          { id: "noir-paper", name: "Noir Paper", bg: "#EFE9DD", ink: "#141618", accent: "#D92626", accentInk: "#FFFFFF", red: "#C61822", note: "Giấy báo sáng · Vox / NYT Editorial" },
+          { id: "swiss-ivory", name: "Swiss Ivory", bg: "#F4F1EA", ink: "#111214", accent: "#E1251B", accentInk: "#FFFFFF", red: "#E1251B", note: "Tối giản Thuỵ Sĩ · Trắng ngà · Đỏ son" }
         ]
       },
       {
@@ -1010,6 +951,7 @@
         supportsB: false,
         category: ["9:16", "themed", "special"],
         badge: "DỌC 9:16 · MASCOT",
+        video: "video-reference/cao-toc-tphcm.mp4",
         frames: [
           { src: "showreel_thumbs/illustrated-geo-route-1.jpg", label: "Cao tốc TP.HCM · Tuyến đường · Sticker Chibi" }
         ],
@@ -1024,7 +966,7 @@
       {
         id: "bds-review-sales",
         alias: "bds",
-        name: "BĐS Review Sales (Bán đất vệ tinh)",
+        name: "BĐS Review Sales (Bản đồ nhà đất - Tiện ích)",
         ratio: "9:16",
         supportsB: false,
         category: ["9:16"],
@@ -1093,9 +1035,9 @@
         category: ["9:16", "special"],
         badge: "CHẾ ĐỘ C · KIỂU HERK",
         promptKind: "short-form",
-        video: "video-reference/ai-edits-everything-reveal.mp4",
+        video: "video-reference/trump-interview-herk.mp4",
         frames: [
-          { src: "showreel_thumbs/short-form-edit-1.jpg", label: "Split B-roll trên · Người nói dưới · Phụ đề động" }
+          { src: "showreel_thumbs/short-form-edit-1.jpg", label: "Phỏng vấn Trump · Split B-roll trên · Người nói dưới · Phụ đề động" }
         ],
         desc: "Chép từ short-form-edit của herk-edit-kit: cắt cứng 1–2s, B-roll trên – người nói dưới, phụ đề 1–3 từ in hoa, punch-in; AI chỉ viết shots.json rồi plan_tool.py + build_reel.py dựng.",
         bestFor: "Reels / TikTok / Shorts người nói · Quảng cáo ngắn kiểu herk",
@@ -1459,8 +1401,18 @@
       renderGrid();
     };
 
-    // Filter buttons
+    // Filter buttons & live counts
+    const filterLabels = {
+      all: "Tất cả",
+      "16:9": "Ngang 16:9",
+      "9:16": "Dọc 9:16",
+      themed: "Có chọn bảng màu",
+      special: "Hoạt hình / AI Geek / Quay thật"
+    };
     document.querySelectorAll(".fbtn").forEach(b => {
+      const key = b.dataset.filter;
+      const count = key === "all" ? PRESETS.length : PRESETS.filter(p => p.category.includes(key)).length;
+      if (filterLabels[key]) b.textContent = `${filterLabels[key]} (${count})`;
       b.onclick = () => {
         document.querySelectorAll(".fbtn").forEach(x => x.classList.remove("active"));
         b.classList.add("active");
