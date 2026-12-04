@@ -193,10 +193,15 @@ def needed(layers, view):
     for l, x, y, w, h in rects:
         ix, iy = w * 0.05, h * 0.05
         if x + ix <= 0 and y + iy <= 0 and x + w - ix >= W and y + h - iy >= H:
-            best = l["L"] if best is None else max(best, l["L"])
+            if best is None or l["L"] > best["L"]:
+                best = l
+    # Chỉ hiện duy nhất tầng nét nhất phủ kín khung hình, tránh chồng tầng nhỏ tạo mảng vuông
+    if best is not None:
+        return {best["id"]}
     out = set()
+    z_cap = math.ceil(view["z"])
     for l, x, y, w, h in rects:
-        if l["L"] > view["z"] + 4 or (best is not None and l["L"] < best):
+        if l["L"] > z_cap:
             continue
         if x > W or y > H or x + w < 0 or y + h < 0:
             continue
@@ -412,6 +417,10 @@ def _times(n_items, arrival, end, sents, ats):
     return [round(t, 3) for t in out]
 
 
+def _overlaps(a, b, pad=8):
+    return not (a[2] + pad <= b[0] or b[2] + pad <= a[0] or a[3] + pad <= b[1] or b[3] + pad <= a[1])
+
+
 def map_overlay(k, sc, sb, geo, view, win, arrival, proj):
     o = Ov(f"s{k}")
     typ = sc.get("type", "map")
@@ -440,6 +449,10 @@ def map_overlay(k, sc, sb, geo, view, win, arrival, proj):
     # chữ lớn bay vào trong lúc camera còn đang lùi ra
     times = [max(win["start"] + 0.2, arrival - 0.6) if kind == "big" else t for (kind, _), t in zip(items, times)]
     sfx = []
+    boxes = []
+    has_photo = bool(sc.get("photo") and os.path.isfile(os.path.join(proj, sc["photo"])))
+    top_q_y = 220
+    bot_q_y = 1320
 
     # sơ đồ phân lô + ghim lô đất
     show_plan = sc.get("plan", d.get("plan", False)) and view["z"] >= 17.4
@@ -466,14 +479,20 @@ def map_overlay(k, sc, sb, geo, view, win, arrival, proj):
         o.html.append(f'<div class="at" style="left:{r1(sx)}px;top:{r1(sy)}px"><div class="ring" data-fx="pulse" '
                       f'data-t="{round(arrival, 3)}" data-until="{win["end"]}"></div><div class="pin" data-fx="drop" '
                       f'data-t="{round(arrival, 3)}">{pin}</div></div>')
-        ty = max(200, tag_y if show_plan else sy - 118)
+        ty = max(180, min(1440, tag_y if show_plan else sy - 118))
+        site_lbl = str(sb.get("site_label", "VỊ TRÍ QUỸ ĐẤT"))
+        tw_est = min(460, max(180, len(site_lbl) * 16 + 44))
+        tx = max(tw_est / 2 + 30, min(W - tw_est / 2 - 30, sx))
         o.html.append(f'<div class="at" style="left:{r1(sx)}px;top:{r1(ty)}px"><div class="cw"><div class="tag" data-fx="pop" '
-                      f'data-t="{round(arrival + 0.1, 3)}">{esc(sb.get("site_label", "VỊ TRÍ QUỸ ĐẤT"))}</div></div></div>')
+                      f'data-t="{round(arrival + 0.1, 3)}" style="transform:translateX({r1(tx - sx)}px)">{esc(site_lbl)}</div></div></div>')
+        boxes.append((tx - tw_est / 2, ty - 56, tx + tw_est / 2, sy + 16))
 
     for (kind, spec), t in zip(items, times):
         if kind == "price":
+            pval = str(spec.get("value") or "")
+            pfs = min(168, max(78, int(900 / max(1, len(pval) * 0.62))))
             o.html.append(f'<div class="priceb"><div class="pre" data-fx="up" data-t="{t}">{esc(spec.get("pre"))}</div>'
-                          f'<div class="price" data-fx="zoomtext" data-t="{round(t+0.25,3)}">{esc(spec.get("value"))}</div>'
+                          f'<div class="price" data-fx="zoomtext" data-t="{round(t+0.25,3)}" style="font-size:{pfs}px">{esc(pval)}</div>'
                           f'<div class="sub" data-fx="type" data-t="{round(t+0.8,3)}">{_chars(spec.get("sub"))}</div></div>')
             sfx.append((t + 0.25, "hit"))
         elif kind == "big":
@@ -483,8 +502,13 @@ def map_overlay(k, sc, sb, geo, view, win, arrival, proj):
             if shp:
                 ring = [p for poly in shp[0]["polys"] for p in poly]
                 _, ys = G.to_screen(view, [sum(p[0] for p in ring) / len(ring), sum(p[1] for p in ring) / len(ring)])
-            ys = max(560, min(1240, ys))
-            lines_html = "".join(f'<div class="big{1 + i % 2}">{esc(x)}</div>' for i, x in enumerate(spec[:3]))
+            if _on_screen(sx, sy, -100) and not sc.get("hide_site") and abs(ys - sy) < 210:
+                ys = sy + 225 if sy < 1020 else sy - 240
+            ys = max(480, min(1260, ys))
+            big_lines = [str(x) for x in spec[:3]]
+            max_len = max((len(x) for x in big_lines), default=6)
+            bfs = min(140, max(62, int(920 / max(1, max_len * 0.68))))
+            lines_html = "".join(f'<div class="big{1 + i % 2}" style="font-size:{bfs}px">{esc(x)}</div>' for i, x in enumerate(big_lines))
             o.html.append(f'<div class="bigt" style="top:{r1(ys)}px"><div data-fx="zoomtext" data-t="{t}">{lines_html}</div></div>')
             sfx.append((t, "whoosh"))
         elif kind == "area":
@@ -503,18 +527,19 @@ def map_overlay(k, sc, sb, geo, view, win, arrival, proj):
                          f'data-len="{L}" data-op="{spec.get("opacity", 0.58)}"/>')
             if spec.get("label"):
                 big = max(rings, key=_plen)
-                cx, cy = _clamp(sum(p[0] for p in big) / len(big), sum(p[1] for p in big) / len(big), 200, 300, 1500)
+                cx, cy = _clamp(sum(p[0] for p in big) / len(big), sum(p[1] for p in big) / len(big), 220, 280, 1440)
                 lab = spec["label"] if isinstance(spec["label"], list) else [spec["label"]]
                 inner = "".join(f'<div class="al{1 + i % 2}">{esc(x)}</div>' for i, x in enumerate(lab))
                 o.html.append(f'<div class="at" style="left:{r1(cx)}px;top:{r1(cy)}px"><div class="cm"><div class="alab" data-fx="pop" '
                               f'data-t="{round(t+0.6,3)}">{inner}</div></div></div>')
+                boxes.append((cx - 220, cy - 60, cx + 220, cy + 60))
         elif kind == "line":
             shp = geo["shapes"].get(G.shape_id(spec))
             segs = _project_lines(view, shp["lines"]) if shp else []
             if not segs:
                 # không có hình đường (OSM thiếu tên): vẫn hiện nhãn đường cạnh lô đất
                 if spec.get("label") or spec.get("tag"):
-                    lx, ly = _clamp(sx, sy + 150, 200)
+                    lx, ly = _clamp(sx, sy + 160, 220, 260, 1460)
                     o.html.append(f'<div class="at" style="left:{r1(lx)}px;top:{r1(ly)}px"><div class="cm">'
                                   f'<div class="llab" data-fx="pop" data-t="{t}">{esc(spec.get("label") or spec.get("tag"))}</div></div></div>')
                 continue
@@ -539,13 +564,17 @@ def map_overlay(k, sc, sb, geo, view, win, arrival, proj):
             sfx.append((t, "whoosh"))
             label = spec.get("label") or spec.get("tag")
             if label:
-                mx, my, ang = _midpoint(max(segs, key=_plen), spec.get("label_at", 0.5))
-                mx, my = _clamp(mx, my, 160)
+                longest = max(segs, key=_plen)
+                mx, my, ang = _midpoint(longest, spec.get("label_at", 0.5))
+                if math.hypot(mx - sx, my - sy) < 115:
+                    cands = [_midpoint(longest, f) for f in (0.72, 0.28, 0.82, 0.18)]
+                    mx, my, ang = max(cands, key=lambda c: math.hypot(c[0] - sx, c[1] - sy))
+                mx, my = _clamp(mx, my, 200, 240, 1460)
                 cls = "ltag" if spec.get("tag") and not spec.get("label") else "llab"
                 o.html.append(f'<div class="at" style="left:{r1(mx)}px;top:{r1(my)}px;transform:rotate({ang:.1f}deg)">'
                               f'<div class="cm"><div class="{cls}" data-fx="pop" data-t="{round(t + dur * 0.7, 3)}">{esc(label)}</div></div></div>')
+                boxes.append((mx - 170, my - 36, mx + 170, my + 36))
         elif kind == "pois":
-            placed = []
             for j, key in enumerate(spec):
                 ll = G.resolve_point(key, sb, geo)
                 if not ll:
@@ -553,15 +582,52 @@ def map_overlay(k, sc, sb, geo, view, win, arrival, proj):
                 x, y = G.to_screen(view, ll)
                 if not _on_screen(x, y):
                     continue
-                while any(abs(x - px) < 240 and abs(y - py) < 58 for px, py in placed):
-                    y += 62  # hai tiện ích sát nhau: xếp nhãn xuống dưới
-                placed.append((x, y))
+                x = max(48, min(W - 48, x))
+                y = max(210, min(1490, y))
                 p = sb.get("places", {}).get(key, {})
+                name = str(p.get("name", key))
                 icon = p.get("icon") or TYPE_ICON.get(p.get("type", ""), "pin")
-                side = "l" if x > 760 else "r"
+                avail_r = max(140, W - x - 78)
+                avail_l = max(140, x - 78)
+                raw_w = max(120, len(name) * 18 + 30)
+                side = "l" if (x + 62 + min(raw_w, 360) > W - 32 and avail_l >= avail_r) else "r"
+                if side == "r" and avail_r < 220 and avail_l > avail_r:
+                    side = "l"
+
+                def _poi_box(px, py, sd):
+                    mw = min(360, avail_l if sd == "l" else avail_r)
+                    lw = min(raw_w, mw)
+                    lh = 60 if raw_w <= mw else 92
+                    if sd == "r":
+                        return (px - 28, py - 28, px + 66 + lw, py - 28 + lh), mw, lh
+                    return (px - 66 - lw, py - 28, px + 28, py - 28 + lh), mw, lh
+
+                alt = "l" if side == "r" else "r"
+                sides_try = [side] + ([alt] if (avail_l if alt == "l" else avail_r) >= 180 else [])
+                chosen = None
+                for step in range(0, 14):
+                    dys = [0] if step == 0 else [step * 74, -step * 74]
+                    for dy in dys:
+                        yc = y + dy
+                        if not (210 <= yc <= 1480):
+                            continue
+                        for sd in sides_try:
+                            cand_box, cand_mw, cand_lh = _poi_box(x, yc, sd)
+                            if not any(_overlaps(cand_box, b, pad=12) for b in boxes):
+                                chosen = (yc, sd, cand_box, cand_mw)
+                                break
+                        if chosen:
+                            break
+                    if chosen:
+                        break
+                if chosen:
+                    y, side, box, mw = chosen
+                else:
+                    box, mw, _ = _poi_box(x, y, side)
+                boxes.append(box)
                 o.html.append(f'<div class="at" style="left:{r1(x)}px;top:{r1(y)}px"><div class="poi {side}" data-fx="pop" '
                               f'data-t="{round(t + j * 0.3, 3)}"><div class="pi">{poi_svg(icon)}</div>'
-                              f'<div class="pl">{esc(p.get("name", key))}</div></div></div>')
+                              f'<div class="pl" style="max-width:{int(mw)}px">{esc(name)}</div></div></div>')
             sfx.append((t, "ping"))
         elif kind == "callout":
             ll = G.resolve_point(spec, sb, geo)
@@ -576,7 +642,15 @@ def map_overlay(k, sc, sb, geo, view, win, arrival, proj):
             # đặt khung ảnh về phía xa lô đất để không che tuyến đường từ lô tới điểm
             bx = x - bw - 70 if x <= sx else x + 70
             by = y - bh - 150 if y <= sy else y + 90
-            bx, by = max(50, min(W - bw - 50, bx)), max(230, min(1450, by))
+            bx, by = max(50, min(W - bw - 50, bx)), max(220, min(1340, by))
+            cbox = (bx, by, bx + bw, by + bh + 52)
+            for _ in range(6):
+                if not any(_overlaps(cbox, b) for b in boxes):
+                    break
+                by = by - 220 if by > 650 else by + 220
+                by = max(220, min(1340, by))
+                cbox = (bx, by, bx + bw, by + bh + 52)
+            boxes.append(cbox)
             lx2, ly2 = bx + bw / 2, (by + bh + 46) if by < y else by
             o.svg.append(f'<path d="M{r1(x)},{r1(y)} L{r1(lx2)},{r1(ly2)}" stroke="#fff" stroke-width="3" '
                          f'data-fx="fade" data-t="{t}"/>')
@@ -591,8 +665,14 @@ def map_overlay(k, sc, sb, geo, view, win, arrival, proj):
         elif kind == "quote":
             pos = spec.get("pos", "bottom")
             col = {"yellow": "#ffe14a", "red": "#ff2b3a"}.get(spec.get("color"), "#ffffff")
-            top = 300 if pos == "top" else 1360
+            if pos == "top" or has_photo:
+                top = top_q_y
+                top_q_y += 150
+            else:
+                top = bot_q_y
+                bot_q_y -= 150
             o.html.append(f'<div class="quote" style="top:{top}px;color:{col}" data-fx="words" data-t="{t}">{_words(spec["text"])}</div>')
+            boxes.append((55, top, W - 55, top + 130))
         elif kind == "cta":
             o.html.append(f'<div class="cta"><div class="c1" data-fx="pop" data-t="{t}">{esc(spec.get("line1"))}</div>'
                           + (f'<div class="c2" data-fx="pop" data-t="{round(t+0.45,3)}">{esc(spec.get("line2"))}</div>' if spec.get("line2") else "")
@@ -643,14 +723,21 @@ def panel_html(k, sc, sb, win, proj):
         out.append(f'<div class="lcard" data-fx="up" data-t="{round(t0 - 0.3, 3)}">{"".join(body)}</div>')
         sfx.append((t0, "click"))
     elif typ == "photos":
-        slots = [(70, 230, 940, 620, "0,-900,-3"), (300, 930, 700, 470, "900,0,4"), (60, 1290, 560, 380, "-800,0,-5")]
-        ph = [p for p in sc.get("photos") or [] if ok(p.get("src") if isinstance(p, dict) else p)]
-        for i, p in enumerate(ph[:3]):
+        ph = [p for p in sc.get("photos") or [] if ok(p.get("src") if isinstance(p, dict) else p)][:3]
+        layouts = {
+            1: [(70, 300, 940, 680, "0,-900,-1.5", "")],
+            2: [(70, 130, 940, 560, "0,-900,-1.5", ""), (70, 840, 940, 560, "900,0,1.5", "")],
+            3: [(70, 120, 940, 520, "0,-900,-1.5", ""),
+                (50, 790, 470, 500, "-800,0,-2", " compact"),
+                (560, 790, 470, 500, "800,0,2", " compact")],
+        }
+        slots = layouts.get(len(ph), layouts[3])
+        for i, p in enumerate(ph):
             p = p if isinstance(p, dict) else {"src": p}
-            x, y, w, h, fr = slots[i]
+            x, y, w, h, fr, extra = slots[i]
             t = round(st + 0.3 + i * max(0.9, (en - st - 1.5) / max(1, len(ph))), 3)
             cap = f'<div class="pcap">{esc(p.get("caption"))}</div>' if p.get("caption") else ""
-            out.append(f'<div class="pframe" style="left:{x}px;top:{y}px;width:{w}px;height:{h}px" data-fx="slide" '
+            out.append(f'<div class="pframe{extra}" style="left:{x}px;top:{y}px;width:{w}px;height:{h}px" data-fx="slide" '
                        f'data-from="{fr}" data-t="{t}"><img src="{esc(p["src"])}" alt="">{cap}</div>')
             sfx.append((t, "whoosh"))
     elif typ == "benefits":
