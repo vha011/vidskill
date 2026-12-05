@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { PRESETS, type Preset, type ThemeOption } from "../data/catalog";
+import { filterPresetsByName, PRESETS, type Preset, type ThemeOption } from "../data/catalog";
 import { api } from "../lib/api";
 
 export type PresetSelection = {
@@ -21,6 +21,8 @@ type Props = {
   repoPath: string | null;
   /** Tăng mỗi lần người dùng bấm tải lại hình thẻ — ép PresetThumb remount để xin lại hình. */
   thumbVersion?: number;
+  /** Gọi khi người dùng mở panel từ trạng thái thu gọn — App dùng để fetch lại showreels. */
+  onExpand?: () => void;
 };
 
 const LS_COLLAPSED = "vidskill.presetCollapsed";
@@ -189,6 +191,7 @@ export default function PresetCarousel({
   canPush,
   repoPath,
   thumbVersion = 0,
+  onExpand,
 }: Props) {
   const themedCount = useMemo(() => presets.filter((p) => (p.themes?.length ?? 0) > 0).length, [presets]);
   const fixedCount = presets.length - themedCount;
@@ -208,6 +211,15 @@ export default function PresetCarousel({
   });
   const barRef = useRef<HTMLElement>(null);
 
+  // Ô tìm kiếm theo TÊN card: lọc trực tiếp khi gõ (khớp một phần, không
+  // phân biệt hoa thường); xoá hết chữ thì hiện lại toàn bộ. Lọc giữ
+  // nguyên thứ tự của danh sách gốc.
+  const [query, setQuery] = useState("");
+  const shown = useMemo(() => filterPresetsByName(presets, query), [presets, query]);
+  useEffect(() => {
+    setOffset(0);
+  }, [query]);
+
   // Số card hiển thị do user chọn ở header panel (2–6, mặc định 2), nhớ vào localStorage;
   // bề rộng mỗi card = bề rộng panel / số card (flex: 1 1 0 ở .preset-card)
   const changeVisible = (n: number) => {
@@ -223,21 +235,21 @@ export default function PresetCarousel({
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  // Chuẩn hoá offset khi số preset thay đổi
+  // Chuẩn hoá offset khi số preset (sau lọc) thay đổi
   useEffect(() => {
-    setOffset((o) => (presets.length ? ((o % presets.length) + presets.length) % presets.length : 0));
-  }, [presets.length]);
+    setOffset((o) => (shown.length ? ((o % shown.length) + shown.length) % shown.length : 0));
+  }, [shown.length]);
 
   const visible = useMemo(() => {
-    const n = presets.length;
+    const n = shown.length;
     if (!n) return [];
-    return Array.from({ length: Math.min(count, n) }, (_, i) => presets[(offset + i) % n]);
-  }, [offset, count, presets]);
+    return Array.from({ length: Math.min(count, n) }, (_, i) => shown[(offset + i) % n]);
+  }, [offset, count, shown]);
 
   const step = useCallback(
     (dir: number) =>
-      setOffset((o) => (presets.length ? (((o + dir) % presets.length) + presets.length) % presets.length : 0)),
-    [presets.length],
+      setOffset((o) => (shown.length ? (((o + dir) % shown.length) + shown.length) % shown.length : 0)),
+    [shown.length],
   );
 
   // Phím mũi tên trái/phải lướt preset — bỏ qua khi đang gõ hoặc focus trong panel video (ở đó mũi tên là tua ±5s)
@@ -258,11 +270,15 @@ export default function PresetCarousel({
     return () => window.removeEventListener("keydown", onKey);
   }, [step]);
 
-  const toggleCollapsed = () =>
+  const toggleCollapsed = () => {
+    // Mở panel (đang thu gọn -> mở): báo App fetch lại showreels để card
+    // khớp dữ liệu server mới nhất, không chỉ nạp lúc khởi động.
+    if (collapsed) onExpand?.();
     setCollapsed((c) => {
       writeLS(LS_COLLAPSED, c ? "0" : "1");
       return !c;
     });
+  };
 
   // Kéo cạnh dưới để đổi chiều cao panel; chỉ ghi localStorage khi thả chuột
   const onResizeDown = (e: React.MouseEvent) => {
@@ -293,7 +309,23 @@ export default function PresetCarousel({
       <div className="preset-bar-head">
         <h2>Preset</h2>
         <span className="hint">
-          {presets.length} preset · {themedCount} có theme · {fixedCount} màu cố định
+          {query.trim()
+            ? `${shown.length}/${presets.length} preset khớp “${query.trim()}”`
+            : `${presets.length} preset · ${themedCount} có theme · ${fixedCount} màu cố định`}
+        </span>
+        <span className="preset-search">
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Tìm preset theo tên…"
+            aria-label="Tìm preset theo tên"
+          />
+          {query ? (
+            <button className="ghost icon-btn" onClick={() => setQuery("")} title="Xoá bộ lọc" aria-label="Xoá bộ lọc">
+              ✕
+            </button>
+          ) : null}
         </span>
         <span className="spacer" />
         <span className="count-picker" role="group" aria-label="Số card hiển thị cùng lúc">
@@ -332,9 +364,14 @@ export default function PresetCarousel({
       {!collapsed ? (
         <>
           <div className="preset-carousel">
+            {visible.length === 0 ? (
+              <p className="hint" style={{ padding: "18px 6px" }}>
+                Không có preset nào khớp “{query.trim()}” — xoá chữ trong ô tìm kiếm để hiện lại toàn bộ.
+              </p>
+            ) : null}
             {visible.map((p) => {
               const active = p.id === selectedId;
-              const activeTheme = active ? p.themes?.find((t) => t.id === themeId) ?? p.themes?.[0] ?? null : null;
+              const activeTheme = active ? p.themes?.find((t) => t.id === themeId) ?? null : null;
               return (
                 <article
                   key={p.id}
@@ -379,10 +416,21 @@ export default function PresetCarousel({
                       <div className="theme-row" onClick={(e) => e.stopPropagation()}>
                         <label>Theme</label>
                         <div className="chips">
+                          <button
+                            key="__auto__"
+                            className={`chip${active && !themeId ? " active" : ""}`}
+                            title="Tự động xoay màu/vỏ chống trùng lặp giữa các video"
+                            onClick={() => {
+                              onSelect(p, null);
+                              onThemeChange(null);
+                            }}
+                          >
+                            ✦ Tự động
+                          </button>
                           {p.themes.map((t) => (
                             <button
                               key={t.id}
-                              className={`chip${active && (themeId ?? p.themes?.[0]?.id) === t.id ? " active" : ""}`}
+                              className={`chip${active && themeId === t.id ? " active" : ""}`}
                               title={t.note ? `${t.name || t.id} — ${t.note}` : t.name || t.id}
                               onClick={() => {
                                 onSelect(p, t);

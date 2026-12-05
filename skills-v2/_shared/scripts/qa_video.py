@@ -249,6 +249,8 @@ ENGINE_NATIVE_PRESETS = {
     "stickman-stage-pan",
     "aigeek-blueprint",
     "explained-fdi-timeline",
+    "finpath-editorial-9x16",
+    "illustrated-geo-route",
 }
 
 

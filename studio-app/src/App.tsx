@@ -6,7 +6,7 @@ import VoiceStudio from "./components/VoiceStudio";
 import MuseConnect from "./components/MuseConnect";
 import ServerSettings from "./components/ServerSettings";
 import { mergeServerPresets, PRESETS, VOICES, type Preset, type ThemeOption, type Voice } from "./data/catalog";
-import { api, displayPath, type PathsInfo, type VideoItem } from "./lib/api";
+import { api, displayPath, fmtSize, type FolderScanResult, type PathsInfo, type VideoItem } from "./lib/api";
 import RuntimeGate from "./components/RuntimeSetup";
 import { runSummaryText, usePipeline, type RunSummary } from "./lib/pipeline";
 
@@ -20,7 +20,7 @@ const LS_THEME = "vidskill.theme";
 // v2: cache lưu RESPONSE THÔ của server (không lưu kết quả đã gộp) để mỗi lần
 // mở app merge lại từ catalog đóng gói — cache cũ lưu danh sách đã gộp (tụt còn
 // 3 preset + chip theme rỗng) không khóa được danh mục nữa.
-const LS_PRESETS_CACHE = "vidskill.presetsCache.v2";
+const LS_PRESETS_CACHE = "vidskill.presetsCache.v3";
 // v2: đổi key để chiều cao lớn đã lưu ở bản cũ không áp sang mặc định mới (chỉ hiện 1 dòng giọng)
 const LS_VOICE_H = "vidskill.voiceHeight.v2";
 /** Tiền tố key localStorage lưu tổng kết lượt chạy gần nhất, theo đường dẫn thư mục dự án. */
@@ -118,6 +118,52 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
     void loadSteps(slug);
   }, [slug, loadSteps]);
   const handledRunRef = useRef<RunSummary | null>(null);
+
+  // ---------- hỏi–đáp dữ liệu thiếu họ Bds ----------
+  /** Dự án đang chờ user trả lời dữ liệu thiếu trong chat (trạng thái bền ở
+   *  bds_state.json phía runner — nạp lại mỗi khi đổi dự án). */
+  const [bdsWait, setBdsWait] = useState(false);
+  const bdsWaitRef = useRef(false);
+  bdsWaitRef.current = bdsWait;
+  const messagesRef = useRef<ChatMsg[]>([]);
+  messagesRef.current = messages;
+  /** Câu lệnh Create do chat tự do tổng hợp, đang chờ user xác nhận. */
+  const chatCreateRef = useRef<string | null>(null);
+  /** Bảng quét thư mục video gần nhất (số thứ tự → file) để "dùng file số N" tra lại. */
+  const folderScanRef = useRef<{ folder: string; files: { index: number; name: string; path: string }[] } | null>(null);
+  useEffect(() => {
+    if (!slug) {
+      setBdsWait(false);
+      return;
+    }
+    let on = true;
+    api
+      .aiBdsStatus(slug)
+      .then((s) => {
+        if (on) setBdsWait(!!s?.awaiting);
+      })
+      .catch(() => {});
+    return () => {
+      on = false;
+    };
+  }, [slug]);
+
+  /** Bắt đầu dây chuyền từ bước đầu của họ dự án (họ Bds: `engine`). */
+  const startChain = useCallback(
+    async (targetSlug: string, themeForRun: string | null) => {
+      const famSteps = await pipe.loadSteps(targetSlug);
+      const firstStep = famSteps?.[0]?.id ?? "voiceover";
+      const { id: rid, error: runErr } = await pipe.run({
+        step: firstStep,
+        slug: targetSlug,
+        chain: true,
+        quality: "standard",
+        theme: themeForRun,
+      });
+      return { rid, runErr, firstStep };
+    },
+    [pipe],
+  );
 
   // Mở dự án nào thì nạp tổng kết lượt chạy gần nhất của đúng dự án đó.
   useEffect(() => {
@@ -459,8 +505,9 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
   const send = useCallback(async () => {
     // Chốt chặn gửi trùng: đang soạn/dựng thì ô chat khoá, send() cũng không vào.
     if (busy || pipe.busy) return;
-    const text = draft.trim();
-    if (!text) return;
+    const text0 = draft.trim();
+    if (!text0) return;
+    let text = text0;
     setMessages((m) => [...m, newMsg("user", text)]);
     setDraft("");
     setBusy(true);
@@ -468,22 +515,294 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
     const addLine = (t: string, kind: ProgressLine["kind"]) =>
       setProgress((p) => [...p, { id: Math.random().toString(36).slice(2, 9), text: t, kind }]);
 
-    // Đã có dự án + tin nhắn không mở đầu bằng tiền tố tạo "A," → yêu cầu sửa
-    // qua Edit Agent (chỉ nạp storyboard hiện tại, không nạp SKILL.md).
-    if (slug && !/^a\s*,/i.test(text)) {
+    // Dự án họ Bds đang chờ trả lời dữ liệu thiếu: tin nhắn này là CÂU TRẢ
+    // LỜI (dán nguyên tin rao cũng được), không đẩy sang Edit Agent.
+    if (slug && bdsWaitRef.current) {
       try {
-        addLine("• Gửi yêu cầu sửa cho Edit Agent…", "step");
-        const res = await api.aiEditProject(slug, text);
-        res.summary.forEach((line) => addLine(line, "ok"));
+        addLine("• Đang bóc tách dữ liệu anh vừa gửi vào INPUT.md…", "step");
+        const res = await api.aiBdsAnswer(slug, text);
+        const filledLines = Object.entries(res.filled_fields ?? {}).map(([k, v]) => `- ${k}: ${v}`);
+        if (res.places_added?.length) {
+          filledLines.push(`- Địa điểm xung quanh: ${res.places_added.join(", ")}`);
+        }
+        if (res.voice) {
+          await api.writeVoiceChoice(res.voice).catch(() => {});
+          filledLines.push(`- Giọng đọc: ${res.voice}`);
+        }
+        const filledText = filledLines.length ? filledLines.join("\n") : "(chưa bóc tách được trường nào từ câu trả lời)";
+        if (res.awaiting) {
+          addLine("• Còn thiếu 'Vị trí lô đất' (tọa độ đọc được) — chờ anh bổ sung trong chat.", "step");
+          setMessages((m) => [
+            ...m,
+            newMsg(
+              "assistant",
+              `Đã ghi vào INPUT.md:\n\n${filledText}\n\nCòn thiếu mục bắt buộc để dựng bản đồ vệ tinh — anh bổ sung giúp em ngay trong chat:\n\n${(res.questions ?? []).join("\n")}`,
+            ),
+          ]);
+        } else {
+          setBdsWait(false);
+          addLine("✓ Đã đủ dữ kiện — bắt đầu dây chuyền dựng.", "ok");
+          setMessages((m) => [
+            ...m,
+            newMsg(
+              "assistant",
+              `Đã ghi vào INPUT.md:\n\n${filledText}\n\nĐã đủ dữ kiện — em bắt đầu dựng video **${slug}**, tiến độ chạy ở bảng Bước như thường lệ (tải các lớp ảnh vệ tinh, sinh giọng đọc, trộn nhạc, render).`,
+            ),
+          ]);
+          const { rid, runErr } = await startChain(slug, theme?.id ?? null);
+          if (!rid) {
+            addLine(`✗ Không bắt đầu được dây chuyền: ${runErr ?? "lỗi không rõ"}`, "err");
+            setMessages((m) => [
+              ...m,
+              newMsg("assistant", `Đã đủ dữ kiện nhưng **không bắt đầu được dây chuyền dựng**: ${runErr ?? "lỗi không rõ"}`, true),
+            ]);
+          }
+        }
+      } catch (e) {
+        addLine(`✗ ${String(e)}`, "err");
+        setMessages((m) => [...m, newMsg("assistant", `Không xử lý được câu trả lời: ${String(e)}`, true)]);
+      } finally {
+        setBusy(false);
+        setSendPhase(null);
+      }
+      return;
+    }
+
+    // Đọc cả thư mục video: tin nhắn chứa đường dẫn thư mục (kèm ý "đọc /
+    // quét thư mục" hoặc chỉ dán đúng đường dẫn) → runner quét từng file,
+    // STUDIO đăng bảng tổng hợp đánh số; bảng lưu vào folderScanRef +
+    // folder_scan.json phía backend để "dùng file số N" tra lại được.
+    const winPath =
+      text.match(/"([A-Za-z]:\\[^"\n]+?)"/)?.[1]?.trim() ??
+      text.match(/([A-Za-z]:\\[^\s"\n]+)/)?.[1]?.trim();
+    const isVideoPath = !!winPath && /\.(mp4|mov|mkv|webm|avi)$/i.test(winPath);
+    const barePath = !!winPath && text.replace(/["']/g, "").trim() === winPath;
+    if (winPath && !isVideoPath && (barePath || /(thư mục|folder|quét|đọc)/i.test(text))) {
+      try {
+        addLine(`• Đang đọc thư mục ${winPath}…`, "step");
+        setSendPhase("Đang đọc thư mục video");
+        const res: FolderScanResult = await api.aiFolderScan(winPath);
+        folderScanRef.current = {
+          folder: res.folder,
+          files: res.files.map((f) => ({ index: f.index, name: f.name, path: f.path })),
+        };
+        const rows = res.files.map((f) => {
+          const meta = [
+            f.duration ? `${f.duration} giây` : "chưa rõ độ dài",
+            f.resolution || "chưa rõ khung",
+            f.has_audio ? "có tiếng" : "không có tiếng",
+            fmtSize(f.size_bytes),
+          ].join(" · ");
+          let vis: string;
+          if (!f.vision_ok) {
+            vis = "chưa đọc được chữ/cảnh bằng AI thị giác lượt này";
+          } else if (f.vision_text || f.vision_scenes.length) {
+            vis = [
+              f.vision_text ? `chữ trên video: “${f.vision_text}”` : "",
+              f.vision_scenes.length ? `cảnh: ${f.vision_scenes.join("; ")}` : "",
+            ]
+              .filter(Boolean)
+              .join(" · ");
+          } else {
+            vis = "AI thị giác không thấy chữ hay cảnh nổi bật";
+          }
+          return `${f.index}. **${f.name}** — ${meta}\n   ${vis}`;
+        });
         setMessages((m) => [
           ...m,
           newMsg(
             "assistant",
-            `Đã sửa **${slug}**:\n\n${res.summary.map((l) => `- ${l}`).join("\n")}\n\nĐang dựng lại video…`,
+            `Đã đọc thư mục \`${res.folder}\`: **${res.total} video**${res.remaining ? ` — lượt này em đọc trước ${res.scanned} file đầu, còn ${res.remaining} file chưa đọc (mỗi lần tối đa 20 file; anh chia nhỏ thư mục nếu cần đọc nốt)` : ""}:\n\n${rows.join("\n")}\n\nMuốn dùng file nào làm video nguồn cho preset BĐS, anh nhắn **“dùng file số N”** — em chọn sẵn preset BĐS và điền câu lệnh tạo video với file đó làm nguồn.`,
           ),
         ]);
+      } catch (e) {
+        addLine(`✗ ${String(e)}`, "err");
+        setMessages((m) => [...m, newMsg("assistant", `Không đọc được thư mục: ${String(e)}`, true)]);
+      } finally {
+        setBusy(false);
+        setSendPhase(null);
+      }
+      return;
+    }
+
+    // Chọn file theo số thứ tự trong bảng quét thư mục gần nhất: tra đúng
+    // đường dẫn, chọn sẵn preset BĐS và điền câu lệnh Create (đường tạo
+    // video nguồn hiện có) vào ô nhập để user kiểm tra rồi bấm Gửi.
+    const pickMatch =
+      text.match(/^(?:dùng|chọn|lấy)\s+(?:file\s+)?(?:số\s+)?(\d{1,2})\b/i) ||
+      text.match(/^file\s+(?:số\s+)?(\d{1,2})\b/i);
+    if (pickMatch) {
+      const idx = parseInt(pickMatch[1], 10);
+      try {
+        let entry = folderScanRef.current?.files.find((f) => f.index === idx) ?? null;
+        if (!entry) {
+          const pk = await api.aiFolderPick(idx);
+          entry = { index: pk.index, name: pk.name, path: pk.path };
+        }
+        const bds = presets.find((pp) => pp.id === "bds-review-sales") ?? null;
+        if (bds && bds.id !== presetId) {
+          setPresetId(bds.id);
+          writeLS(LS_PRESET, bds.id);
+        }
+        const cmd = ["A", bds?.name ?? preset?.name ?? "", voice?.id ?? "Trúc Ly", "60 giây", `\"${entry.path}\"`]
+          .filter((s) => s !== "")
+          .join(", ");
+        setDraft(cmd);
+        requestAnimationFrame(() => {
+          const ta = document.querySelector<HTMLTextAreaElement>(".composer textarea");
+          ta?.focus();
+          ta?.setSelectionRange(ta.value.length, ta.value.length);
+        });
+        setMessages((m) => [
+          ...m,
+          newMsg(
+            "assistant",
+            `Đã chọn file số ${idx}: **${entry.name}**\n\`${entry.path}\`\n\nEm đã ${bds ? "chọn sẵn preset **bds-review-sales** và " : ""}điền câu lệnh tạo video với file này làm video nguồn vào ô chat — anh kiểm tra giọng/thời lượng trong câu lệnh rồi bấm **Gửi** để dựng.`,
+          ),
+        ]);
+      } catch (e) {
+        addLine(`✗ ${String(e)}`, "err");
+        setMessages((m) => [...m, newMsg("assistant", `Không chọn được file số ${idx}: ${String(e)}`, true)]);
+      } finally {
+        setBusy(false);
+        setSendPhase(null);
+      }
+      return;
+    }
+
+    // Chat tự do vừa đề xuất tạo video và đang chờ xác nhận: câu này mà là
+    // gật đầu thì chạy câu lệnh đã tổng hợp qua đường Create cũ; là từ chối
+    // thì huỷ đề xuất; là nội dung khác thì bỏ đề xuất, xử lý như thường.
+    if (chatCreateRef.current) {
+      if (/^(ok|ô kê|oke|đồng ý|chạy|chạy luôn|dựng|dựng luôn|làm luôn|ừ|được)([\s.!…]|$)/i.test(text)) {
+        text = chatCreateRef.current;
+        chatCreateRef.current = null;
+      } else if (/^(không|huỷ|hủy|thôi|đừng|khoan)/i.test(text)) {
+        chatCreateRef.current = null;
+        setMessages((m) => [
+          ...m,
+          newMsg("assistant", "Dạ, em huỷ đề xuất tạo video vừa rồi — chưa chạy gì cả. Anh cần làm video gì thì cứ nói em."),
+        ]);
+        setBusy(false);
+        setSendPhase(null);
+        return;
+      } else {
+        chatCreateRef.current = null;
+      }
+    }
+
+    // Phân biệt lệnh sửa rõ ràng với câu hỏi/thảo luận: có động từ sửa và
+    // không mang dạng câu hỏi → Edit Agent; còn lại → chat hội thoại tự do.
+    const isQuestion =
+      /(\?\s*$|^(sao|tại sao|vì sao|gì|nào|bao nhiêu|bao lâu|như thế nào|thế nào|khi nào|ở đâu|ai)\b|cho (em|anh) hỏi|giải thích|hướng dẫn)/i.test(text);
+    const isEditIntent =
+      !isQuestion && /(sửa|đổi|thay|thêm|bớt|xóa|xoá|cắt|chỉnh|tăng|giảm|zoom|phóng to|thu nhỏ)/i.test(text);
+    // Câu nêu trường + giá trị, không có động từ sửa — vd "giá 19 tỷ",
+    // "giá đúng là 19,5 tỷ", "đọc giá sai, 19 tỷ mới đúng" — cũng là yêu
+    // cầu sửa: đi đường Edit Agent tất định như lệnh sửa rõ ràng, không rơi
+    // xuống chat tự do (ở đó AI chỉ hứa sửa mà đường sửa không hề nhận).
+    const isFieldStatement =
+      /(giá|gia)\b[^.!?\n]{0,60}\d[\d.,]*\s*(tỷ|tỉ|triệu)/i.test(text) ||
+      /^\s*\d[\d.,]*\s*(tỷ|tỉ|triệu)(\s*đồng)?\s*[.!]?\s*$/i.test(text) ||
+      /(số lô|diện tích|số điện thoại)\b[^.!?\n]{0,30}\d/i.test(text);
+
+    // Chat hội thoại tự do qua AI router (mode `chat` của runner): hỏi đáp
+    // trả lời trực tiếp; ý định tạo video → đăng tóm tắt + chờ xác nhận;
+    // ý định sửa rõ ràng (intent.edit) → đi đường Edit Agent ngay.
+    const runChat = async () => {
+      try {
+        addLine("• Đang trò chuyện với AI qua router…", "step");
+        const history = messagesRef.current
+          .filter((mm) => mm.role === "user" || mm.role === "assistant")
+          .slice(-12)
+          .map((mm) => ({ role: mm.role, content: mm.text }));
+        const res = await api.aiChat(text, {
+          slug,
+          history,
+          preset: preset?.id ?? null,
+          voice: voice?.id ?? null,
+        });
+        if (res.intent?.type === "create") {
+          const it = res.intent;
+          const target = presets.find((pp) => pp.id === it.preset || pp.name === it.preset);
+          if (target && target.id !== presetId) {
+            setPresetId(target.id);
+            writeLS(LS_PRESET, target.id);
+          }
+          const presetSeg = target?.name ?? preset?.name ?? it.preset ?? "";
+          chatCreateRef.current = ["A", presetSeg, it.voice || voice?.id || "", it.seconds ? `${it.seconds} giây` : "", it.topic]
+            .filter((s) => s !== "")
+            .join(", ");
+          setMessages((m) => [
+            ...m,
+            newMsg(
+              "assistant",
+              `${res.reply}\n\n**Tóm tắt yêu cầu tạo video:**\n- Preset: ${presetSeg || "—"}\n- Giọng: ${it.voice || voice?.id || "—"}\n- Thời lượng: ${it.seconds ? `${it.seconds} giây` : "—"}\n- Chủ đề/nguồn: ${it.topic}\n\nAnh trả lời **"chạy"** để em bắt đầu dựng, hoặc **"huỷ"** để bỏ — em chưa chạy gì cho tới khi anh xác nhận.`,
+            ),
+          ]);
+        } else if (res.intent?.type === "edit" && slug) {
+          // Chỉ đăng MỘT phản hồi theo kết quả sửa thật: không đăng trước
+          // câu trả lời hội thoại của AI (nó chỉ là lời hứa "để em sửa"),
+          // vì nếu đường sửa áp không được sẽ thành hai câu mâu thuẫn.
+          try {
+            const er = await api.aiEditProject(slug, res.intent.instruction || text);
+            er.summary.forEach((line) => addLine(line, "ok"));
+            setMessages((m) => [
+              ...m,
+              newMsg(
+                "assistant",
+                `Đã sửa **${slug}**:\n\n${er.summary.map((l) => `- ${l}`).join("\n")}${er.rerun !== false ? "\n\nĐang dựng lại video…" : ""}`,
+              ),
+            ]);
+            if (er.rerun !== false) {
+              const { rid, runErr } = await startChain(slug, theme?.id ?? null);
+              if (!rid) {
+                addLine(`✗ Không bắt đầu được dây chuyền: ${runErr ?? "lỗi không rõ"}`, "err");
+              }
+            }
+          } catch (e) {
+            addLine(`✗ ${String(e)}`, "err");
+            setMessages((m) => [...m, newMsg("assistant", String(e), true)]);
+          }
+        } else {
+          setMessages((m) => [...m, newMsg("assistant", res.reply)]);
+        }
+      } catch (e) {
+        addLine(`✗ ${String(e)}`, "err");
+        setMessages((m) => [...m, newMsg("assistant", `Em chưa trò chuyện được lúc này: ${String(e)}`, true)]);
+      } finally {
+        setBusy(false);
+        setSendPhase(null);
+      }
+    };
+
+    // Đã có dự án + tin nhắn không mở đầu bằng tiền tố tạo "A," → yêu cầu sửa
+    // qua Edit Agent (chỉ nạp storyboard hiện tại, không nạp SKILL.md).
+    if (slug && !/^a\s*,/i.test(text) && (isEditIntent || isFieldStatement)) {
+      try {
+        addLine("• Gửi yêu cầu sửa cho Edit Agent…", "step");
+        const res = await api.aiEditProject(slug, text);
+        res.summary.forEach((line) => addLine(line, "ok"));
+        const willRerun = res.rerun !== false;
+        setMessages((m) => [
+          ...m,
+          newMsg(
+            "assistant",
+            willRerun
+              ? `Đã sửa **${slug}**:\n\n${res.summary.map((l) => `- ${l}`).join("\n")}\n\nĐang dựng lại video…`
+              : `Về yêu cầu sửa **${slug}**:\n\n${res.summary.map((l) => `- ${l}`).join("\n")}`,
+          ),
+        ]);
+        if (!willRerun) {
+          // Runner báo không có thay đổi cần dựng lại (vd yêu cầu engine
+          // chưa hỗ trợ) — summary đã nói rõ lý do, không chạy dây chuyền.
+          return;
+        }
+        // Bước bắt đầu = bước đầu của họ dự án (họ Bds chỉ có `engine`,
+        // không có `voiceover`) — backend từ chối bước ngoài danh sách họ.
+        const editSteps = await pipe.loadSteps(slug);
         const { id: rid, error: runErr } = await pipe.run({
-          step: "voiceover",
+          step: editSteps?.[0]?.id ?? "voiceover",
           slug,
           chain: true,
           quality: "standard",
@@ -508,9 +827,59 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
       return;
     }
 
+    // Có dự án nhưng không phải lệnh sửa rõ ràng → chat hội thoại tự do.
+    if (slug && !/^a\s*,/i.test(text)) {
+      await runChat();
+      return;
+    }
+    // Chưa có dự án + không phải câu lệnh "A," → chat hội thoại tự do.
+    if (!slug && !/^a\s*,/i.test(text)) {
+      await runChat();
+      return;
+    }
+
     try {
       const parsed = await api.parseCommand(text);
-      const topic = parsed.topic || "";
+      // Preset hiệu lực của lượt tạo này = preset CÂU LỆNH nêu tên (theo id
+      // hoặc tên hiển thị), không phải presetId đang giữ trong state: state
+      // đó sống qua các phiên (localStorage) và bị luồng khác ghi đè (vd
+      // chọn file sau khi quét thư mục tự chọn preset BĐS), nên đã có ca
+      // user đang xem card Finpath mà Create lại scaffold bds-review-sales.
+      // Câu lệnh nêu preset không tra được → dừng và báo rõ, không lùi về
+      // preset đang chọn một cách im lặng.
+      let effPreset: Preset | null = preset;
+      if (parsed.preset) {
+        const wanted = parsed.preset.trim().toLowerCase();
+        const found =
+          presets.find((pp) => pp.id.toLowerCase() === wanted || pp.name.toLowerCase() === wanted) ?? null;
+        if (!found) {
+          addLine(`✗ Không tra được preset “${parsed.preset}” trong danh sách preset.`, "err");
+          setMessages((m) => [
+            ...m,
+            newMsg(
+              "assistant",
+              `Câu lệnh nêu preset **${parsed.preset}** nhưng em không tra được preset này trong danh sách hiện có — em dừng ở đây, không tự thay bằng preset khác. Anh chọn lại card preset rồi gửi lại giúp em.`,
+              true,
+            ),
+          ]);
+          setBusy(false);
+          setSendPhase(null);
+          return;
+        }
+        effPreset = found;
+        if (found.id !== presetId) {
+          setPresetId(found.id);
+          writeLS(LS_PRESET, found.id);
+        }
+      }
+      const effTheme: ThemeOption | null =
+        effPreset && preset && effPreset.id === preset.id ? theme : effPreset?.themes?.[0] ?? null;
+      const isBds = (effPreset?.id ?? "") === "bds-review-sales";
+      let topic = parsed.topic || "";
+      // Lệnh ngắn họ Bds kiểu `A, bds, 2 phút, "F:\\...\\video.mp4"`:
+      // parse_command không tách được chủ đề (đường dẫn bị gán nhầm vào ô
+      // giọng) — lấy cả câu lệnh làm chủ đề để runner tìm thấy video nguồn.
+      if (isBds && !topic) topic = text;
       if (!topic) {
         addLine("✗ Chưa có chủ đề — gõ chủ đề sau dấu phẩy cuối cùng.", "err");
         setMessages((m) => [
@@ -528,11 +897,21 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
       const targetSlug = slug ?? (await api.makeSlug(topic));
       addLine(`• Chủ đề: ${topic}`, "step");
       addLine(`• Dự án: ${targetSlug}`, "dim");
+      if (isBds) {
+        const vm = text.match(/[A-Za-z]:\\[^\s"']+?\.(?:mp4|mov|mkv|webm)/i);
+        setMessages((m) => [
+          ...m,
+          newMsg(
+            "assistant",
+            `Em đã nhận lựa chọn: **Cách A**, preset **bds-review-sales** (9:16), thời lượng ~${parsed.seconds ?? 60} giây${vm ? `, nguồn \`${vm[0]}\`` : ""}.`,
+          ),
+        ]);
+      }
 
       // Tạo thư mục dự án từ template của preset (nếu chưa có).
       if (!slug) {
         setSendPhase("Đang tạo dự án");
-        const skill = preset?.id ?? "explained-vox-cards";
+        const skill = effPreset?.id ?? "explained-vox-cards";
         addLine(`• Tạo dự án từ preset “${skill}”…`, "dim");
         // `new-project` chỉ nhận theme khi preset có thư mục themes/; theme Vox là của
         // cards.py nên để backend tự bỏ qua (skill_has_themes) và truyền ở bước cards.
@@ -541,8 +920,10 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
         addLine(`✓ Đã tạo ${sc.project}`, "ok");
       }
 
-      // Bước đầu tiên luôn là giọng đọc; nếu chưa có script.json thì báo rõ.
-      const voiceId = parsed.voice ?? voice?.id ?? "Trúc Ly";
+      // Giọng đọc của dự án (họ Bds ghi vào INPUT.md; họ khác dùng ở bước voiceover).
+      // parse_command có thể gán nhầm đường dẫn file vào ô giọng (lệnh ngắn họ Bds) — bỏ qua giá trị trông như đường dẫn.
+      const parsedVoice = parsed.voice && !/[\\/:]/.test(parsed.voice) ? parsed.voice : undefined;
+      const voiceId = parsedVoice ?? voice?.id ?? "Trúc Ly";
       addLine(`• Giọng đọc: ${voiceId}`, "dim");
 
       // Soạn script.json + storyboard.json TRƯỚC khi sinh giọng: build_voiceover.py
@@ -555,10 +936,13 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
       let nCau = 0;
       let nBeat = 0;
       let estSeconds = 0;
-      let usedTheme = theme?.id ?? "vox-yellow";
+      let usedTheme = effTheme?.id ?? "vox-yellow";
+      let bdsAwaiting = false;
+      let bdsQuestions: string[] = [];
+      let bdsAnalysisLines: string[] = [];
       if (srv?.has_key) {
         const ai = await api.aiDraftScript(topic, targetSlug, {
-          preset: preset?.id ?? "explained-vox-cards",
+          preset: effPreset?.id ?? "explained-vox-cards",
           theme: usedTheme,
           voice: voiceId,
           seconds: parsed.seconds ?? 60,
@@ -567,6 +951,11 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
         nBeat = ai.beats;
         estSeconds = Math.round(nCau * 4.5);
         ai.notes.forEach((n) => addLine(`• ${n}`, "dim"));
+        if (ai.bds) {
+          bdsAwaiting = !!ai.bds.awaiting;
+          bdsQuestions = ai.bds.questions ?? [];
+          bdsAnalysisLines = ai.bds.analysis_lines ?? [];
+        }
       } else {
         const dr = await api.draftScript(topic, targetSlug, {
           seconds: parsed.seconds ?? 60,
@@ -579,6 +968,20 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
         usedTheme = dr.storyboard.theme;
       }
       addLine(`✓ ${nCau} câu · ~${estSeconds}s · ${nBeat} beat · theme ${usedTheme}`, "ok");
+      // Họ Bds còn thiếu trường bắt buộc (tọa độ lô đất): KHÔNG khởi động dây
+      // chuyền (trước đây vẫn bấm chạy → engine chết ở bước kiểm tra sau ~2
+      // giây) — STUDIO đăng câu hỏi 6 mục trong chat và chờ trả lời.
+      if (bdsAwaiting) {
+        setBdsWait(true);
+        addLine("• Còn thiếu dữ liệu bắt buộc — STUDIO hỏi trong chat, chưa khởi động dây chuyền.", "step");
+        setMessages((m) => [
+          ...m,
+          newMsg(
+            "assistant",
+            `${bdsAnalysisLines.length ? bdsAnalysisLines.join("\n") + "\n\n" : ""}Để dựng được bản đồ vệ tinh và nội dung chuẩn (không bịa số liệu), anh gửi giúp em các thông tin còn thiếu (thiếu mục nào em sẽ bỏ phần đó):\n\n${bdsQuestions.join("\n")}\n\nAnh cứ trả lời tự do ngay trong ô chat này — dán nguyên văn tin rao bán cũng được, em tự bóc tách vào bảng nhập liệu.`,
+          ),
+        ]);
+      } else {
       // Video cũ dùng cùng slug: xoá vo.wav/timing/mix/index.html để không trộn câu cũ.
       if (slug) {
         const cl = await api.cleanProject(targetSlug);
@@ -587,8 +990,18 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
         }
       }
 
+      // Bước bắt đầu = bước đầu tiên trong danh sách bước của họ dự án:
+      // họ cards/stickman/blueprint bắt đầu ở `voiceover`, họ Bds
+      // (bds-review-sales) chỉ có một bước `engine` — gửi `voiceover`
+      // cho họ Bds bị backend từ chối "Bước không hợp lệ: voiceover".
+      const famSteps = await pipe.loadSteps(targetSlug);
+      const firstStep = famSteps?.[0]?.id ?? "voiceover";
+      const draftDesc =
+        firstStep === "engine" && nCau === 0
+          ? "Bảng nhập liệu INPUT.md đã soạn xong"
+          : `Kịch bản đã soạn xong (${nCau} câu)`;
       const { id: rid, error: runErr } = await pipe.run({
-        step: "voiceover",
+        step: firstStep,
         slug: targetSlug,
         chain: true,
         quality: "standard",
@@ -600,7 +1013,7 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
           ...m,
           newMsg(
             "assistant",
-            `Kịch bản đã soạn xong (${nCau} câu) nhưng **không bắt đầu được dây chuyền dựng**: ${runErr ?? "lỗi không rõ"}`,
+            `${draftDesc} nhưng **không bắt đầu được dây chuyền dựng**: ${runErr ?? "lỗi không rõ"}`,
             true,
           ),
         ]);
@@ -611,8 +1024,8 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
           ...m,
           newMsg(
             "assistant",
-            `Đang dựng **${targetSlug}** với preset *${preset?.name ?? "Vox Cards"}*` +
-              `${theme ? ` (theme ${theme.name})` : ""}, giọng **${voiceId}**.\n\n` +
+            `Đang dựng **${targetSlug}** với preset *${effPreset?.name ?? "Vox Cards"}*` +
+              `${effTheme ? ` (theme ${effTheme.name})` : ""}, giọng **${voiceId}**.\n\n` +
               `Kịch bản: **${nCau} câu** · ~${estSeconds}s · ` +
               `**${nBeat} beat** (${usedTheme}).\n\n` +
               "Dây chuyền chạy các bước ở bảng Bước; bấm ▸ ở từng bước để xem log, ✕ Huỷ để dừng.\n\n" +
@@ -622,6 +1035,7 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
           ),
         ]);
       }
+      }
     } catch (e) {
       addLine(`✗ ${String(e)}`, "err");
       setMessages((m) => [...m, newMsg("assistant", `Không chạy được: ${String(e)}`, true)]);
@@ -629,12 +1043,16 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
       setBusy(false);
       setSendPhase(null);
     }
-  }, [busy, draft, pipe, preset, slug, theme, voice, toast]);
+  }, [busy, draft, pipe, preset, slug, theme, voice, toast, startChain]);
 
   const newSession = useCallback(() => {
     setMessages([]);
     setProgress([]);
     setDraft("");
+    chatCreateRef.current = null;
+    folderScanRef.current = null;
+    bdsWaitRef.current = false;
+    setBdsWait(false);
     setSlug(null);
     pipe.reset();
     toast("Đã mở phiên chat mới");
@@ -854,10 +1272,14 @@ function StudioShell({ onKeyLock }: { onKeyLock: () => void }) {
           themeId={theme?.id ?? null}
           onSelect={selectPreset}
           onThemeChange={changeTheme}
-          onPushToChat={() => pushToChat("")}
+          onPushToChat={() => {
+            newSession();
+            pushToChat("");
+          }}
           canPush={!!preset}
           repoPath={paths?.repo ?? null}
           thumbVersion={thumbVersion}
+          onExpand={() => void reloadShowreels(false)}
         />
 
         <div className="panels" style={{ ["--split" as string]: `${split}fr`, ["--split-b" as string]: `${100 - split}fr` }}>

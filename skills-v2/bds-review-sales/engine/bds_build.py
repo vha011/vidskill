@@ -334,7 +334,9 @@ def stage_motion(sb, views, wins, arrivals):
 def plan_svg(plan, uid):
     if not plan or (not plan.get("lots") and not plan.get("frontage_m")):
         return "", 0, 0
-    n = int(plan.get("lots", 1))
+    n = int(plan.get("lots", 0) or 0)
+    if n <= 0:
+        return "", 0, 0
     rows = max(1, int(plan.get("rows", 1 if n == 1 else 2)))
     per = math.ceil(n / rows)
     f = float(plan.get("frontage_m", 5))
@@ -362,6 +364,8 @@ def plan_svg(plan, uid):
     lw = per * f
     hh = rows * dep + (rows - 1) * inner
     tw = lw + (road if side in ("left", "right") else 0)
+    if n <= 0:
+        return "", tw, hh
     x0, y0 = -tw / 2, -hh / 2
     lx = x0 + (road if side == "left" else 0)
     p = []

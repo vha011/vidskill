@@ -431,6 +431,13 @@ pub async fn runtime_manifest(state: &ServerState) -> Result<Value, String> {
         .await
 }
 
+/// Xoá phiên Thin Server đang giữ trong RAM — lần gọi `authed` kế tiếp sẽ
+/// kích hoạt lại từ đầu. Dùng khi fetch lỗi một lần để thử lại với phiên
+/// mới (phiên cũ có thể đã hỏng sau khi server restart).
+pub fn reset_session(state: &ServerState) {
+    *state.session.lock().unwrap() = None;
+}
+
 /// Lấy skill đã giải mã cho một preset. Bản rõ chỉ tồn tại trong RAM
 /// (Zeroizing) và được truyền thẳng sang Python qua stdin — không qua
 /// frontend, không ghi đĩa.

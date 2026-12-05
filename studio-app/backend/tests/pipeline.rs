@@ -8,7 +8,7 @@ use vidskill_studio_lib::testing::{
     invocation_for_test, new_project_invocation_for_test, parse_command_for_test,
     precheck_for_test, project_preset_for_test, record_project_preset_for_test,
     slugify_for_test, step_args_for_test, steps_for_project_for_test, steps_for_test,
-    valid_slug_for_test, PathsForTest,
+    unique_slug_for_test, valid_slug_for_test, PathsForTest,
 };
 
 /// Dựng `PathsForTest` với cấu trúc thư mục tối thiểu (không cần repo thật).
@@ -122,6 +122,18 @@ fn slug_bo_dau_tieng_viet() {
     assert_eq!(slugify_for_test("Đường lên Điện Biên Phủ"), "duong-len-dien-bien-phu");
     assert_eq!(slugify_for_test("  Giá vàng tăng 20%  "), "gia-vang-tang-20");
     assert_eq!(slugify_for_test("Chip AI & Đài Loan"), "chip-ai-dai-loan");
+}
+
+#[test]
+fn unique_slug_tu_tang_hau_to_khi_trung_thu_muc() {
+    let (_p, d) = tmp_paths("uniq-slug");
+    let out = d.join("output");
+    fs::create_dir_all(&out).unwrap();
+    assert_eq!(unique_slug_for_test(&out, "kinh-te-2027"), "kinh-te-2027");
+    fs::create_dir_all(out.join("kinh-te-2027")).unwrap();
+    assert_eq!(unique_slug_for_test(&out, "kinh-te-2027"), "kinh-te-2027-2");
+    fs::create_dir_all(out.join("kinh-te-2027-2")).unwrap();
+    assert_eq!(unique_slug_for_test(&out, "kinh-te-2027"), "kinh-te-2027-3");
 }
 
 #[test]
@@ -392,6 +404,114 @@ fn du_an_stickman_stage_pan_dung_stagepan_engine() {
 
     let inv = invocation_for_test(&p, "engine", &a).unwrap();
     assert!(inv.args[0].ends_with("stagepan_engine.py"));
+}
+
+#[test]
+fn du_an_finpath_dung_finpath_engine_va_3_buoc() {
+    let (p, d) = tmp_paths("finpath");
+    let a = step_args_for_test(&p, "demo-finpath");
+    fs::create_dir_all(a.project.join("assets")).unwrap();
+    record_project_preset_for_test(&a.project, "finpath-editorial-9x16");
+    fs::write(
+        a.project.join("storyboard.json"),
+        r#"{"slug":"demo-finpath","style":"finpath-classic","palette":"finpath-lime","scenes":[{"id":"s01","type":"title_card_slam","stage":"dark","voice_text":"Xin chào"}]}"#,
+    )
+    .unwrap();
+    fs::write(a.project.join("assets").join("vo.wav"), b"RIFF").unwrap();
+    stub_engine(&p, "finpath-editorial-9x16", "finpath_engine.py");
+
+    let ids: Vec<String> = steps_for_project_for_test(&a.project)
+        .into_iter()
+        .map(|(id, _)| id)
+        .collect();
+    assert_eq!(ids, vec!["voiceover", "engine", "qa"]);
+
+    let inv = invocation_for_test(&p, "engine", &a).unwrap();
+    assert!(inv.program.ends_with("python.exe"));
+    assert!(inv.args[0].ends_with("finpath_engine.py"));
+    assert_eq!(PathBuf::from(&inv.args[1]), a.project);
+    assert_eq!(inv.args[2], "render");
+    assert!(inv.args.contains(&"--fetch".to_string()));
+    let out = inv.args.iter().position(|x| x == "--out").unwrap();
+    assert_eq!(
+        PathBuf::from(&inv.args[out + 1]),
+        d.join("output/demo-finpath/demo-finpath.mp4")
+    );
+    let voice = inv.args.iter().position(|x| x == "--voice").unwrap();
+    assert_eq!(
+        PathBuf::from(&inv.args[voice + 1]),
+        a.project.join("assets").join("vo.wav")
+    );
+}
+
+#[test]
+fn du_an_georoute_dung_georoute_engine() {
+    let (p, _d) = tmp_paths("georoute-eng");
+    let a = step_args_for_test(&p, "demo-georoute");
+    fs::create_dir_all(a.project.join("assets")).unwrap();
+    record_project_preset_for_test(&a.project, "illustrated-geo-route");
+    fs::write(
+        a.project.join("storyboard.json"),
+        r#"{"slug":"demo-georoute","route_hubs":[],"beats":[{"focus":"overview","text":"Chào"}]}"#,
+    )
+    .unwrap();
+    fs::write(a.project.join("assets").join("vo.wav"), b"RIFF").unwrap();
+    stub_engine(&p, "illustrated-geo-route", "georoute_engine.py");
+
+    let ids: Vec<String> = steps_for_project_for_test(&a.project)
+        .into_iter()
+        .map(|(id, _)| id)
+        .collect();
+    assert_eq!(
+        ids,
+        vec!["voiceover", "mix", "assets", "engine", "package", "qa"]
+    );
+    let inv = invocation_for_test(&p, "engine", &a).unwrap();
+    assert!(inv.args[0].ends_with("georoute_engine.py"));
+}
+
+#[test]
+fn du_an_html_compiler_dung_bridge_va_engine_truoc_assets() {
+    let (p, _d) = tmp_paths("html-comp");
+    let a = step_args_for_test(&p, "demo-geostory");
+    fs::create_dir_all(a.project.join("assets")).unwrap();
+    record_project_preset_for_test(&a.project, "pro-geostory-9x16");
+    fs::write(
+        a.project.join("storyboard.json"),
+        r#"{"title":"Test","beats":[{"type":"sat_ring","caption":"Hi"}]}"#,
+    )
+    .unwrap();
+    fs::write(a.project.join("assets").join("vo.wav"), b"RIFF").unwrap();
+    fs::write(
+        p.repo
+            .join("skills-v2")
+            .join("_shared")
+            .join("scripts")
+            .join("html_compiler_bridge.py"),
+        "# stub\n",
+    )
+    .unwrap();
+
+    let ids: Vec<String> = steps_for_project_for_test(&a.project)
+        .into_iter()
+        .map(|(id, _)| id)
+        .collect();
+    assert_eq!(
+        ids,
+        vec![
+            "voiceover",
+            "mix",
+            "engine",
+            "assets",
+            "lint",
+            "render",
+            "package",
+            "qa"
+        ]
+    );
+    let inv = invocation_for_test(&p, "engine", &a).unwrap();
+    assert!(inv.args[0].ends_with("html_compiler_bridge.py"));
+    assert_eq!(inv.args[1], "pro-geostory-9x16");
 }
 
 #[test]

@@ -223,6 +223,67 @@ def _parse_pair(s):
     return parts[0] if parts else "", parts[1] if len(parts) > 1 else ""
 
 
+# ---------------------------------------------------------------- giá -> dạng chữ cho TTS
+
+_VI_ONES = ["không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín"]
+
+
+def _vi_under_1000(n):
+    if n < 10:
+        return _VI_ONES[n]
+    if n < 20:
+        return "mười" if n == 10 else "mười " + ("lăm" if n == 15 else _VI_ONES[n - 10])
+    if n < 100:
+        t, u = divmod(n, 10)
+        s = _VI_ONES[t] + " mươi"
+        if u == 0:
+            return s
+        if u == 1:
+            return s + " mốt"
+        if u == 5:
+            return s + " lăm"
+        return s + " " + _VI_ONES[u]
+    h, r = divmod(n, 100)
+    s = _VI_ONES[h] + " trăm"
+    if r == 0:
+        return s
+    if r < 10:
+        return s + " lẻ " + _VI_ONES[r]
+    return s + " " + _vi_under_1000(r)
+
+
+def _vi_amount(num):
+    m = re.fullmatch(r"(\d+)(?:[.,](\d+))?", num)
+    if not m or int(m.group(1)) > 999:
+        return None
+    words = _vi_under_1000(int(m.group(1)))
+    if m.group(2):
+        words += " phẩy " + " ".join(_VI_ONES[int(d)] for d in m.group(2))
+    return words
+
+
+def _say_money(value):
+    """Giá dạng số ('19,5 tỷ') -> dạng chữ cho câu đọc ('mười chín phẩy năm
+    tỷ đồng') để TTS đọc đúng; không nhận diện trọn vẹn thì giữ nguyên."""
+    t = " ".join(str(value or "").split())
+    if not t:
+        return t
+    low = fold(t)
+    segs = re.findall(r"(\d+(?:[.,]\d+)?)\s*(ty|trieu|nghin)\b", low)
+    rest = re.sub(r"\d+(?:[.,]\d+)?\s*(ty|trieu|nghin)\b", " ", low)
+    rest = re.sub(r"\b(dong|d)\b", " ", rest).strip(" .,")
+    if not segs or rest:
+        return t
+    unit_words = {"ty": "tỷ", "trieu": "triệu", "nghin": "nghìn"}
+    parts = []
+    for num, unit in segs:
+        w = _vi_amount(num)
+        if w is None:
+            return t
+        parts.append(f"{w} {unit_words[unit]}")
+    return " ".join(parts) + " đồng"
+
+
 # ---------------------------------------------------------------- bảng -> storyboard
 
 def build_storyboard(path, proj, style_override="", hook_override="", camera_override="", flow_override=""):
@@ -440,7 +501,8 @@ def build_storyboard(path, proj, style_override="", hook_override="", camera_ove
     pre_price = I("chu truoc gia", default="GIÁ BÁN:" if gia else "").upper()
     hook_say = []
     if gia:
-        lead = f"{sb['title']}, giá {gia}" if sb["title"] and not sb["title"].lower().startswith("review ") else f"Giá bán {gia}"
+        gia_say = _say_money(gia)
+        lead = f"{sb['title']}, giá {gia_say}" if sb["title"] and not sb["title"].lower().startswith("review ") else f"Giá bán {gia_say}"
         if phap_ly:
             lead += f", {_lower_first(phap_ly)}"
         hook_say.append(lead)

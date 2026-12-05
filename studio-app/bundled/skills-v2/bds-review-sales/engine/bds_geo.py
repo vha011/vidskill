@@ -286,7 +286,7 @@ def circle(ll, r_m, n=36):
 # ---------------------------------------------------------------- giải quyết storyboard -> geo.json
 
 def shape_id(spec):
-    keys = ("query", "place", "radius_m", "from", "to", "mode", "road", "river", "points")
+    keys = ("query", "place", "radius_m", "allow_circle", "from", "to", "mode", "road", "river", "points")
     sub = {k: spec[k] for k in keys if k in spec}
     return hashlib.sha1(json.dumps(sub, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:10]
 
@@ -311,12 +311,13 @@ def resolve_geo(sb, proj, log=print):
         ll = parse_coords(p.get("coords") or p.get("maps") or ([p["lat"], p["lon"]] if "lat" in p else None))
         if not ll:
             q = p.get("query") or p.get("name")
-            res = nominatim(q, site, float(p.get("max_km", 35))) if q else []
+            limit_km = float(p.get("max_km", 10))
+            res = nominatim(q, site, limit_km) if q else []
             if res:
                 ll = res[0]["_ll"]
                 log(f"  + {p.get('name', key)}: {ll[0]:.5f},{ll[1]:.5f} (cách lô {res[0]['_km']:.1f} km) ← {res[0]['display_name'][:70]}")
             else:
-                warn(f"Không tìm thấy '{q}' gần lô đất. Thêm tọa độ cho địa điểm '{key}' trong bảng.")
+                warn(f"Không tìm thấy '{q}' trong bán kính {limit_km:g} km quanh lô đất — đã bỏ địa điểm '{key}' (không dùng kết quả ở xa cho khớp tên). Anh bổ sung tọa độ hoặc khoảng cách thật cho địa điểm này trong bảng.")
                 continue
         geo["places"][key] = ll
 
@@ -335,16 +336,19 @@ def resolve_geo(sb, proj, log=print):
                         log(f"  + ranh giới '{a['query']}': {sum(len(p) for p in polys)} điểm")
                         break
             if not polys:
-                c = resolve_point(a.get("place"), sb, geo) if a.get("place") else None
-                if c is None and a.get("query"):
-                    res = nominatim(a["query"], site, float(a.get("max_km", 150)))
-                    c = res[0]["_ll"] if res else None
-                if c:
-                    polys = [circle(c, float(a.get("radius_m", 600)))]
-                    if a.get("query"):
-                        warn(f"Không có ranh giới '{a['query']}' trên OSM, dùng vòng tròn {a.get('radius_m', 600)} m.")
+                if a.get("allow_circle"):
+                    c = resolve_point(a.get("place"), sb, geo) if a.get("place") else None
+                    if c is None and a.get("query"):
+                        res = nominatim(a["query"], site, float(a.get("max_km", 150)))
+                        c = res[0]["_ll"] if res else None
+                    if c:
+                        polys = [circle(c, float(a.get("radius_m", 600)))]
+                        if a.get("query"):
+                            warn(f"Không có ranh giới '{a['query']}' trên OSM, dùng vòng tròn {a.get('radius_m', 600)} m (allow_circle).")
+                    elif a.get("query"):
+                        warn(f"Bỏ vùng '{a['query']}' (không tìm thấy).")
                 elif a.get("query"):
-                    warn(f"Bỏ vùng '{a['query']}' (không tìm thấy).")
+                    warn(f"Không có ranh giới thật cho '{a['query']}' trên OSM — không vẽ vòng tròn giả, chỉ hiện ghim/nhãn điểm.")
             if polys:
                 geo["shapes"][sid] = {"polys": polys}
         for ln in sc.get("lines", []) or []:
@@ -406,21 +410,65 @@ def _tile_path(src, z, x, y):
     return os.path.join(CACHE, src, str(z), str(x), f"{y}.jpg")
 
 
-def fetch_tile(z, x, y):
-    # Clarity thường ít mây hơn bản chuẩn; thiếu ô thì lấy bản chuẩn
-    for src, url in TILE_SOURCES:
-        p = _tile_path(src, z, x, y)
-        if os.path.exists(p):
-            if os.path.getsize(p) > 0:
+def _valid_jpeg(raw):
+    return bool(raw) and len(raw) >= 500 and raw[:2] == b"\xff\xd8" and raw[-2:] == b"\xff\xd9"
+
+
+def _fetch_tile_src(src, url, z, x, y):
+    p = _tile_path(src, z, x, y)
+    nf = p + ".404"
+    if os.path.exists(p):
+        if os.path.getsize(p) >= 500:
+            try:
+                with open(p, "rb") as f:
+                    raw = f.read()
+                if _valid_jpeg(raw):
+                    return p
+            except OSError:
+                pass
+        try:
+            os.remove(p)
+        except OSError:
+            pass
+    if os.path.exists(nf):
+        return None
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    u = url.format(z=z, x=x, y=y)
+    for attempt in range(3):
+        try:
+            req = urllib.request.Request(u, headers={"User-Agent": UA})
+            with urllib.request.urlopen(req, timeout=25) as r:
+                raw = r.read()
+            if _valid_jpeg(raw):
+                with open(p, "wb") as f:
+                    f.write(raw)
                 return p
-            continue
-        os.makedirs(os.path.dirname(p), exist_ok=True)
-        raw = _get(url.format(z=z, x=x, y=y), timeout=20, retries=2)
-        if raw and raw[:2] == b"\xff\xd8":
-            open(p, "wb").write(raw)
-            return p
-        open(p, "wb").close()  # đánh dấu "không có ảnh" để khỏi tải lại
+        except urllib.error.HTTPError as e:
+            if e.code in (400, 404):
+                open(nf, "wb").close()  # chỉ đánh dấu 404 thật, không khóa lỗi mạng tạm
+                return None
+        except Exception:
+            pass
+        time.sleep(1.2 * (attempt + 1))
     return None
+
+
+def fetch_tile(z, x, y):
+    for src, url in TILE_SOURCES:
+        p = _fetch_tile_src(src, url, z, x, y)
+        if p:
+            return p
+    return None
+
+
+def _fetch_grid_consistent(coords):
+    """Tải toàn bộ lưới ô từ cùng một nguồn và đủ 100% ô, tránh ghép lệch màu hoặc ô trống."""
+    for src, url in TILE_SOURCES:
+        with ThreadPoolExecutor(8) as ex:
+            paths = list(ex.map(lambda t: _fetch_tile_src(src, url, *t), coords))
+        if all(paths):
+            return src, paths
+    return None, None
 
 
 def _filler():
@@ -461,17 +509,15 @@ def build_layers(proj, views, site, log=print):
         x0 = int(math.floor(cx * n - LAYER_COLS / 2))
         y0 = int(math.floor(cy * n - LAYER_ROWS / 2))
         coords = [(L, x0 + i, y0 + j) for j in range(LAYER_ROWS) for i in range(LAYER_COLS)]
-        with ThreadPoolExecutor(8) as ex:
-            paths = list(ex.map(lambda t: fetch_tile(*t), coords))
-        missing = sum(1 for p in paths if not p)
-        if missing > len(paths) * 0.25:
-            log(f"  - bỏ tầng z{L}: Esri chưa có ảnh ({missing}/{len(paths)} ô trống)")
+        src, paths = _fetch_grid_consistent(coords)
+        if not paths:
+            log(f"  - bỏ tầng z{L}: chưa tải đủ 100% ô ảnh vệ tinh đồng nhất")
             continue
         out = os.path.join(outdir, f"L{L}.jpg")
         stitch(paths, LAYER_COLS, LAYER_ROWS, out)
         layers.append({"L": L, "x0": x0, "y0": y0, "cols": LAYER_COLS, "rows": LAYER_ROWS,
                        "src": f"assets/geo/L{L}.jpg"})
-        log(f"  + tầng z{L}: {len(paths) - missing}/{len(paths)} ô")
+        log(f"  + tầng z{L} ({src}): {len(paths)}/{len(paths)} ô")
     return layers
 
 
@@ -481,8 +527,9 @@ def make_thumb(proj, key, ll, z=17):
     fx, fy = to_norm(*ll)
     px, py = fx * n * 256, fy * n * 256
     x0, y0 = int(px // 256) - 1, int(py // 256) - 1
-    paths = [fetch_tile(z, x0 + i, y0 + j) for j in range(3) for i in range(3)]
-    if sum(1 for p in paths if p) < 6:
+    coords = [(z, x0 + i, y0 + j) for j in range(3) for i in range(3)]
+    _, paths = _fetch_grid_consistent(coords)
+    if not paths:
         return None
     out = os.path.join(proj, "assets", "geo", f"thumb_{re.sub(r'[^a-z0-9_-]', '_', key.lower())}.jpg")
     cx, cy = int(px - x0 * 256), int(py - y0 * 256)

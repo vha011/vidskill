@@ -658,10 +658,16 @@ fn cancel_step(app: tauri::AppHandle, run_id: String) -> bool {
     r.cancel(&run_id)
 }
 
-/// Sinh slug từ chủ đề (dùng cho nút "Tạo dự án").
+/// Sinh slug từ chủ đề (dùng cho nút "Tạo dự án"); tự thêm hậu tố `-2`, `-3`...
+/// nếu thư mục cùng slug đã tồn tại trong OUTPUT để tạo được nhiều video khác nhau
+/// cho cùng một chủ đề mà không lỗi trùng thư mục.
 #[tauri::command]
-fn make_slug(topic: String) -> String {
-    pipeline::slugify(&topic)
+fn make_slug(state: tauri::State<'_, Mutex<config::Paths>>, topic: String) -> String {
+    let base = pipeline::slugify(&topic);
+    if let Ok(p) = state.lock() {
+        return pipeline::unique_slug(&p.output, &base);
+    }
+    base
 }
 
 /// Tạo thư mục dự án mới từ template của preset (`new-project`).
@@ -687,13 +693,12 @@ async fn scaffold_project(
     if !pipeline::valid_slug(&slug) {
         return Err(format!("Slug không hợp lệ: “{slug}”."));
     }
-    if !p
-        .repo
-        .join("skills-v2")
-        .join(&skill)
-        .join("SKILL.md")
-        .is_file()
-    {
+    // Preset được coi là có khi thư mục của nó tồn tại trong skills-v2/.
+    // Không dùng SKILL.md làm dấu nhận diện: theo chính sách bảo vệ skill,
+    // SKILL.md không đóng gói theo app (chỉ sống trên Media Server) — đợt
+    // loại SKILL.md khỏi bundled đã làm dấu cũ mất sạch, khiến scaffold
+    // báo "không thấy preset" cho mọi preset dù thư mục còn nguyên.
+    if !p.repo.join("skills-v2").join(&skill).is_dir() {
         return Err(format!("Không thấy preset “{skill}” trong skills-v2/."));
     }
 
@@ -1231,6 +1236,8 @@ struct AiDraftResult {
     beats: usize,
     notes: Vec<String>,
     used_server_skill: bool,
+    /// Họ Bds: khối trạng thái hỏi–đáp dữ liệu thiếu do runner trả (nếu có).
+    bds: Option<serde_json::Value>,
 }
 
 /// Kết quả cầu AI cho luồng Edit (Chat): chỉ gồm các dòng tóm tắt diff do
@@ -1238,6 +1245,10 @@ struct AiDraftResult {
 #[derive(Serialize)]
 struct AiEditResult {
     summary: Vec<String>,
+    /// Frontend chỉ dựng lại video khi true. Edit họ Bds có yêu cầu engine
+    /// không hỗ trợ (vd zoom in/out trong từng cảnh) thì runner trả
+    /// rerun=false kèm dòng giải thích trong summary.
+    rerun: bool,
 }
 
 /// Chạy `antigravity_runner.py` với request JSON qua stdin, đọc object JSON
@@ -1315,11 +1326,33 @@ async fn ai_draft_script(
     let mut notes: Vec<String> = Vec::new();
     let mut skill_text: Option<zeroize::Zeroizing<String>> = None;
     if server_state.view().has_key {
+        // Mọi kết quả fetch (kèm mã lỗi HTTP thật) đều ghi vào
+        // `skill_fetch.log` trong thư mục dự án — trước đây lỗi chỉ hiện
+        // thoáng ở dòng notes trong chat nên không chẩn đoán lại được.
+        let fetch_log = project.join("skill_fetch.log");
         match server_client::fetch_skill(server_state.inner(), &preset, theme.as_deref()).await {
-            Ok(s) => skill_text = Some(s),
-            Err(e) => notes.push(format!(
-                "Media Server chưa có skill của preset này ({e}) — skill chỉ lấy từ Media Server, app không đọc skill local; runner dùng bản tất định."
-            )),
+            Ok(s) => {
+                let _ = std::fs::write(&fetch_log, format!("preset={preset} theme={} -> OK ({} ký tự)\n", theme.as_deref().unwrap_or_default(), s.len()));
+                skill_text = Some(s);
+            }
+            Err(e1) => {
+                // Thử lại đúng một lần với phiên mới: phiên/token cũ bắc qua
+                // lần restart server có thể khiến fetch gãy dù server khỏe.
+                server_client::reset_session(server_state.inner());
+                match server_client::fetch_skill(server_state.inner(), &preset, theme.as_deref()).await {
+                    Ok(s) => {
+                        let _ = std::fs::write(&fetch_log, format!("preset={preset} -> ERROR: {e1} | retry sau khi reset phiên -> OK ({} ký tự)\n", s.len()));
+                        notes.push("Media Server: lần lấy skill đầu lỗi, thử lại với phiên mới thì thành công.".to_string());
+                        skill_text = Some(s);
+                    }
+                    Err(e) => {
+                        let _ = std::fs::write(&fetch_log, format!("preset={preset} -> ERROR: {e1} | retry sau khi reset phiên -> ERROR: {e}\n"));
+                        notes.push(format!(
+                            "Media Server chưa có skill của preset này ({e}) — skill chỉ lấy từ Media Server, app không đọc skill local; runner dùng bản tất định."
+                        ));
+                    }
+                }
+            }
         }
     }
     let used_server_skill = skill_text.is_some();
@@ -1336,7 +1369,13 @@ async fn ai_draft_script(
         "project_dir": project.display().to_string(),
     });
     drop(skill_text);
-    let ai_env = server_state.ai_env();
+    let mut ai_env = server_state.ai_env();
+    if let Ok(dir) = app.path().app_config_dir() {
+        ai_env.push((
+            "VIDSKILL_VARIATION_DIR".to_string(),
+            dir.join("variation_history").display().to_string(),
+        ));
+    }
     let result = run_antigravity(&p, &request, &ai_env)?;
     if result["ok"].as_bool() != Some(true) {
         return Err(result["error"]
@@ -1355,7 +1394,67 @@ async fn ai_draft_script(
         beats: result["beats"].as_u64().unwrap_or(0) as usize,
         notes,
         used_server_skill,
+        bds: result.get("bds").cloned(),
     })
+}
+
+
+/// Họ Bds: trạng thái hỏi–đáp dữ liệu thiếu của dự án (runner đọc INPUT.md +
+/// bds_state.json). Frontend gọi khi mở dự án và sau khâu soạn: `awaiting`
+/// = còn thiếu trường bắt buộc → STUDIO hỏi trong chat, chưa chạy dây chuyền.
+#[tauri::command]
+async fn ai_bds_status(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, Mutex<config::Paths>>,
+    slug: String,
+) -> Result<serde_json::Value, String> {
+    let p = state.lock().map_err(|e| e.to_string())?.clone();
+    if !pipeline::valid_slug(&slug) {
+        return Err(format!("Slug không hợp lệ: “{slug}”."));
+    }
+    let project = pipeline::project_dir(&p, &slug);
+    if !project.is_dir() {
+        return Ok(serde_json::json!({"ok": true, "is_bds": false, "awaiting": false}));
+    }
+    let server_state = app.state::<server_client::ServerState>();
+    let ai_env = server_state.ai_env();
+    let request = serde_json::json!({
+        "mode": "bds_status",
+        "project_dir": project.display().to_string(),
+    });
+    run_antigravity(&p, &request, &ai_env)
+}
+
+/// Họ Bds: user trả lời dữ liệu thiếu ngay trong chat (văn bản tự do, kể cả
+/// dán nguyên tin rao) → runner bóc tách, điền INPUT.md, trả trạng thái mới.
+/// Đủ trường bắt buộc thì frontend tự khởi động bước engine.
+#[tauri::command]
+async fn ai_bds_answer(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, Mutex<config::Paths>>,
+    slug: String,
+    text: String,
+) -> Result<serde_json::Value, String> {
+    let p = state.lock().map_err(|e| e.to_string())?.clone();
+    if !pipeline::valid_slug(&slug) {
+        return Err(format!("Slug không hợp lệ: “{slug}”."));
+    }
+    let project = pipeline::project_dir(&p, &slug);
+    let server_state = app.state::<server_client::ServerState>();
+    let ai_env = server_state.ai_env();
+    let request = serde_json::json!({
+        "mode": "bds_answer",
+        "project_dir": project.display().to_string(),
+        "text": text,
+    });
+    let result = run_antigravity(&p, &request, &ai_env)?;
+    if result["ok"].as_bool() != Some(true) {
+        return Err(result["error"]
+            .as_str()
+            .unwrap_or("antigravity_runner.py thất bại")
+            .to_string());
+    }
+    Ok(result)
 }
 
 /// Edit (Chat): gửi storyboard + script hiện tại và yêu cầu sửa cho runner.
@@ -1375,6 +1474,32 @@ async fn ai_edit_project(
         return Err("Chưa có yêu cầu chỉnh sửa.".into());
     }
     let project = pipeline::project_dir(&p, &slug);
+    // Họ Bds: dự án KHÔNG có script.json — dữ liệu engine đọc nằm ở INPUT.md.
+    // Lệnh sửa đi mode `bds_edit` của runner (áp vào INPUT.md), không qua
+    // đường Edit storyboard của họ cards (đường cũ báo oan "chưa có script.json").
+    if pipeline::project_preset(&project).as_deref() == Some("bds-review-sales")
+        && project.join("INPUT.md").is_file()
+    {
+        let ai_env = app.state::<server_client::ServerState>().ai_env();
+        let request = serde_json::json!({
+            "mode": "bds_edit",
+            "instruction": instruction,
+            "project_dir": project.display().to_string(),
+        });
+        let result = run_antigravity(&p, &request, &ai_env)?;
+        if result["ok"].as_bool() != Some(true) {
+            return Err(result["error"]
+                .as_str()
+                .unwrap_or("Không thể xử lý yêu cầu sửa BDS")
+                .to_string());
+        }
+        let summary = result["summary"]
+            .as_array()
+            .map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect())
+            .unwrap_or_default();
+        let rerun = result["rerun"].as_bool().unwrap_or(false);
+        return Ok(AiEditResult { summary, rerun });
+    }
     let read_json = |name: &str| -> Result<serde_json::Value, String> {
         let raw = std::fs::read_to_string(project.join(name))
             .map_err(|_| format!("Dự án chưa có {name}"))?;
@@ -1399,7 +1524,115 @@ async fn ai_edit_project(
         .as_array()
         .map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect())
         .unwrap_or_default();
-    Ok(AiEditResult { summary })
+    Ok(AiEditResult { summary, rerun: true })
+}
+
+/// Chat hội thoại tự do qua AI router (mode `chat` của runner): system
+/// prompt + rào phạm vi nằm cố định trong runner; frontend chỉ gửi tin
+/// nhắn, lịch sử gần nhất và ngữ cảnh dự án đang mở. Skill KHÔNG đi qua
+/// luồng này.
+#[tauri::command]
+async fn ai_chat(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, Mutex<config::Paths>>,
+    slug: Option<String>,
+    text: String,
+    history: Vec<serde_json::Value>,
+    preset: Option<String>,
+    voice: Option<String>,
+) -> Result<serde_json::Value, String> {
+    let p = state.lock().map_err(|e| e.to_string())?.clone();
+    if text.trim().is_empty() {
+        return Err("Chưa có nội dung tin nhắn.".into());
+    }
+    let project_dir = slug
+        .as_deref()
+        .filter(|s| pipeline::valid_slug(s))
+        .map(|s| pipeline::project_dir(&p, s).display().to_string())
+        .unwrap_or_default();
+    let ai_env = app.state::<server_client::ServerState>().ai_env();
+    let request = serde_json::json!({
+        "mode": "chat",
+        "text": text,
+        "history": history,
+        "project_dir": project_dir,
+        "preset": preset.unwrap_or_default(),
+        "voice": voice.unwrap_or_default(),
+    });
+    let result = run_antigravity(&p, &request, &ai_env)?;
+    if result["ok"].as_bool() != Some(true) {
+        return Err(result["error"]
+            .as_str()
+            .unwrap_or("Không trò chuyện được lúc này")
+            .to_string());
+    }
+    Ok(result)
+}
+
+/// Đường dẫn file trạng thái quét thư mục video: bảng số thứ tự → đường
+/// dẫn file do runner ghi, nằm trong thư mục cấu hình app (cùng chỗ với
+/// server.json) để sống qua các lần mở app.
+fn folder_scan_state_path(app: &tauri::AppHandle) -> String {
+    let dir = app
+        .path()
+        .app_config_dir()
+        .unwrap_or_else(|_| PathBuf::from("."));
+    dir.join("folder_scan.json").display().to_string()
+}
+
+/// Chat: đọc cả thư mục video (runner mode `folder_scan`) — quét từng file
+/// video trong đúng thư mục user chỉ định: ffprobe (độ dài, độ phân giải,
+/// track tiếng, dung lượng) + trích frame + AI thị giác qua router đọc
+/// chữ/cảnh (best-effort). Frontend đăng bảng tổng hợp đánh số trong chat.
+#[tauri::command]
+async fn ai_folder_scan(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, Mutex<config::Paths>>,
+    path: String,
+) -> Result<serde_json::Value, String> {
+    let p = state.lock().map_err(|e| e.to_string())?.clone();
+    if path.trim().is_empty() {
+        return Err("Chưa có đường dẫn thư mục cần đọc.".into());
+    }
+    let ai_env = app.state::<server_client::ServerState>().ai_env();
+    let request = serde_json::json!({
+        "mode": "folder_scan",
+        "path": path,
+        "state_path": folder_scan_state_path(&app),
+    });
+    let result = run_antigravity(&p, &request, &ai_env)?;
+    if result["ok"].as_bool() != Some(true) {
+        return Err(result["error"]
+            .as_str()
+            .unwrap_or("Không đọc được thư mục video")
+            .to_string());
+    }
+    Ok(result)
+}
+
+/// Chat: tra đường dẫn của file số N trong bảng quét thư mục gần nhất
+/// (runner mode `folder_pick`, đọc folder_scan.json đã lưu bền).
+#[tauri::command]
+async fn ai_folder_pick(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, Mutex<config::Paths>>,
+    index: u32,
+) -> Result<serde_json::Value, String> {
+    let p = state.lock().map_err(|e| e.to_string())?.clone();
+    let ai_env = app.state::<server_client::ServerState>().ai_env();
+    let request = serde_json::json!({
+        "mode": "folder_pick",
+        "index": index,
+        "state_path": folder_scan_state_path(&app),
+    });
+    let result = run_antigravity(&p, &request, &ai_env)?;
+    if result["ok"].as_bool() != Some(true) {
+        return Err(result["error"]
+            .as_str()
+            .unwrap_or("Không tra được file trong bảng quét")
+            .to_string());
+    }
+    Ok(result)
 }
 
 /// Xoá kết quả dựng lần trước (vo.wav, timing.json, mix.wav, compositions/, index.html)
@@ -1522,6 +1755,11 @@ pub fn run() {    let paths = config::detect();
             server_client::server_ai_test,
             ai_draft_script,
             ai_edit_project,
+            ai_chat,
+            ai_bds_status,
+            ai_bds_answer,
+            ai_folder_scan,
+            ai_folder_pick,
             muse_connect::muse_status,
             muse_connect::muse_start,
             muse_connect::muse_open_login,
@@ -1684,6 +1922,11 @@ pub mod testing {
     /// Đọc preset đã ghi trong meta.json của dự án.
     pub fn project_preset_for_test(project: &std::path::Path) -> Option<String> {
         crate::pipeline::project_preset(project)
+    }
+
+    /// Sinh slug duy nhất không trùng thư mục đã tồn tại.
+    pub fn unique_slug_for_test(output_root: &std::path::Path, base: &str) -> String {
+        crate::pipeline::unique_slug(output_root, base)
     }
 
     /// Bỏ dấu tiếng Việt một ký tự.

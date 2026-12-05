@@ -84,6 +84,29 @@ pub const BLUEPRINT_STEPS: &[(&str, &str)] = &[
 /// bản đồ vệ tinh của preset này chỉ sinh báo động oan.
 pub const BDS_STEPS: &[(&str, &str)] = &[("engine", "Dựng video bất động sản")];
 
+/// Các bước của họ Finpath: `build_voiceover.py` sinh `assets/vo.wav` +
+/// `assets/timing.json`, sau đó `finpath_engine.py render --fetch` tự tải ảnh/bản đồ,
+/// render từng cảnh 9:16 có cache, trộn nhạc + SFX −14 LUFS và xuất MP4 trực tiếp.
+pub const FINPATH_STEPS: &[(&str, &str)] = &[
+    ("voiceover", "Sinh giọng đọc"),
+    ("engine", "Dựng hình Finpath"),
+    ("qa", "Kiểm tra thành phẩm"),
+];
+
+/// Các bước của họ HTML compiler riêng (chronicle, dossier, geo-map, chibi,
+/// pro-editorial/geobrief/geostory): chạy compiler HTML gốc của preset trước
+/// `assets` để sinh `assets.json` + `index.html`, rồi đi qua HyperFrames.
+pub const HTML_COMPILER_STEPS: &[(&str, &str)] = &[
+    ("voiceover", "Sinh giọng đọc"),
+    ("mix", "Trộn nhạc + chuẩn hoá −14 LUFS"),
+    ("engine", "Biên dịch HTML preset"),
+    ("assets", "Tải ảnh/bản đồ thật"),
+    ("lint", "Kiểm tra HyperFrames"),
+    ("render", "Render MP4"),
+    ("package", "Đóng gói output"),
+    ("qa", "Kiểm tra thành phẩm"),
+];
+
 fn steps_of(list: &[(&str, &str)]) -> Vec<Step> {
     list.iter()
         .map(|(id, label)| Step {
@@ -112,6 +135,15 @@ pub enum Family {
     /// `INPUT.md` (bản đồ vệ tinh, giọng, nhạc, render, đóng gói) qua cầu
     /// nối `bds_bridge.py` — không storyboard, không cards.
     Bds,
+    /// `finpath-editorial-9x16`: engine Python thuần (`finpath_engine.py`)
+    /// dựng 9:16 trực tiếp từ `storyboard.json` (`scenes[]`) + `assets/vo.wav`
+    /// + `assets/timing.json`, tự tải ảnh/bản đồ và trộn nhạc −14 LUFS.
+    Finpath,
+    /// `illustrated-geo-route`: engine Python bản đồ minh hoạ 9:16 (`georoute_engine.py`).
+    GeoRoute,
+    /// Nhóm preset có compiler HTML riêng (`engine/build_*.py`) chạy qua
+    /// `html_compiler_bridge.py` rồi render bằng HyperFrames.
+    HtmlCompiler,
 }
 
 impl Family {
@@ -121,12 +153,25 @@ impl Family {
             Family::StickmanSplit => Some(("stickman-split-comedy", "split_engine.py")),
             Family::StickmanStagePan => Some(("stickman-stage-pan", "stagepan_engine.py")),
             Family::Blueprint => Some(("aigeek-blueprint", "app_bridge.py")),
-            // Bds không dùng khung lệnh engine chung — xem nhánh riêng
-            // trong `invocation` (cầu nối `bds_bridge.py`).
-            Family::Bds => None,
-            Family::Cards => None,
+            Family::GeoRoute => Some(("illustrated-geo-route", "georoute_engine.py")),
+            // Bds, Finpath và HtmlCompiler có hợp đồng lệnh riêng — xem `invocation`.
+            Family::Bds | Family::Finpath | Family::HtmlCompiler | Family::Cards => None,
         }
     }
+}
+
+/// Kiểm tra một preset id có thuộc nhóm HTML compiler riêng không.
+fn is_html_compiler_preset(preset: &str) -> bool {
+    matches!(
+        preset,
+        "explained-history-dossier"
+            | "explained-history-chronicle"
+            | "explained-geo-map"
+            | "pro-editorial-9x16"
+            | "pro-geobrief-16x9"
+            | "pro-geostory-9x16"
+            | "explained-oversimplified-chibi"
+    )
 }
 
 /// Nhận họ từ storyboard đã parse: split-comedy dùng `shots[]`;
@@ -143,7 +188,28 @@ pub fn family_of_storyboard(sb: &serde_json::Value) -> Family {
         Some("stickman-stage-pan") => return Family::StickmanStagePan,
         Some("aigeek-blueprint") => return Family::Blueprint,
         Some("bds-review-sales") => return Family::Bds,
+        Some(
+            "finpath-editorial-9x16"
+            | "finpath-classic"
+            | "terminal-hud"
+            | "paper-dossier"
+            | "kinetic-brutalist"
+            | "cinema-noir"
+            | "clean-modern",
+        ) => return Family::Finpath,
         _ => {}
+    }
+    if sb
+        .get("scenes")
+        .and_then(|v| v.as_array())
+        .is_some_and(|scenes| {
+            !scenes.is_empty()
+                && scenes
+                    .iter()
+                    .any(|s| s.get("stage").is_some() && s.get("type").is_some())
+        })
+    {
+        return Family::Finpath;
     }
     if sb
         .get("shots")
@@ -210,6 +276,9 @@ pub fn family_of_project(project: &Path) -> Family {
         Some("stickman-stage-pan") => return Family::StickmanStagePan,
         Some("aigeek-blueprint") => return Family::Blueprint,
         Some("bds-review-sales") => return Family::Bds,
+        Some("finpath-editorial-9x16") => return Family::Finpath,
+        Some("illustrated-geo-route") => return Family::GeoRoute,
+        Some(p) if is_html_compiler_preset(p) => return Family::HtmlCompiler,
         Some(_) => return Family::Cards,
         None => {}
     }
@@ -228,6 +297,8 @@ pub fn steps_for_project(project: &Path) -> Vec<Step> {
         Family::Cards => steps(),
         Family::Blueprint => steps_of(BLUEPRINT_STEPS),
         Family::Bds => steps_of(BDS_STEPS),
+        Family::Finpath => steps_of(FINPATH_STEPS),
+        Family::HtmlCompiler => steps_of(HTML_COMPILER_STEPS),
         _ => steps_of(STICKMAN_STEPS),
     }
 }
@@ -461,8 +532,66 @@ pub fn invocation(p: &Paths, step: &str, a: &StepArgs) -> Result<Invocation, Str
                 envs: layout_envs(p),
             });
         }
+        if family_of_project(&project) == Family::Finpath {
+            let engine_path = p
+                .repo
+                .join("skills-v2")
+                .join("finpath-editorial-9x16")
+                .join("scripts")
+                .join("finpath_engine.py");
+            if !engine_path.is_file() {
+                return Err(format!(
+                    "Không thấy engine của preset Finpath: {}",
+                    engine_path.display()
+                ));
+            }
+            let py = python_for(p, step)?;
+            return Ok(Invocation {
+                program: py.display().to_string(),
+                args: vec![
+                    engine_path.display().to_string(),
+                    project.display().to_string(),
+                    "render".to_string(),
+                    "--fetch".to_string(),
+                    "--voice".to_string(),
+                    project.join("assets").join("vo.wav").display().to_string(),
+                    "--out".to_string(),
+                    out_mp4.display().to_string(),
+                ],
+                cwd: project,
+                envs: layout_envs(p),
+            });
+        }
+        if family_of_project(&project) == Family::HtmlCompiler {
+            let preset = project_preset(&project).ok_or_else(|| {
+                "Không xác định được preset trong meta.json cho bước biên dịch HTML.".to_string()
+            })?;
+            let bridge = scripts_dir(p).join("html_compiler_bridge.py");
+            if !bridge.is_file() {
+                return Err(format!(
+                    "Không thấy cầu nối biên dịch HTML: {}",
+                    bridge.display()
+                ));
+            }
+            let py = python_for(p, step)?;
+            let mut args = vec![
+                bridge.display().to_string(),
+                preset,
+                project.display().to_string(),
+            ];
+            if let Some(t) = a.theme.as_deref().filter(|t| !t.trim().is_empty()) {
+                args.push("--theme".to_string());
+                args.push(t.trim().to_string());
+            }
+            return Ok(Invocation {
+                program: py.display().to_string(),
+                args,
+                cwd: project,
+                envs: layout_envs(p),
+            });
+        }
         let (preset, script) = family_of_project(&project).engine().ok_or_else(|| {
-            "Bước engine chỉ dùng cho preset có engine riêng (stickman, aigeek-blueprint) — dự án này thuộc họ cards.".to_string()
+            "Bước engine chỉ dùng cho preset có engine riêng (stickman, aigeek-blueprint, finpath) — dự án này thuộc họ cards.".to_string()
         })?;
         let engine_path = p
             .repo
@@ -1184,6 +1313,35 @@ pub fn slugify(input: &str) -> String {
     } else {
         s
     }
+}
+
+/// Sinh slug không trùng với thư mục đã tồn tại trong `output_root`:
+/// nếu `<base>` chưa có thì giữ nguyên; đã có thì thử `<base>-2`, `<base>-3`, ...
+/// (giữ tổng độ dài <= 64 ký tự đúng quy chuẩn `valid_slug`).
+pub fn unique_slug(output_root: &Path, base: &str) -> String {
+    let clean = if valid_slug(base) {
+        base.to_string()
+    } else {
+        slugify(base)
+    };
+    if !output_root.join(&clean).exists() {
+        return clean;
+    }
+    for n in 2..=999u32 {
+        let suffix = format!("-{n}");
+        let max_base = 64usize.saturating_sub(suffix.len());
+        let trimmed = clean
+            .chars()
+            .take(max_base)
+            .collect::<String>()
+            .trim_end_matches('-')
+            .to_string();
+        let cand = format!("{trimmed}{suffix}");
+        if !output_root.join(&cand).exists() {
+            return cand;
+        }
+    }
+    clean
 }
 
 /// Bỏ dấu một ký tự tiếng Việt (giữ nguyên ký tự ASCII và ký tự khác).

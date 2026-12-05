@@ -36,15 +36,16 @@ export type Preset = {
   fixedColors?: FixedColor[];
 };
 
-/** 11 preset, tách từ showreel_presets.html (nguồn dữ liệu gốc của repo). */
+/** 20 preset theo showreel_presets.html bản GitHub mới nhất (commit 95931bf) — đúng tập preset được dùng; dữ liệu đồng bộ từ payload v9 trong gói showreel-github-20261204. */
 export const PRESETS: Preset[] = [
   {
     id: "explained-vox-cards",
-    name: "Vox Cards (v2 Chống lặp)",
+    name: "Vox Cards (Chống lặp)",
     ratio: "16:9",
     category: ["16:9", "themed"],
     badge: "KHUYÊN DÙNG · 114 CARD",
-    img: "skills-v2/explained-vox-cards/reference/demo-fixes.jpg",
+    img: "/showreel-images/explained-vox-cards-1.jpg",
+    img2: "/showreel-images/explained-vox-cards-2.jpg",
     desc: "Phong cách cắt dán báo chí kiểu Vox: giấy báo, ảnh đen trắng, chữ Fraunces + Archivo, đa ảnh Polaroid theo nhịp câu, bản đồ tuyến thật, biểu đồ chứng khoán, đối đầu chéo VS và bộ chống lặp giữa 100 video.",
     bestFor: "Giải thích chung · Sự kiện · Điều tra · Kinh tế · Công nghệ",
     themes: [
@@ -58,13 +59,13 @@ export const PRESETS: Preset[] = [
   },
   {
     id: "explained-history-chronicle",
-    name: "History Chronicle (v2 — 22 Layout)",
+    name: "History Chronicle (22 Layout)",
     ratio: "16:9",
     category: ["16:9", "themed"],
-    badge: "V2 CHỐNG LẶP · HỖ TRỢ VIDEO",
-    img: "skills-v2/explained-history-chronicle/reference/themes-compare.jpg",
-    img2: "skills-v2/explained-history-chronicle/reference/hc-sheet_01.jpg",
-    desc: "Biên niên sử trên giấy (kiểu Chiến tranh Triều Tiên): 22 layout đa dạng (Filmstrip, Đa ảnh Polaroid, Video B-roll, Bản đồ Natural Earth, Biểu đồ đường/cột, Đối đầu chéo, Lưới Bento), chữ Barlow Condensed + IBM Plex Mono.",
+    badge: "22 LAYOUT · HỖ TRỢ B-ROLL",
+    img: "/showreel-images/explained-history-chronicle-1.jpg",
+    img2: "/showreel-images/explained-history-chronicle-2.jpg",
+    desc: "Biên niên sử trên giấy (kiểu Chiến tranh Triều Tiên): 22 layout đa dạng (Filmstrip, Đa ảnh Polaroid nối mũi tên, Video B-roll, Bản đồ Natural Earth, Biểu đồ đường/cột, Đối đầu chéo), chữ Barlow Condensed + IBM Plex Mono.",
     bestFor: "Lịch sử dài · Chiến tranh · Địa chính trị · Kinh tế vĩ mô",
     themes: [
       { id: "paper", name: "Paper (Mặc định)", bg: "#E1E1DB", ink: "#0F0F0F", accent: "#F3C31B", accentInk: "#0F0F0F", red: "#D53F27", note: "Giấy xám đa giác + vàng nhấn" },
@@ -78,14 +79,14 @@ export const PRESETS: Preset[] = [
   },
   {
     id: "explained-history-dossier",
-    name: "History Dossier (v2 — 20 Layout)",
+    name: "History Dossier (v3 — 28 Layout)",
     ratio: "16:9",
     category: ["16:9", "themed"],
-    badge: "12 BẢNG MÀU · DATA-DRIVEN",
-    img: "skills-v2/explained-history-dossier/reference/ls-sheet_01.jpg",
-    img2: "skills-v2/explained-history-dossier/reference/ls-sheet_02.jpg",
-    desc: "Hồ sơ tư liệu mật chuyên sâu: 20 layout theo intent, 4 kiểu khung chrome, 12 bảng màu (7 nền tối quân sự/tình báo + 5 nền giấy sáng tạp chí/kỹ thuật), xoay vòng tự động qua build_dossier.py.",
-    bestFor: "Hồ sơ mật · Chiến dịch quân sự · Phân tích chuyên sâu",
+    badge: "V3 · 5.760 TỔ HỢP VỎ",
+    img: "/showreel-images/explained-history-dossier-1.jpg",
+    img2: "/showreel-images/explained-history-dossier-2.jpg",
+    desc: "Hồ sơ tư liệu mật v3 chống lặp 100+ video: 28 layout beat theo intent, 12 bảng màu (7 nền tối quân sự/tình báo + 5 nền giấy sáng tạp chí/kỹ thuật), 6 chrome, 5 texture, hỗ trợ plan & remix tự động.",
+    bestFor: "Hồ sơ mật · Chiến dịch quân sự · Chính sách · Phân tích chuyên sâu",
     themes: [
       { id: "olive-archive", name: "Olive Archive", bg: "#121411", ink: "#F2E6D2", accent: "#E1BA74", accentInk: "#121411", red: "#B4322C", note: "Rêu quân sự + vàng cát + đỏ hồ sơ" },
       { id: "slate-intel", name: "Slate Intel", bg: "#0E1319", ink: "#EDF2F7", accent: "#64B5F6", accentInk: "#0E1319", red: "#D63B3B", note: "Tình báo công nghệ xanh đậm" },
@@ -102,95 +103,13 @@ export const PRESETS: Preset[] = [
     ],
   },
   {
-    id: "explained-fdi-timeline",
-    name: "FDI Timeline (Kinh tế vĩ mô)",
-    ratio: "9:16",
-    category: ["9:16"],
-    badge: "DỌC 9:16 · KARAOKE",
-    img: "skills-v2/explained-fdi-timeline/reference/template-snapshot.jpg",
-    img2: "skills-v2/explained-fdi-timeline/reference/fdi-sheet_01.jpg",
-    desc: "Thước TimelineRunner chạy trên đỉnh, thùng hàng xếp tầng, sơ đồ phát sáng, con dấu đỏ và phụ đề Karaoke nhảy từng từ màu Lime cực bắt mắt cho Shorts/TikTok/Reels.",
-    bestFor: "Kinh tế vĩ mô · Chính sách theo năm · Chuỗi cung ứng",
-    fixedColors: [
-      { hex: "#0D0B0C", label: "Nền than" },
-      { hex: "#CBF73E", label: "Lime nhấn" },
-      { hex: "#E3202E", label: "Mộc đỏ" },
-      { hex: "#FFFFFF", label: "Chữ trắng" },
-    ],
-  },
-  {
-    id: "explained-data-finance",
-    name: "Data Finance (Tài chính & Cổ phiếu)",
-    ratio: "9:16",
-    category: ["9:16"],
-    badge: "DỌC 9:16 · BIỂU ĐỒ",
-    img: "skills-v2/explained-data-finance/reference/template-snapshot.jpg",
-    img2: "skills-v2/explained-data-finance/reference/pnj-sheet-01.jpg",
-    desc: "Chuyên báo cáo tài chính, doanh thu & cổ phiếu (kiểu PNJ): biểu đồ đường/cột phát sáng, thẻ báo khoanh đỏ, con dấu kiểm toán, phụ đề Karaoke.",
-    bestFor: "Báo cáo tài chính · Cổ phiếu · Doanh nghiệp niêm yết",
-    fixedColors: [
-      { hex: "#080F0D", label: "Nền xanh đen" },
-      { hex: "#ADF400", label: "Lime dữ liệu" },
-      { hex: "#FEC73C", label: "Vàng nhấn" },
-      { hex: "#E70A23", label: "Đỏ cảnh báo" },
-    ],
-  },
-  {
-    id: "explained-geo-map",
-    name: "Geo Map (Bản đồ & Địa chính trị)",
-    ratio: "9:16",
-    category: ["9:16"],
-    badge: "DỌC 9:16 · BẢN ĐỒ",
-    img: "skills-v2/explained-geo-map/reference/template-snapshot.jpg",
-    img2: "skills-v2/explained-geo-map/reference/singapore-sheet-01-0-60s.jpg",
-    desc: "Bản đồ phẳng màu kết hợp ảnh vệ tinh (kiểu Singapore): vòng tròn tiêu điểm, năm, đường tuyến tàu/bay màu vàng rực, nhãn pop-up và phụ đề từ khóa vàng.",
-    bestFor: "Địa chính trị · Hạ tầng đô thị · Tuyến hàng hải",
-    fixedColors: [
-      { hex: "#141A22", label: "Nền bản đồ" },
-      { hex: "#FFD708", label: "Vàng tuyến" },
-      { hex: "#FFFFFF", label: "Nhãn sáng" },
-    ],
-  },
-  {
-    id: "explained-investigative",
-    name: "Investigative (Phóng sự điều tra)",
-    ratio: "9:16",
-    category: ["9:16"],
-    badge: "DỌC 9:16 · ĐIỀU TRA",
-    img: "skills-v2/explained-investigative/reference/template-snapshot.jpg",
-    img2: "skills-v2/explained-investigative/reference/vj-sheet_01.jpg",
-    desc: "Nền xám than có lưới, nhãn giấy kraft + lime xé mép, băng giấy rách, dây nối lime nét đứt và dấu mộc tòa án/nợ (kiểu Vietjet).",
-    bestFor: "Phóng sự điều tra · Kiện tụng · Nợ doanh nghiệp",
-    fixedColors: [
-      { hex: "#252525", label: "Nền lưới than" },
-      { hex: "#CCF53C", label: "Lime xé mép" },
-      { hex: "#E3202E", label: "Đỏ hồ sơ" },
-      { hex: "#D6C4A3", label: "Giấy kraft" },
-    ],
-  },
-  {
-    id: "explained-gym-business",
-    name: "Gym Business (Mô hình kinh doanh)",
-    ratio: "9:16",
-    category: ["9:16"],
-    badge: "DỌC 9:16 · KINH DOANH",
-    img: "skills-v2/explained-gym-business/reference/template-snapshot.jpg",
-    img2: "skills-v2/explained-gym-business/reference/gym-sheet_01.jpg",
-    desc: "Nền ảnh vệ tinh tối, bảng giá viền trắng, thẻ báo highlight lime, biểu đồ cột điểm hòa vốn và chú giải bản đồ địa điểm.",
-    bestFor: "Mô hình kinh doanh · Điểm hòa vốn · Chiến lược giá",
-    fixedColors: [
-      { hex: "#0E1114", label: "Vệ tinh tối" },
-      { hex: "#CBF73E", label: "Lime nhấn" },
-      { hex: "#C5202B", label: "Đỏ chi phí" },
-    ],
-  },
-  {
     id: "explained-cartoon-story-hyd",
-    name: "Cartoon Story 2D Caricature (Hydrogen)",
+    name: "Stickman Cartoon Story (2D Character di chuyển)",
     ratio: "16:9",
-    category: ["16:9", "special"],
-    badge: "80 BỐI CẢNH · ĐI/CHẠY · ĐA GIỌNG",
-    img: "skills-v2/explained-cartoon-story-hyd/reference/preview.jpg",
+    category: ["16:9", "themed", "special"],
+    badge: "80 BỐI CẢNH · ĐA GIỌNG",
+    img: "/showreel-images/explained-cartoon-story-hyd-1.jpg",
+    img2: "/showreel-images/explained-cartoon-story-hyd-2.jpg",
     desc: "Hoạt hình kể chuyện 2D Caricature chống lặp 100% (80 bối cảnh + 30 props mix tự do + 6 thời tiết + 8 hành động đi/chạy/quay đầu + kho nhân vật nổi tiếng + cameo đa giọng). Chạy 1 lệnh run_hyd.py xuất vào thư mục riêng.",
     bestFor: "Kinh tế · Chính trị · Công nghệ · Case study đối thoại kịch tính",
     themes: [
@@ -202,14 +121,79 @@ export const PRESETS: Preset[] = [
     ],
   },
   {
+    id: "aigeek-documentary",
+    name: "AI Geek Documentary (Bảng Chứng Cứ)",
+    ratio: "16:9",
+    category: ["16:9", "special"],
+    badge: "MỚI · BẢNG CHỨNG CỨ",
+    img: "/showreel-images/aigeek-documentary-2.jpg",
+    img2: "/showreel-images/aigeek-documentary-3.jpg",
+    desc: "Phim tài liệu bảng chứng cứ xanh teal kiểu AI Geek: camera lia liên tục trên bản đồ lịch sử, ảnh tư liệu ghim đinh nối dây đỏ, trang báo cổ, dấu mộc đỏ và cảnh phim câm 2D sepia xen kẽ.",
+    bestFor: "Phim tài liệu lịch sử · Điều tra hồ sơ · Sự kiện UFO / Bí ẩn",
+    fixedColors: [
+      { hex: "#122428", label: "Bảng xanh teal" },
+      { hex: "#D0312D", label: "Dây & Mộc đỏ" },
+      { hex: "#EAE3D2", label: "Giấy báo cổ" },
+    ],
+  },
+  {
+    id: "aigeek-blueprint",
+    name: "AI Geek Blueprint (Bản Vẽ Kỹ Thuật)",
+    ratio: "16:9 · 9:16",
+    category: ["16:9", "9:16", "themed", "special"],
+    badge: "MỚI · RADAR CRT + BLUEPRINT",
+    img: "/showreel-images/aigeek-blueprint-1.jpg",
+    img2: "/showreel-images/aigeek-blueprint-2.jpg",
+    desc: "Biến thể bản vẽ kỹ thuật data-driven của AI Geek: tờ drafting lưới mm có tọa độ, icon nét vẽ plotter, chú thích đánh số, khung khóa mục tiêu và màn hình Radar CRT phosphor xanh ngay trên timeline.",
+    bestFor: "Quân sự · Hàng không · Công nghệ · UFO / Radar phân tích kỹ thuật",
+    themes: [
+      { id: "cyanotype", name: "Cyanotype (Xanh Prussian)", bg: "#0D2442", ink: "#E6F1FF", accent: "#F59E0B", accentInk: "#0D2442", red: "#EF4444", note: "Bản vẽ xanh Prussian + cam an toàn" },
+      { id: "graphite", name: "Graphite (Than Chì)", bg: "#16181D", ink: "#F1F5F9", accent: "#F97316", accentInk: "#16181D", red: "#EF4444", note: "Nền than chì kỹ thuật + cam tín hiệu" },
+      { id: "diazo", name: "Diazo (Giấy Can Sáng)", bg: "#ECEAE2", ink: "#12263A", accent: "#1D4ED8", accentInk: "#FFFFFF", red: "#DC2626", note: "Giấy can sáng + mực xanh kỹ thuật + đỏ" },
+    ],
+  },
+  {
+    id: "explained-geo-map",
+    name: "Geo Map (Bản đồ & Địa chính trị)",
+    ratio: "9:16",
+    category: ["9:16", "themed"],
+    badge: "DỌC 9:16 · BẢN ĐỒ",
+    img: "/showreel-images/explained-geo-map-1.jpg",
+    desc: "Bản đồ vector Natural Earth kết hợp ảnh thực tế: tô vùng chiến lược, thẻ spotlight địa điểm, mũi tên tuyến hàng hải/giao thông phát sáng và phụ đề từ khóa nhấn màu.",
+    bestFor: "Địa chính trị · Cảng biển · Hạ tầng đô thị · Tuyến hàng hải",
+    themes: [
+      { id: "tactical-radar", name: "Tactical Radar", bg: "#0A1914", ink: "#ECFDF5", accent: "#A3E635", accentInk: "#0A1914", red: "#FB923C", note: "Radar chiến thuật xanh đậm + lime + đỏ" },
+      { id: "atlas-coastal", name: "Atlas Coastal (Gốc)", bg: "#6B9AA0", ink: "#1F2937", accent: "#FFD708", accentInk: "#1F2937", red: "#C61F2E", note: "Bản đồ phẳng ven biển + vàng tuyến" },
+      { id: "night-satellite", name: "Night Satellite", bg: "#0B1320", ink: "#F8FAFC", accent: "#FACC15", accentInk: "#0B1320", red: "#EF4444", note: "Vệ tinh ban đêm + vàng sáng" },
+      { id: "vintage-cartography", name: "Vintage Cartography", bg: "#D9CEB2", ink: "#292524", accent: "#B91C1C", accentInk: "#FFFFFF", red: "#991B1B", note: "Bản đồ cổ giấy kem + đỏ son" },
+      { id: "crimson-geopolitics", name: "Crimson Geopolitics", bg: "#141418", ink: "#FFFFFF", accent: "#FBBF24", accentInk: "#141418", red: "#DC2626", note: "Địa chính trị nền tối + đỏ/vàng" },
+      { id: "cobalt-ocean", name: "Cobalt Ocean", bg: "#0F2942", ink: "#FFFFFF", accent: "#F97316", accentInk: "#FFFFFF", red: "#DC2626", note: "Đại dương xanh cobalt + cam nhấn" },
+    ],
+  },
+  {
+    id: "explained-oversimplified-chibi",
+    name: "Stickman OverSimplified Chibi (Hoạt hình hài hước)",
+    ratio: "9:16 · 16:9",
+    category: ["9:16", "16:9", "special"],
+    badge: "MỚI · 18 NGÀNH NGHỀ CHIBI",
+    img: "/showreel-images/explained-oversimplified-chibi-1.jpg",
+    desc: "Hoạt hình giải thích hài hước kiểu OverSimplified: nhân vật chibi đầu tròn thân chuông, 18 ngành nghề hiện đại, 6 biểu cảm (có shock_jaw há hốc mồm), cameo đa giọng + bong bóng thoại.",
+    bestFor: "Giải thích kiến thức vui · Văn hóa · Lịch sử hài hước · Shorts/TikTok",
+    fixedColors: [
+      { hex: "#2563EB", label: "Bản đồ xanh" },
+      { hex: "#F59E0B", label: "Nhấn ấm" },
+      { hex: "#1D1916", label: "Nét mực chibi" },
+    ],
+  },
+  {
     id: "animated-story-ai",
     name: "Animated Story AI (Hoạt hình 3D AI)",
     ratio: "16:9",
     category: ["16:9", "special"],
     badge: "HOẠT HÌNH 3D · CLIP AI",
-    img: "skills-v2/animated-story-ai/reference/am-sheet-2s.jpg",
-    img2: "skills-v2/animated-story-ai/reference/am13.jpg",
-    desc: "Sản xuất truyện hoạt hình nhân vật 3D dài bằng quy trình ảnh khóa nhất quán nhân vật → sinh clip video AI 2–5s → HyperFrames ghép clip + thuyết minh + nhạc.",
+    img: "/showreel-images/animated-story-ai-1.jpg",
+    img2: "/showreel-images/animated-story-ai-2.jpg",
+    desc: "Sản xuất truyện hoạt hình nhân vật 3D dài bằng quy trình sổ nhân vật + ảnh khóa nhất quán → sinh clip video AI 2–5s → HyperFrames ghép clip + thuyết minh + nhạc.",
     bestFor: "Truyện kể dài · Phim hoạt hình 3D nhân vật AI",
     fixedColors: [
       { hex: "#1B2432", label: "Điện ảnh 3D" },
@@ -218,23 +202,181 @@ export const PRESETS: Preset[] = [
     ],
   },
   {
+    id: "finpath-editorial-9x16",
+    name: "Finpath Editorial 9:16 (Kinh tế - Kinh doanh)",
+    ratio: "9:16",
+    category: ["9:16", "themed"],
+    badge: "DỌC 9:16 · 14 CẢNH · 6 STYLE",
+    img: "/showreel-images/finpath-editorial-9x16-1.jpg",
+    img2: "/showreel-images/finpath-editorial-9x16-2.jpg",
+    desc: "Động cơ Python thuần (Pillow + NumPy + FFmpeg) với 14 loại cảnh chuẩn Finpath, 6 style đồ họa × 14 bảng màu, 18 sticker viền trắng, motion blur thật, nhạc + SFX −14 LUFS có ngắt nhạc twist và cache từng cảnh siêu nhanh.",
+    bestFor: "Tài chính · Kinh tế · Thị trường F&B · Phóng sự điều tra 9:16",
+    themes: [
+      { id: "finpath-lime", name: "Finpath Lime (Mặc định)", bg: "#101214", ink: "#F6F8F6", accent: "#CBF73E", accentInk: "#0E100E", red: "#E31E2E", note: "Chuẩn 4 video mẫu Finpath" },
+      { id: "finpath-gold", name: "Sovereign Gold", bg: "#0E1013", ink: "#F8F8F4", accent: "#F8CA2A", accentInk: "#10100E", red: "#E52434", note: "Tài chính · Vàng · Ngân hàng" },
+      { id: "finpath-crimson", name: "Investigative Alert", bg: "#121113", ink: "#F8F6F6", accent: "#CCF53C", accentInk: "#0E100E", red: "#EC1C2C", note: "Điều tra · Pháp lý · Nợ xấu" },
+      { id: "finpath-cyan", name: "Tech & Macro", bg: "#0B1016", ink: "#F4F9FC", accent: "#48EBB8", accentInk: "#0C1012", red: "#EF3648", note: "Công nghệ · Chuỗi cung ứng · AI" },
+      { id: "bloomberg-terminal", name: "Bloomberg Terminal", bg: "#070A0F", ink: "#F2F6FC", accent: "#FF8C1A", accentInk: "#0A0C10", red: "#FF3B4E", note: "Sàn chứng khoán · Dữ liệu vĩ mô" },
+      { id: "cobalt-editorial", name: "Cobalt & Sun", bg: "#0B1528", ink: "#F6F8FC", accent: "#FFE24A", accentInk: "#0C1424", red: "#FF4C54", note: "Kinh tế quốc tế · Economist / WSJ" },
+      { id: "noir-paper", name: "Noir Paper", bg: "#EFE9DD", ink: "#141618", accent: "#D92626", accentInk: "#FFFFFF", red: "#C61822", note: "Giấy báo sáng · Vox / NYT Editorial" },
+      { id: "swiss-ivory", name: "Swiss Ivory", bg: "#F4F1EA", ink: "#111214", accent: "#E1251B", accentInk: "#FFFFFF", red: "#E1251B", note: "Tối giản Thuỵ Sĩ · Trắng ngà · Đỏ son" },
+    ],
+  },
+  {
+    id: "pro-editorial-9x16",
+    name: "Pro Editorial 9:16 (Tài chính · Điều tra)",
+    ratio: "9:16",
+    category: ["9:16"],
+    badge: "DỌC 9:16 · 8 KHỐI",
+    img: "/showreel-images/pro-editorial-9x16-1.jpg",
+    desc: "Hợp nhất 4 skill dọc (FDI, Finance, Gym, Điều tra) vào một compiler build_editorial.py: báo highlight, cutout viền trắng, mộc đỏ, biểu đồ cột/đường, bảng giá và chuyển chất liệu nền dark/satellite/kraft/wood.",
+    bestFor: "Tài chính · Kinh tế · Phóng sự điều tra · Case study 9:16",
+    fixedColors: [
+      { hex: "#0E1114", label: "Nền tối lưới" },
+      { hex: "#CBF73E", label: "Lime nhấn" },
+      { hex: "#E3202E", label: "Mộc đỏ" },
+    ],
+  },
+  {
+    id: "pro-geobrief-16x9",
+    name: "Pro GeoBrief 16:9 (Phóng sự bản đồ)",
+    ratio: "16:9",
+    category: ["16:9"],
+    badge: "NGANG 16:9 · VỆ TINH",
+    img: "/showreel-images/pro-geobrief-16x9-1.jpg",
+    img2: "/showreel-images/pro-geobrief-16x9-2.jpg",
+    desc: "Bản đồ vệ tinh Esri/Sentinel-2 chạy liên tục toàn khung + camera pan/zoom mượt, tuyến vàng phát sáng, tuyến vòng nét đứt, hệ HUD thẻ kính tối (KPI, bar chart, chuỗi nút) và dải phụ đề đáy trái.",
+    bestFor: "Phóng sự bản đồ · Địa chính trị · Chuỗi cung ứng · Hàng hải",
+    fixedColors: [
+      { hex: "#0B1320", label: "Vệ tinh tối" },
+      { hex: "#FACC15", label: "Tuyến vàng" },
+      { hex: "#E2E8F0", label: "HUD kính" },
+    ],
+  },
+  {
+    id: "pro-geostory-9x16",
+    name: "Pro GeoStory 9:16 (Kể chuyện địa lý)",
+    ratio: "9:16",
+    category: ["9:16"],
+    badge: "DỌC 9:16 · ĐỊA LÝ",
+    img: "/showreel-images/pro-geostory-9x16-1.jpg",
+    desc: "Xen kẽ mượt vệ tinh thật Esri và bản đồ chính trị Natural Earth, vòng tròn vàng #FFD708, nhãn pill ✓/✕, ghim HQ và phụ đề viền đen nổi từ khóa vàng.",
+    bestFor: "Kể chuyện địa lý · Lịch sử vùng đất · Hạ tầng & đô thị 9:16",
+    fixedColors: [
+      { hex: "#0B1320", label: "Vệ tinh Esri" },
+      { hex: "#FFD708", label: "Vòng & Nhãn vàng" },
+      { hex: "#10B981", label: "Nhãn pill" },
+    ],
+  },
+  {
+    id: "stickman-split-comedy",
+    name: "Stickman Split Comedy (Hài đa phòng)",
+    ratio: "9:16",
+    category: ["9:16", "themed", "special"],
+    badge: "DỌC 9:16 · 18 THEME",
+    img: "/showreel-images/stickman-split-comedy-1.jpg",
+    desc: "Hài đối thoại stickman 2D đầu tròn cắt cảnh giữa 12 bối cảnh phòng, 24 đồ vật, 18 theme màu × 6 kiểu tường × 4 ánh sáng, 8 transition, banner hook và phụ đề karaoke.",
+    bestFor: "Hài đối thoại · Tình huống công sở / gia đình · Shorts/Reels",
+    themes: [
+      { id: "warm-peach", name: "Warm Peach", bg: "#EBD5C5", ink: "#1E1B18", accent: "#FACC15", accentInk: "#1E1B18", red: "#E11D48", note: "Tông đào ấm căn hộ" },
+      { id: "office-mint", name: "Office Mint", bg: "#D7EAE3", ink: "#14211D", accent: "#F59E0B", accentInk: "#14211D", red: "#EF4444", note: "Xanh bạc hà văn phòng" },
+      { id: "midnight-room", name: "Midnight Room", bg: "#141824", ink: "#F8FAFC", accent: "#38BDF8", accentInk: "#141824", red: "#F43F5E", note: "Phòng tối ban đêm" },
+      { id: "cafe-cream", name: "Cafe Cream", bg: "#EFE5D5", ink: "#241C15", accent: "#D97706", accentInk: "#FFFFFF", red: "#DC2626", note: "Kem ấm quán cà phê" },
+    ],
+  },
+  {
+    id: "stickman-stage-pan",
+    name: "Stickman Stage Pan (Sân khấu lia ngang)",
+    ratio: "9:16",
+    category: ["9:16", "themed", "special"],
+    badge: "DỌC 9:16 · 18 THEME",
+    img: "/showreel-images/stickman-stage-pan-1.jpg",
+    desc: "Sân khấu toàn cảnh rộng 2700×2700 (32 địa điểm, 20 đồ bàn + 16 đồ cầm tay, 18 theme màu), hai nhân vật ngồi đối diện, camera whip-pan/glide qua lại và hành động đứng dậy bỏ đi chốt hài.",
+    bestFor: "Hài đối thoại 2 người · Hẹn hò / Quán cà phê · Meme lia ngang",
+    themes: [
+      { id: "coffee-warm", name: "Coffee Warm", bg: "#E6D3BF", ink: "#1F1710", accent: "#F59E0B", accentInk: "#1F1710", red: "#DC2626", note: "Nâu kem quán cà phê" },
+      { id: "neon-bistro", name: "Neon Bistro", bg: "#181424", ink: "#F8FAFC", accent: "#EC4899", accentInk: "#FFFFFF", red: "#FACC15", note: "Tối tím quán bar / hẹn hò" },
+      { id: "park-daylight", name: "Park Daylight", bg: "#DCECE2", ink: "#132219", accent: "#10B981", accentInk: "#FFFFFF", red: "#EF4444", note: "Ngoài trời sáng tươi" },
+    ],
+  },
+  {
+    id: "illustrated-geo-route",
+    name: "Illustrated Geo Route (Bản đồ minh họa)",
+    ratio: "9:16",
+    category: ["9:16", "themed", "special"],
+    badge: "DỌC 9:16 · MASCOT",
+    img: "/showreel-images/illustrated-geo-route-1.jpg",
+    desc: "Bản đồ vẽ phẳng editorial 2200×2800 lia camera mượt liên tục, xe/tàu chạy dọc tuyến phát sáng, 20 icon sticker chibi viền trắng, 8 mascot góc màn hình, 18 theme màu và phụ đề karaoke.",
+    bestFor: "Hành trình hàng hóa · Kinh tế địa phương · Kể chuyện bản đồ vui",
+    themes: [
+      { id: "terracotta-atlas", name: "Terracotta Atlas", bg: "#C85A3B", ink: "#FFFBF5", accent: "#FACC15", accentInk: "#1F1710", red: "#B91C1C", note: "Đất nung & biển xanh xám" },
+      { id: "emerald-delta", name: "Emerald Delta", bg: "#1B4332", ink: "#ECFDF5", accent: "#FDE047", accentInk: "#1B4332", red: "#EF4444", note: "Xanh đồng bằng & tuyến vàng" },
+      { id: "vintage-parchment", name: "Vintage Parchment", bg: "#E7DFCD", ink: "#241E18", accent: "#D97706", accentInk: "#FFFFFF", red: "#DC2626", note: "Giấy cổ & mực nâu" },
+    ],
+  },
+  {
+    id: "bds-review-sales",
+    name: "BĐS Review Sales (Bản đồ nhà đất - Tiện ích)",
+    ratio: "9:16",
+    category: ["9:16"],
+    badge: "DỌC 9:16 · NHẬP BẢNG",
+    img: "/showreel-images/bds-review-sales-1.jpg",
+    desc: "Chỉ cần điền bảng INPUT.md (giá, vị trí, quỹ đất, tiện ích liền kề): run_bds.py tự tìm bản đồ OSM, zoom ảnh vệ tinh, vẽ sơ đồ phân lô hồng, ranh giới tím/xanh và thẻ CTA vàng-đỏ.",
+    bestFor: "Review bất động sản · Quỹ đất · Phân lô · Video bán hàng 9:16",
+    fixedColors: [
+      { hex: "#14171C", label: "Thẻ lưới tối" },
+      { hex: "#FACC15", label: "Viền & CTA vàng" },
+      { hex: "#EC4899", label: "Phân lô hồng" },
+    ],
+  },
+  {
+    id: "promo-city-montage",
+    name: "Promo City Montage (Quảng bá điểm đến)",
+    ratio: "16:9",
+    category: ["16:9"],
+    badge: "NGANG 16:9 · MONTAGE",
+    img: "/showreel-images/promo-city-montage-1.jpg",
+    img2: "/showreel-images/promo-city-montage-2.jpg",
+    desc: "Montage cảnh thật cắt nhanh 0,8–2,5s; chữ lớn trắng/vàng chanh #F5FF0F (5 kiểu chữ động), nhãn địa danh song ngữ và end-card logo nhiều màu.",
+    bestFor: "Quảng bá thành phố · Du lịch · Thương hiệu · TVC 16:9",
+    fixedColors: [
+      { hex: "#0B0D12", label: "Nền tối" },
+      { hex: "#F5FF0F", label: "Vàng chanh" },
+      { hex: "#FFFFFF", label: "Chữ trắng" },
+    ],
+  },
+  {
     id: "talking-head-edit",
     name: "Talking Head (Dựng người nói quay thật)",
     ratio: "9:16 · 16:9",
     category: ["9:16", "16:9", "special"],
-    badge: "QUAY THẬT · TỰ CẮT LẶNG",
-    img: "skills-v2/explained-fdi-timeline/reference/fdi-sheet_01.jpg",
-    img2: "skills-v2/explained-fdi-timeline/reference/fdi-sheet_02.jpg",
-    desc: "Chép lời tiếng Việt offline trên máy (transcribe_vi.py), tự động bỏ khoảng lặng, cắt câu vấp, thêm phụ đề động, card chữ/số Kallaway, cảnh chèn B-roll và SFX.",
+    badge: "CHẾ ĐỘ C · QUAY THẬT",
+    img: "/showreel-images/talking-head-edit-1.jpg",
+    img2: "/showreel-images/talking-head-edit-2.jpg",
+    desc: "Chép lời tiếng Việt offline trên máy (transcribe_vi.py), tự động bỏ khoảng lặng, cắt câu vấp (retake), thêm phụ đề động, split-screen, card số liệu aurora, cảnh chèn B-roll và SFX.",
     bestFor: "YouTuber · Chuyên gia nói trước ống kính · Podcast cắt ngắn",
     fixedColors: [
-      { hex: "#111318", label: "Video gốc" },
-      { hex: "#CBF73E", label: "Phụ đề nổi" },
-      { hex: "#FFFFFF", label: "Card chữ/số" },
+      { hex: "#0A0E14", label: "Nền Aurora tối" },
+      { hex: "#38BDF8", label: "Card số liệu" },
+      { hex: "#FFFFFF", label: "Phụ đề nổi" },
+    ],
+  },
+  {
+    id: "short-form-edit",
+    name: "Short-form Edit (Reel kiểu herk)",
+    ratio: "9:16",
+    category: ["9:16", "special"],
+    badge: "CHẾ ĐỘ C · KIỂU HERK",
+    img: "/showreel-images/short-form-edit-1.jpg",
+    desc: "Chép từ short-form-edit của herk-edit-kit: cắt cứng 1–2s, B-roll trên – người nói dưới, phụ đề 1–3 từ in hoa, punch-in; AI chỉ viết shots.json rồi plan_tool.py + build_reel.py dựng.",
+    bestFor: "Reels / TikTok / Shorts người nói · Quảng cáo ngắn kiểu herk",
+    fixedColors: [
+      { hex: "#0D0F14", label: "Nền tối" },
+      { hex: "#FACC15", label: "Từ khóa vàng" },
+      { hex: "#FFFFFF", label: "Phụ đề in hoa" },
     ],
   },
 ];
-
 /** Kho theme dùng chung: id theme -> ThemeOption đầy đủ, gom từ mọi preset local. */
 const THEME_POOL = new Map<string, ThemeOption>();
 for (const p of PRESETS) {
@@ -298,6 +440,21 @@ function normalizeThemes(raw: unknown, local?: Preset): ThemeOption[] | undefine
   return out.length ? out : undefined;
 }
 
+/** Màu cố định từ server (payload v8): mảng {hex, label}; thiếu/sai dạng thì undefined để lùi về local. */
+function normalizeFixedColors(raw: unknown): FixedColor[] | undefined {
+  if (!Array.isArray(raw) || !raw.length) return undefined;
+  const out = raw
+    .map((r) => {
+      if (!r || typeof r !== "object") return null;
+      const o = r as Record<string, unknown>;
+      const hex = strField(o.hex);
+      if (!hex) return null;
+      return { hex, label: strField(o.label) ?? "" };
+    })
+    .filter((c): c is FixedColor => !!c);
+  return out.length ? out : undefined;
+}
+
 /**
  * URL hình do Media Server phục vụ: tuyệt đối http(s) thì dùng thẳng;
  * đường dẫn tương đối ("/showreel-images/x.jpg") thì nối với base_url
@@ -314,51 +471,57 @@ function resolveServerImg(value: unknown, baseUrl?: string): string | undefined 
 
 /**
  * Gộp danh sách preset từ Media Server (`GET /api/v1/showreels`) với
- * catalog local: catalog local là khung — giữ đủ 11 preset theo thứ tự
- * gốc; preset server trùng id thì phủ các trường server quản (title/name,
- * desc, badge, ratio, themes đã chuẩn hoá, img/img2 của server khi có);
- * preset server mới thì nối thêm ở cuối. Server không gửi gì hợp lệ thì
- * giữ nguyên catalog local.
+ * catalog local. NGUỒN DUY NHẤT là file showreel HTML mới nhất trên
+ * GitHub: payload server trích từ file đó, catalog local cũng là bản
+ * trích của cùng payload — merge chỉ phủ trường server lên bản local
+ * cùng id, không pha dữ liệu từ nguồn nào khác. TẬP CARD = TẬP PAYLOAD
+ * và THỨ TỰ CARD = ĐÚNG THỨ TỰ PAYLOAD (thứ tự trong file HTML): duyệt
+ * payload theo thứ tự của nó, local chỉ bổ sung trường cho preset có
+ * trong payload; preset local không có trong payload thì không hiện
+ * (đã rút khỏi danh sách sử dụng). Payload không hợp lệ / rỗng (fetch
+ * lỗi, server ngủ) thì giữ nguyên catalog local làm fallback — catalog
+ * local cũng theo đúng thứ tự HTML.
  */
 export function mergeServerPresets(serverList: unknown, baseUrl?: string): Preset[] {
   if (!Array.isArray(serverList)) return PRESETS;
-  const serverById = new Map<string, Record<string, unknown>>();
+  const localById = new Map(PRESETS.map((p) => [p.id, p]));
+  const out: Preset[] = [];
+  const seen = new Set<string>();
   for (const raw of serverList) {
     if (!raw || typeof raw !== "object") continue;
     const sp = raw as Record<string, unknown>;
     const id = strField(sp.id);
-    if (id && !serverById.has(id)) serverById.set(id, sp);
-  }
-  if (!serverById.size) return PRESETS;
-
-  const localIds = new Set(PRESETS.map((p) => p.id));
-  const merged = PRESETS.map((local) => {
-    const sp = serverById.get(local.id);
-    if (!sp) return local;
-    return {
-      ...local,
-      name: strField(sp.name) ?? strField(sp.title) ?? local.name,
-      desc: strField(sp.desc) ?? strField(sp.description) ?? local.desc,
-      badge: typeof sp.badge === "string" ? sp.badge : local.badge,
-      ratio: strField(sp.ratio) ?? local.ratio,
-      themes: normalizeThemes(sp.themes, local) ?? local.themes,
-      img:
-        resolveServerImg(sp.img, baseUrl) ??
-        resolveServerImg(sp.preview_url, baseUrl) ??
-        local.img,
-      img2: resolveServerImg(sp.img2, baseUrl) ?? local.img2,
-    };
-  });
-
-  const extras: Preset[] = [];
-  for (const [id, sp] of serverById) {
-    if (localIds.has(id)) continue;
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    const local = localById.get(id);
+    if (local) {
+      out.push({
+        ...local,
+        name: strField(sp.name) ?? strField(sp.title) ?? local.name,
+        desc: strField(sp.desc) ?? strField(sp.description) ?? local.desc,
+        badge: typeof sp.badge === "string" ? sp.badge : local.badge,
+        ratio: strField(sp.ratio) ?? local.ratio,
+        category:
+          Array.isArray(sp.category) && sp.category.length ? (sp.category as string[]) : local.category,
+        bestFor: strField(sp.bestFor) ?? local.bestFor,
+        fixedColors: normalizeFixedColors(sp.fixedColors) ?? local.fixedColors,
+        themes: normalizeThemes(sp.themes, local) ?? local.themes,
+        img:
+          resolveServerImg(sp.img, baseUrl) ??
+          resolveServerImg(sp.preview_url, baseUrl) ??
+          local.img,
+        img2: resolveServerImg(sp.img2, baseUrl) ?? local.img2,
+      });
+      continue;
+    }
     const name = strField(sp.name) ?? strField(sp.title);
     if (!name) continue;
-    extras.push({
+    out.push({
       id,
       name,
-      ratio: strField(sp.ratio) ?? "16:9",
+      // Không mặc định im lặng 16:9 cho preset lạ: server không gửi ratio
+      // thì để "—" (chưa rõ) thay vì hiện sai khung hình.
+      ratio: strField(sp.ratio) ?? "—",
       category: Array.isArray(sp.category) ? (sp.category as string[]) : [],
       badge: typeof sp.badge === "string" ? sp.badge : "",
       img: resolveServerImg(sp.img, baseUrl) ?? resolveServerImg(sp.preview_url, baseUrl) ?? "",
@@ -366,9 +529,21 @@ export function mergeServerPresets(serverList: unknown, baseUrl?: string): Prese
       desc: strField(sp.desc) ?? "",
       bestFor: strField(sp.bestFor) ?? "",
       themes: normalizeThemes(sp.themes),
+      fixedColors: normalizeFixedColors(sp.fixedColors),
     });
   }
-  return [...merged, ...extras];
+  return out.length ? out : PRESETS;
+}
+
+/**
+ * Lọc preset theo TÊN cho ô tìm kiếm ở panel PRESET: khớp một phần, không
+ * phân biệt hoa thường; chuỗi rỗng (hoặc chỉ khoảng trắng) trả lại nguyên
+ * danh sách. Giữ nguyên thứ tự của danh sách gốc.
+ */
+export function filterPresetsByName(list: Preset[], query: string): Preset[] {
+  const q = query.trim().toLowerCase();
+  if (!q) return list;
+  return list.filter((p) => p.name.toLowerCase().includes(q));
 }
 
 /** 25 giọng VieNeu-TTS, tách từ nghe_thu_giong.html. */

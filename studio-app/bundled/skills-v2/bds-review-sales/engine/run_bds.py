@@ -34,6 +34,10 @@ def main():
     ap.add_argument("--no-voice", action="store_true")
     ap.add_argument("--no-render", action="store_true")
     ap.add_argument("--keep-storyboard", action="store_true")
+    ap.add_argument("--style", default="", help="Phong cách hiển thị (hoặc auto)")
+    ap.add_argument("--hook", default="", help="Kiểu mở đầu (satellite-drop|media-hero|split-showcase|minimal-card)")
+    ap.add_argument("--camera", default="", help="Chế độ camera (cinematic-zoom|smooth-drift|angled-25d|dynamic-pan)")
+    ap.add_argument("--flow", default="", help="Nhịp kịch bản (location-first|property-tour|investor-brief|quick-highlight)")
     a = ap.parse_args()
 
     repo = BB.REPO
@@ -51,7 +55,11 @@ def main():
     if os.path.isfile(inp) and not a.keep_storyboard:
         if a.input and os.path.dirname(inp) != proj:
             shutil.copy(inp, os.path.join(proj, "INPUT.md"))
-        step([py, me, "init", proj, "--input", inp], "1. Bảng nhập liệu -> storyboard.json")
+        init_cmd = [py, me, "init", proj, "--input", inp]
+        for flag, val in (("--style", a.style), ("--hook", a.hook), ("--camera", a.camera), ("--flow", a.flow)):
+            if val:
+                init_cmd += [flag, val]
+        step(init_cmd, "1. Bảng nhập liệu -> storyboard.json")
     elif not os.path.isfile(sb_path):
         step([py, me, "init", proj], "1. Tạo bảng nhập liệu mẫu", must=False)
         sys.exit("Điền INPUT.md trong thư mục dự án rồi chạy lại.")
