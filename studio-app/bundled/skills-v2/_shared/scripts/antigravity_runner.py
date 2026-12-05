@@ -26,6 +26,7 @@ import importlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 
@@ -1163,35 +1164,38 @@ BDS_INPUT_PROMPT = """Chủ đề / dữ liệu bất động sản người dù
 
 Giọng đọc: {voice} · Thời lượng mục tiêu: {seconds} giây.
 
-Hãy điền BẢNG NHẬP LIỆU (INPUT.md) của preset bds-review-sales theo đúng
-hướng dẫn trong skill: chỉ dùng dữ liệu người dùng đã cấp, TUYỆT ĐỐI không
-bịa giá bán hay số liệu không có nguồn — mục nào không có dữ liệu thì để
-trống (engine tự bỏ cảnh tương ứng). Trả về DUY NHẤT nội dung file INPUT.md
-(markdown, bắt đầu bằng "# INPUT"), không thêm chữ nào khác."""
+Hãy điền BẢNG NHẬP LIỆU (INPUT.md) của preset bds-review-sales (Strict Mode):
+- Xác định đúng `Loại hình` (`nha-pho` | `biet-thu` | `can-ho` | `dat-le` | `quy-dat` | `mat-bang`).
+- Để `Phong cách | auto`, `Kiểu mở đầu | auto`, `Camera | auto`, `Nhịp kịch bản | auto` trừ khi người dùng chỉ định rõ.
+- CHỈ điền dữ liệu người dùng đã cung cấp. TUYỆT ĐỐI KHÔNG bịa giá, số lô, diện tích, khoảng cách, pháp lý, lợi ích hay lời khen — mục nào không có dữ liệu thật thì ĐỂ TRỐNG (engine tự bỏ cảnh tương ứng).
+- Nếu bán nhà phố/căn hộ/biệt thự/đất lẻ: ĐỂ TRỐNG `Số lô`.
+- Trả về DUY NHẤT nội dung file INPUT.md (markdown, bắt đầu bằng "# INPUT"), không thêm chữ nào khác."""
 
 
 def _bds_find_video(topic: str) -> str:
     """Đường dẫn video nguồn người dùng dán trong chủ đề (nếu có)."""
-    m = re.search(r'"([A-Za-z]:\\[^"]+?\.(?:mp4|mov|mkv|webm))"', topic, re.I)
-    if not m:
-        m = re.search(r"([A-Za-z]:\\[^\s\"']+?\.(?:mp4|mov|mkv|webm))", topic, re.I)
-    return m.group(1) if m else ""
+    for pat in (
+        r'"([A-Za-z]:\\[^"]+?\.(?:mp4|mov|mkv|webm))"',
+        r"([A-Za-z]:\\[^\s\"']+?\.(?:mp4|mov|mkv|webm))",
+        r'"(/[^"]+?\.(?:mp4|mov|mkv|webm))"',
+        r"(/[^\s\"']+?\.(?:mp4|mov|mkv|webm))",
+    ):
+        m = re.search(pat, topic, re.I)
+        if m:
+            return m.group(1)
+    return ""
 
 
-def _bds_extract_frames(topic: str, project_dir: str, notes: list) -> list:
-    """Trích frame từ video nguồn thành ảnh thật assets/img/anh-N.jpg.
-
-    Preset chỉ nhận ảnh tĩnh (Bảng 4 của INPUT.md) — video nguồn được khâu
-    soạn chuyển thành các khung hình đại diện theo thứ tự thời gian.
-    """
+def _bds_prepare_media(topic: str, project_dir: str, notes: list) -> list:
+    """Đưa video quay thật vào assets/video/ để phát clip động trực tiếp trong HyperFrames."""
     video = _bds_find_video(topic)
     if not video:
         return []
     if not os.path.isfile(video):
-        notes.append(f"Không thấy video nguồn '{video}' trên máy — bỏ qua khâu trích ảnh thật.")
+        notes.append(f"Không thấy video nguồn '{video}' trên máy — bỏ qua tư liệu video.")
         return []
-    img_dir = os.path.join(project_dir, "assets", "img")
-    os.makedirs(img_dir, exist_ok=True)
+    vid_dir = os.path.join(project_dir, "assets", "video")
+    os.makedirs(vid_dir, exist_ok=True)
     dur = 0.0
     try:
         out = subprocess.run(
@@ -1201,21 +1205,40 @@ def _bds_extract_frames(topic: str, project_dir: str, notes: list) -> list:
         dur = float((out.stdout or "0").strip() or 0)
     except Exception:
         dur = 0.0
-    frames = []
+    dest = os.path.join(vid_dir, "quay-thuc-te.mp4")
+    if os.path.splitext(video)[1].lower() == ".mp4":
+        shutil.copy2(video, dest)
+        ok = os.path.isfile(dest)
+    else:
+        r = subprocess.run(
+            ["ffmpeg", "-y", "-v", "error", "-i", video, "-c:v", "libx264", "-preset", "veryfast",
+             "-crf", "22", "-an", "-pix_fmt", "yuv420p", dest],
+            capture_output=True, timeout=180)
+        ok = r.returncode == 0 and os.path.isfile(dest)
+    if not ok:
+        notes.append("Không đưa được video nguồn vào assets/video/ — bỏ qua.")
+        return []
+    # Trích thêm 4 khung hình đại diện vào assets/img/ để khâu thị giác (_bds_video_analysis) đọc được cảnh
+    img_dir = os.path.join(project_dir, "assets", "img")
+    os.makedirs(img_dir, exist_ok=True)
     for i, frac in enumerate([0.08, 0.32, 0.55, 0.8], 1):
         t = dur * frac if dur > 0 else [2.0, 12.0, 24.0, 36.0][i - 1]
-        dest = os.path.join(img_dir, f"anh-{i}.jpg")
-        r = subprocess.run(
+        frame_dest = os.path.join(img_dir, f"anh-{i}.jpg")
+        subprocess.run(
             ["ffmpeg", "-y", "-v", "error", "-ss", f"{t:.2f}", "-i", video,
-             "-frames:v", "1", "-vf", "scale=720:-2", "-q:v", "3", dest],
+             "-frames:v", "1", "-vf", "scale=720:-2", "-q:v", "3", frame_dest],
             capture_output=True, timeout=60)
-        if r.returncode == 0 and os.path.isfile(dest):
-            frames.append(f"assets/img/anh-{i}.jpg")
-    if frames:
-        notes.append(f"Đã trích {len(frames)} khung hình từ video nguồn làm ảnh thật (assets/img/).")
+    rel = "assets/video/quay-thuc-te.mp4"
+    if dur >= 18:
+        starts = [round(dur * f, 1) for f in (0.04, 0.28, 0.54, 0.78)]
+        roles = ["mo-dau", "tour", "tour", "mat-duong"]
+        items = [(rel, r, t) for r, t in zip(roles, starts)]
+    elif dur >= 8:
+        items = [(rel, "mo-dau", 0.0), (rel, "tour", round(dur * 0.45, 1))]
     else:
-        notes.append("Không trích được khung hình nào từ video nguồn — video sẽ thiếu ảnh thật.")
-    return frames
+        items = [(rel, "mo-dau", 0.0)]
+    notes.append(f"Đã gắn video quay thực tế ({rel}, {dur:.1f}s) thành {len(items)} phân đoạn động trong Bảng 4.")
+    return items
 
 
 def _bds_set_voice(text: str, voice: str) -> str:
@@ -1249,7 +1272,7 @@ def _bds_input_text(topic: str, form: dict, skill: str, notes: list) -> str:
                 parts = text.split("```")
                 text = parts[1] if len(parts) >= 3 else text.replace("```", "")
                 text = text.strip()
-            if "Tên dự án" in text and "Vị trí lô đất" in text:
+            if "Tên dự án" in text and "Vị trí" in text:
                 return text
             notes.append("AI trả bảng nhập liệu chưa đạt cấu trúc — dùng khung tối thiểu.")
         except SdkError as e:
@@ -1262,8 +1285,13 @@ def _bds_input_text(topic: str, form: dict, skill: str, notes: list) -> str:
         "# INPUT — BẢNG NHẬP LIỆU BĐS\n\n"
         "## Bảng 1 — Thông tin chính\n"
         "| Mục | Nội dung |\n|---|---|\n"
+        "| Loại hình | |\n"
         f"| Tên dự án | {first[:80]} |\n"
-        "| Vị trí lô đất | |\n"
+        "| Vị trí | |\n"
+        "| Phong cách | auto |\n"
+        "| Kiểu mở đầu | auto |\n"
+        "| Camera | auto |\n"
+        "| Nhịp kịch bản | auto |\n"
         f"| Giọng đọc | {form.get('voice', '')} |\n"
         "| Nhạc | upbeat |\n| Phụ đề | không |\n\n"
         "## Ghi chú dữ liệu gốc\n\n" + topic + "\n"
@@ -1274,15 +1302,16 @@ def _create_bds(form: dict, project_dir: str, skill: str, notes: list) -> dict:
     topic = (form.get("topic") or "").strip()
     if not topic:
         return {"ok": False, "code": "bad_request", "error": "Chưa có dữ liệu bất động sản để soạn INPUT.md"}
-    frames = _bds_extract_frames(topic, project_dir, notes)
+    media_items = _bds_prepare_media(topic, project_dir, notes)
     text = _bds_input_text(topic, form, skill, notes)
     voice = (form.get("voice") or "").strip()
     if voice:
         text = _bds_set_voice(text, voice)
-    if frames and "assets/img/" not in text:
-        rows = "\n".join(f"| {src} | Ảnh thực tế {i} |" for i, src in enumerate(frames, 1))
-        text = (text.rstrip() + "\n\n## Bảng 4 — Ảnh thực tế\n"
-                "| Ảnh | Chữ chú thích |\n|---|---|\n" + rows + "\n")
+    if media_items and "| assets/video/" not in text and "| assets/img/" not in text:
+        rows = "\n".join(f"| {src} | | {role} | {trim} | |" for src, role, trim in media_items)
+        text = (text.rstrip() + "\n\n## Bảng 4 — Ảnh & Video thực tế\n"
+                "| File (ảnh/video) | Chữ chú thích | Khu vực / Cảnh | Từ giây | Câu đọc |\n"
+                "|---|---|---|---|---|\n" + rows + "\n")
     with open(os.path.join(project_dir, "INPUT.md"), "w", encoding="utf-8") as f:
         f.write(text)
     notes.append("Đã tạo INPUT.md cho preset bds-review-sales — bước Dựng video sẽ chạy engine của preset (bản đồ vệ tinh, giọng đọc, nhạc, render) từ bảng này.")

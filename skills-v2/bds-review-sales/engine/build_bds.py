@@ -2,6 +2,8 @@
 """Engine preset bds-review-sales (video review bất động sản dọc 9:16 trên ảnh vệ tinh).
 
   python build_bds.py init   <dự-án> [--input INPUT.md]  bảng nhập liệu -> storyboard.json (tự sinh kịch bản)
+  python build_bds.py plan   <dự-án>                     xoay vòng / đổi phong cách, hook, camera, nhịp kịch bản
+  python build_bds.py styles                             liệt kê phong cách, kiểu mở đầu, camera, nhịp kịch bản
   python build_bds.py check  <dự-án>                     kiểm tra storyboard, báo lỗi dễ hiểu
   python build_bds.py geo    <dự-án>                     tìm tọa độ/ranh giới/đường + tải ảnh vệ tinh
   python build_bds.py script <dự-án>                     xuất script.json cho build_voiceover.py
@@ -21,6 +23,7 @@ import bds_build as B  # noqa: E402
 import bds_geo as G  # noqa: E402
 import bds_input as I  # noqa: E402
 import bds_page as P  # noqa: E402
+import bds_styles as ST  # noqa: E402
 
 SKILL = os.path.dirname(HERE)
 REPO = os.path.abspath(os.path.join(SKILL, "..", ".."))
@@ -42,21 +45,60 @@ def save_json(path, obj):
     json.dump(obj, open(path, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
 
 
-def cmd_init(proj, inp=None):
+def cmd_init(proj, inp=None, style="", hook="", camera="", flow=""):
     inp = inp or os.path.join(proj, "INPUT.md")
     if not os.path.isfile(inp):
         os.makedirs(proj, exist_ok=True)
         shutil.copy(os.path.join(SKILL, "template", "INPUT.md"), os.path.join(proj, "INPUT.md"))
         sys.exit(f"Đã tạo bảng nhập liệu mẫu: {os.path.join(proj, 'INPUT.md')}\nĐiền bảng rồi chạy lại lệnh.")
-    sb, warns = I.build_storyboard(inp, proj)
+    sb, warns = I.build_storyboard(inp, proj, style_override=style, hook_override=hook,
+                                   camera_override=camera, flow_override=flow)
     save_json(os.path.join(proj, "storyboard.json"), sb)
+    ST.record_history(os.path.basename(os.path.normpath(proj)),
+                      sb.get("style"), sb.get("hook"), sb.get("camera"), sb.get("flow"))
     n = sum(len(s["say"]) for s in sb["scenes"])
     words = sum(len(I.speakable(x).split()) for s in sb["scenes"] for x in s["say"])
     print(f"Đã tạo storyboard.json: {len(sb['scenes'])} cảnh, {n} câu, ~{words / 3.6 + n * 0.75:.0f} giây")
+    print(f"  Loại hình: {sb.get('property_type')} · Style: {sb.get('style')} · Hook: {sb.get('hook')} · Camera: {sb.get('camera')} · Flow: {sb.get('flow')}")
     for s in sb["scenes"]:
-        print(f"  [{s['id']:<10}] {s['type']:<9} {' '.join(s['say'])[:90]}")
+        print(f"  [{s['id']:<10}] {s['type']:<12} {' '.join(s['say'])[:88]}")
     for w in warns:
         print("  [CẢNH BÁO] " + w)
+    return sb
+
+
+def cmd_styles():
+    print("=== LOẠI HÌNH BĐS ===")
+    for k, v in ST.PROPERTY_TYPES.items():
+        print(f"  {k:<12} {v['label']} (gợi ý: {', '.join(v['preferred_styles'])})")
+    print("\n=== 6 PHONG CÁCH (STYLE) ===")
+    for k, v in ST.STYLES.items():
+        print(f"  {k:<18} {v['name']}")
+    print("\n=== 4 KIỂU MỞ ĐẦU (HOOK) ===")
+    for k, v in ST.HOOKS.items():
+        print(f"  {k:<18} {v}")
+    print("\n=== 4 CHẾ ĐỘ CAMERA ===")
+    for k, v in ST.CAMERAS.items():
+        print(f"  {k:<18} {v}")
+    print("\n=== 4 NHỊP KỊCH BẢN (FLOW) ===")
+    for k, v in ST.FLOWS.items():
+        print(f"  {k:<18} {v}")
+
+
+def cmd_plan(proj, inp=None, style="", hook="", camera="", flow=""):
+    """Đổi cách thể hiện (style/hook/camera/flow) cho dự án hiện có mà giữ nguyên dữ liệu gốc."""
+    inp = inp or os.path.join(proj, "INPUT.md")
+    if os.path.isfile(inp):
+        return cmd_init(proj, inp=inp, style=style, hook=hook, camera=camera, flow=flow)
+    sb = load_sb(proj)
+    has_media = any(sc.get("media") or sc.get("items") or sc.get("photos") for sc in sb.get("scenes") or [])
+    pres = ST.pick_presentation(sb.get("property_type", "dat-le"), has_media=has_media, proj=proj,
+                                style_req=style, hook_req=hook, camera_req=camera, flow_req=flow)
+    sb.update(pres)
+    save_json(os.path.join(proj, "storyboard.json"), sb)
+    ST.record_history(os.path.basename(os.path.normpath(proj)),
+                      pres["style"], pres["hook"], pres["camera"], pres["flow"])
+    print(f"Đã cập nhật cách thể hiện: style={pres['style']} · hook={pres['hook']} · camera={pres['camera']} · flow={pres['flow']}")
     return sb
 
 
@@ -64,7 +106,11 @@ def cmd_check(proj):
     sb = load_sb(proj)
     errs, warns = [], []
     if not G.parse_coords(sb.get("site")):
-        errs.append("site: thiếu/không đọc được tọa độ lô đất (dùng 'vĩ độ, kinh độ' hoặc link Google Maps).")
+        errs.append("site: thiếu/không đọc được tọa độ vị trí (dùng 'vĩ độ, kinh độ' hoặc link Google Maps).")
+    if sb.get("style") and sb["style"] not in ST.STYLES:
+        warns.append(f"style '{sb['style']}' không có trong danh sách ({', '.join(ST.STYLES)}), sẽ dùng mặc định.")
+    if sb.get("camera") and sb["camera"] not in ST.CAMERAS:
+        warns.append(f"camera '{sb['camera']}' không có trong danh sách ({', '.join(ST.CAMERAS)}).")
     places = sb.get("places") or {}
     for i, sc in enumerate(sb.get("scenes") or []):
         tag = f"cảnh {i + 1} ({sc.get('id', sc.get('type'))})"
@@ -81,16 +127,23 @@ def cmd_check(proj):
         for r in refs:
             if r and r != "site" and r not in places and not G.parse_coords(r):
                 errs.append(f"{tag}: tham chiếu địa điểm '{r}' không có trong 'places'.")
-        for ph in [sc.get("photo")] + [p.get("src") for p in sc.get("photos") or [] if isinstance(p, dict)]:
+        media_srcs = [sc.get("photo"), sc.get("hero_image")]
+        if isinstance(sc.get("media"), dict):
+            media_srcs.append(sc["media"].get("src"))
+        for lst_k in ("photos", "items"):
+            for p in sc.get(lst_k) or []:
+                if isinstance(p, dict) and p.get("src"):
+                    media_srcs.append(p["src"])
+        for ph in media_srcs:
             if ph and not os.path.isfile(os.path.join(proj, ph)):
-                warns.append(f"{tag}: không thấy ảnh '{ph}' (sẽ bỏ qua).")
+                warns.append(f"{tag}: không thấy file tư liệu '{ph}' (sẽ bỏ qua).")
     for e in errs:
         print("  [LỖI] " + e)
     for w in warns:
         print("  [CẢNH BÁO] " + w)
     if errs:
         sys.exit(1)
-    print(f"storyboard hợp lệ: {len(sb.get('scenes', []))} cảnh.")
+    print(f"storyboard hợp lệ: {len(sb.get('scenes', []))} cảnh (style={sb.get('style', 'satellite-sales')}, camera={sb.get('camera', 'cinematic-zoom')}).")
     return sb
 
 
@@ -149,7 +202,7 @@ def cmd_build(proj):
         site = G.parse_coords(sb.get("site")) or [10.8, 106.7]
         geo = {"site": site, "places": {}, "shapes": {}, "layers": [], "thumbs": {}}
     info = P.build_page(proj, sb, geo, REPO)
-    print(f"Đã dựng index.html: {info['scenes']} cảnh, {info['total']:.1f}s, {info['layers']} tầng ảnh"
+    print(f"Đã dựng index.html: {info['scenes']} cảnh, {info['total']:.1f}s, {info['layers']} tầng ảnh, style={info.get('style')}"
           + ("" if info["real_timing"] else " (thời lượng ƯỚC LƯỢNG, chưa có giọng đọc)"))
 
 
@@ -161,7 +214,7 @@ def acts_spec(sb):
         idx.setdefault(sc.get("type"), n + 1)
         n += len(sc.get("say") or [])
     pick = lambda keys: next((idx[k] for k in keys if k in idx), None)
-    marks = [("build", pick(["lo-dat", "site", "dia-chi", "area"])),
+    marks = [("build", pick(["quy-dat", "spec-card", "lot-card", "ha-tang", "media-tour", "lo-dat", "site", "dia-chi", "area"])),
              ("climax", pick(["ket-noi", "kcn", "connect", "tien-ich", "nearby", "di-chuyen", "travel"])),
              ("resolve", pick(["loi-ich", "benefits", "lien-he", "cta"]))]
     out, last = ["hook:0"], 1
@@ -174,13 +227,24 @@ def acts_spec(sb):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["init", "check", "geo", "script", "build", "acts"])
-    ap.add_argument("project")
+    ap.add_argument("cmd", choices=["init", "plan", "styles", "check", "geo", "script", "build", "acts"])
+    ap.add_argument("project", nargs="?")
     ap.add_argument("--input")
+    ap.add_argument("--style", default="")
+    ap.add_argument("--hook", default="")
+    ap.add_argument("--camera", default="")
+    ap.add_argument("--flow", default="")
     a = ap.parse_args()
+    if a.cmd == "styles":
+        cmd_styles()
+        return
+    if not a.project:
+        sys.exit("[LỖI] Cần chỉ định đường dẫn thư mục dự án.")
     proj = os.path.abspath(a.project)
     if a.cmd == "init":
-        cmd_init(proj, a.input)
+        cmd_init(proj, a.input, style=a.style, hook=a.hook, camera=a.camera, flow=a.flow)
+    elif a.cmd == "plan":
+        cmd_plan(proj, a.input, style=a.style, hook=a.hook, camera=a.camera, flow=a.flow)
     elif a.cmd == "check":
         cmd_check(proj)
     elif a.cmd == "geo":

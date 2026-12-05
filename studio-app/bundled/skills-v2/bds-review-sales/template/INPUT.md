@@ -1,92 +1,92 @@
-# BẢNG NHẬP LIỆU — VIDEO REVIEW BẤT ĐỘNG SẢN (9:16)
+# BẢNG NHẬP LIỆU — VIDEO REVIEW BẤT ĐỘNG SẢN (9:16 · STRICT MODE)
 
-Điền cột **Nội dung**. Ô nào để trống thì engine bỏ qua phần đó hoặc dùng câu mặc định.
-Chỉ bắt buộc: **Vị trí lô đất**, **Giá bán**, **Số lô**. Mọi thứ khác là tùy chọn.
-Ví dụ dưới đây lấy từ video mẫu "Quỹ đất 22 lô Bình Lợi" (tọa độ lô đất là vị trí minh họa, thay bằng tọa độ thật).
+Chỉ bắt buộc **Vị trí** (link Google Maps hoặc `vĩ độ, kinh độ`).
+**Ô nào không có thông tin thật thì để trống** — engine tự bỏ qua, tuyệt đối không tự bịa số lô, kích thước, lợi ích hay lời khen.
+Xem ví dụ điền hoàn chỉnh tại `template/INPUT.example-nha-pho.md` và `template/INPUT.example-quy-dat.md`.
 
 ## 1. Thông tin chính
 
 | Mục | Nội dung | Ghi chú |
 |---|---|---|
-| Tên dự án | Quỹ đất 22 lô Bình Lợi | Tiêu đề file, không đọc |
-| Giá bán | 1 tỷ đồng | Chữ đỏ 3D lớn ở đầu video |
-| Chữ trước giá | GIÁ CHỈ HƠN: | |
-| Pháp lý | Sổ hồng trao tay | Chữ vàng dưới giá |
-| Vị trí lô đất | 11.0482, 106.8193 | BẮT BUỘC. Link Google Maps hoặc "vĩ độ, kinh độ" |
-| Nhãn lô đất | VỊ TRÍ QUỸ ĐẤT | Nhãn trên ghim đỏ |
-| Địa chỉ cũ | xã Bình Lợi, huyện Vĩnh Cửu | Đọc: "Tọa lạc tại …" |
-| Chữ lớn địa chỉ | BÌNH LỢI / VĨNH CỬU | 2 dòng chữ 3D, cách nhau bằng dấu / |
-| Tìm ranh giới địa chỉ cũ | | Để trống nếu xã/huyện đã sáp nhập (OSM không còn) |
-| Địa chỉ mới | P. Tân Triều, TP. Đồng Nai | Đọc: "Nay là …" |
-| Tìm ranh giới địa chỉ mới | Phường Tân Triều | Tên đơn vị để tô vùng tím |
-| Tỉnh / thành phố | Thành phố Đồng Nai | Tô vùng xanh toàn tỉnh |
-| Giáp ranh | TP. Hồ Chí Minh | Ghim trắng trên bản đồ tỉnh |
-| Câu khu vực | Khu vực đang phát triển mạnh với hạ tầng và dân cư | |
-| Số lô | 22 | |
-| Số dãy | 2 | Số hàng lô trong sơ đồ |
-| Mặt tiền (m) | 4.7 | Số trung bình để vẽ sơ đồ |
-| Mặt tiền (chữ) | 4,3 mét – 5,1 mét | Hiện trên thẻ thông tin |
-| Chiều sâu (m) | 20 | |
-| Diện tích | 80 m² – 116,9 m² | |
-| Góc xoay sơ đồ | -28 | Độ, cho sơ đồ khớp hướng đường thật |
-| Đường chính nằm bên | trái | trái / phải |
-| Ảnh sơ đồ | | Tùy chọn: assets/img/so-do.png thay cho sơ đồ tự vẽ |
-| Đường nội khu | Đường nội khu rộng rãi, ô tô tránh nhau thoải mái | Mỗi ý cách nhau dấu phẩy |
-| Hạ tầng | đường nhựa, đồng bộ điện, nước máy, mương cống thoát nước | |
-| Đường trước lô | Đường Xóm Rạch | |
-| Tìm đường trước lô | | Tên đường trên OSM nếu khác tên thường gọi |
-| Lộ giới | quy hoạch mở rộng lên đến 18 m | |
-| Bán kính tiện ích | 400 mét | Vẽ đường vàng tới tiện ích đầu tiên |
-| Câu dân cư | Xung quanh dân cư hiện hữu đông đúc, an ninh tốt | |
-| Câu tổng kết | Với lợi thế giáp TP. Hồ Chí Minh, cạnh các khu công nghiệp, hạ tầng đang phát triển mạnh | |
-| Ngân hàng hỗ trợ | 70% | |
-| Số điện thoại | | Hiện ở cuối video |
-| Câu kêu gọi | Liên hệ ngay hôm nay / Để xem đất trực tiếp nhé | 2 dòng chữ, cách bằng / |
-| Câu liên hệ | Liên hệ ngay hôm nay để xem đất trực tiếp và giữ lô đẹp nhất nhé! | Câu đọc cuối |
-| Giọng đọc | | Trống = voice_choice.txt |
-| Nhạc | upbeat | upbeat / dramatic / investigative |
-| Phụ đề | không | có = phụ đề karaoke chân video |
+| Loại hình | | `nha-pho` · `biet-thu` · `can-ho` · `dat-le` · `quy-dat` · `mat-bang` |
+| Tên dự án | | Tiêu đề ngắn của căn nhà / lô đất |
+| Giá bán | | Ví dụ: `4,5 tỷ đồng` hoặc `1,2 tỷ đồng` |
+| Chữ trước giá | | Trống = `GIÁ BÁN:` |
+| Pháp lý | | Ví dụ: `Sổ hồng riêng, hoàn công đầy đủ` |
+| Vị trí | | **BẮT BUỘC.** Link Google Maps hoặc `vĩ độ, kinh độ` |
+| Nhãn vị trí | | Trống = tự lấy theo loại hình (`VỊ TRÍ CĂN NHÀ`, `VỊ TRÍ LÔ ĐẤT`…) |
+| Phong cách | auto | `auto` (tự xoay vòng chống lặp) · `satellite-sales` · `luxury-noir` · `editorial-ivory` · `modern-blueprint` · `warm-home` · `street-reel` |
+| Kiểu mở đầu | auto | `auto` · `media-hero` · `split-showcase` · `satellite-drop` · `minimal-card` |
+| Camera | auto | `auto` · `cinematic-zoom` · `smooth-drift` · `angled-25d` · `dynamic-pan` |
+| Nhịp kịch bản | auto | `auto` · `property-tour` · `location-first` · `investor-brief` · `quick-highlight` |
+| Địa chỉ | | Địa chỉ hiện tại (đọc: `Tọa lạc tại …`) |
+| Chữ lớn địa chỉ | | 2 dòng chữ lớn trên bản đồ, cách nhau bằng dấu `/` |
+| Tìm ranh giới địa chỉ cũ | | Tùy chọn: tên xã/phường trên OSM để tô vùng |
+| Địa chỉ mới | | Nếu có thay đổi hành chính sau sáp nhập |
+| Tìm ranh giới địa chỉ mới | | Tên đơn vị hành chính trên OSM để tô vùng |
+| Tỉnh / thành phố | | Tô vùng toàn tỉnh/thành trên bản đồ tổng quan |
+| Giáp ranh | | Tỉnh/thành giáp ranh (hiện ghim trên bản đồ khu vực) |
+| Câu khu vực | | Mô tả ngắn về khu vực (chỉ điền sự thật có căn cứ) |
+| Diện tích đất | | Ví dụ: `72 m²` hoặc `80 m² – 116 m²` |
+| Diện tích sử dụng | | Dành cho nhà phố / biệt thự / căn hộ (vd: `195 m²`) |
+| Kích thước | | Ví dụ: `4,5 m × 16 m` |
+| Mặt tiền (m) | | Số mét mặt tiền (nếu muốn vẽ khung ranh thửa đơn / sơ đồ) |
+| Mặt tiền (chữ) | | Cách hiển thị trên thẻ thông tin nếu khác số trung bình |
+| Chiều sâu (m) | | Số mét chiều sâu |
+| Kết cấu | | Ví dụ: `1 trệt 2 lầu sân thượng` (để trống nếu bán đất) |
+| Phòng ngủ / WC | | Ví dụ: `4 phòng ngủ, 4 nhà vệ sinh` |
+| Hướng | | Ví dụ: `Đông Nam` |
+| Hiện trạng | | Ví dụ: `Đầy đủ nội thất, dọn vào ở ngay` |
+| Số lô | | **Chỉ điền khi bán quỹ đất nhiều lô** (nhà phố/đất lẻ để trống) |
+| Số dãy | | Số hàng lô trong sơ đồ phân lô (chỉ dùng cho quỹ đất) |
+| Góc xoay sơ đồ | | Độ xoay sơ đồ phân lô cho khớp hướng đường thật |
+| Đường chính nằm bên | | `trái` / `phải` |
+| Ảnh sơ đồ | | Tùy chọn: `assets/img/so-do.png` thay cho sơ đồ tự vẽ |
+| Đường trước nhà | | Tên đường / hẻm trước nhà hoặc lô đất |
+| Tìm đường trước nhà | | Tên đường trên OSM nếu khác tên thường gọi |
+| Lộ giới | | Độ rộng đường / quy hoạch lộ giới thực tế |
+| Đường nội khu | | Mô tả đường nội khu (mỗi ý cách nhau dấu phẩy) |
+| Hạ tầng | | Ví dụ: `điện âm, nước máy, vỉa hè cây xanh` |
+| Bán kính tiện ích | | Ví dụ: `500 mét` (chỉ điền khi có khoảng cách thật) |
+| Câu dân cư | | Mô tả khu dân cư thực tế (tùy chọn) |
+| Câu tổng kết | | Câu tóm tắt cuối phần bản đồ (tùy chọn) |
+| Ngân hàng hỗ trợ | | Ví dụ: `70%` (tùy chọn) |
+| Số điện thoại | | Hiện ở màn kêu gọi liên hệ cuối video |
+| Câu kêu gọi | | 2 dòng chữ trên hình, cách nhau bằng `/` |
+| Câu liên hệ | | Câu đọc cuối video |
+| Giọng đọc | | Trống = dùng giọng trong `voice_choice.txt` |
+| Nhạc | upbeat | `upbeat` · `calm` · `dramatic` · `investigative` |
+| Phụ đề | không | `có` = bật phụ đề karaoke chân video |
 
-## 2. Địa điểm liền kề / đắc địa
+## 2. Địa điểm liền kề (tùy chọn — chỉ điền địa điểm có thật)
 
-**Loại**: `duong` `quoc-lo` `tinh-lo` `cau` (kết nối) · `kcn` (khu công nghiệp) · `truong` `mam-non` `cho` `uy-ban` `nha-van-hoa` `benh-vien` `sieu-thi` `cong-vien` `chua` (tiện ích) · `song` (sông/hồ) · `trung-tam` `san-bay` (di chuyển).
-Tọa độ để trống thì engine tự tìm theo tên gần lô đất; tìm sai/không thấy thì điền tọa độ.
+**Loại**: `duong` `quoc-lo` `tinh-lo` `cau` `metro` (kết nối) · `kcn` (khu công nghiệp) · `truong` `mam-non` `cho` `uy-ban` `nha-van-hoa` `benh-vien` `sieu-thi` `tttm` `cong-vien` `chua` (tiện ích) · `song` `ho` `bien` (sông/hồ) · `trung-tam` `san-bay` (di chuyển).
 
 | Tên | Loại | Khoảng cách / thời gian | Câu đọc | Chữ trên hình | Ảnh | Tọa độ | Tên tìm kiếm |
 |---|---|---|---|---|---|---|---|
-| Hương lộ 15 | duong | đã mở rộng 32 m | Kết nối nhanh ra Hương lộ 15 đã mở rộng 32 m | | | | Đường huyện 15 |
-| Cầu Bạch Đằng | cau | | Thuận tiện di chuyển về TP. Hồ Chí Minh qua cầu Bạch Đằng | | | | Cầu Bạch Đằng 2 |
-| KCN Thạnh Phú | kcn | | Dễ dàng tiếp cận các khu công nghiệp lớn như Thạnh Phú, Thiện Tân với hơn 200.000 lao động | | | | Khu công nghiệp Thạnh Phú |
-| KCN Thiện Tân | kcn | | | | | | Khu phố Thiện Tân |
-| Trường Tiểu học Bình Lợi | truong | | | | | | |
-| Trường Mầm non Bình Lợi | mam-non | | | | | | |
-| Sông Đồng Nai | song | | Đặc biệt, khu vực gần sông Đồng Nai mang lại không gian sống thoáng mát, trong lành | | | | |
-| Trung tâm TP. Biên Hòa | trung-tam | 10 phút | Chỉ khoảng 10 phút di chuyển đến trung tâm Biên Hòa cũ | | | | Biên Hòa |
-| Sân bay Biên Hòa | san-bay | 10 km | Và khoảng 10 km đến sân bay Biên Hòa, dự kiến phát triển thành sân bay dân dụng | Dự kiến phát triển thành sân bay dân dụng | | | |
+| | | | | | | | |
 
-## 3. Lợi ích (tùy chọn — để trống dùng 3 lợi ích mặc định)
+## 3. Điểm nổi bật / Lợi ích (tùy chọn — để trống thì bỏ hẳn cảnh này, không tự bịa)
 
 **Icon**: `handshake` `map` `dollar` `house` `key` `bank` `chart` `shield` `doc` `tree`.
 
 | Icon | Tiêu đề trên hình | Câu đọc | Ảnh 1 | Chữ ảnh 1 | Ảnh 2 | Chữ ảnh 2 |
 |---|---|---|---|---|---|---|
-| handshake | Quỹ đất là lựa chọn phù hợp để | Quỹ đất là lựa chọn phù hợp để xây nhà ở hoặc nhà trọ | assets/img/anh-1.jpg | Xây Nhà Ở | assets/img/anh-2.jpg | Nhà Trọ |
-| map | Giữ đất sinh lời, đón đầu tiềm năng tăng giá | Hoặc giữ đất sinh lời, đón đầu tiềm năng tăng giá trong thời gian tới | assets/img/anh-3.jpg | | | |
-| dollar | Ngân hàng hỗ trợ lên đến 70% giá trị | Ngân hàng hỗ trợ lên đến 70% giá trị | | | | |
+| | | | | | | |
 
-## 4. Ảnh thực tế (chép ảnh vào assets/img/ của dự án)
+## 4. Ảnh & Video thực tế (chép ảnh vào `assets/img/`, clip `.mp4/.mov` vào `assets/video/`)
 
-| Ảnh | Chữ trên ảnh |
-|---|---|
-| assets/img/anh-1.jpg | |
-| assets/img/anh-2.jpg | |
-| assets/img/anh-3.jpg | |
+**Khu vực / Cảnh** (tùy chọn): `mo-dau` (làm hình mở đầu), `mat-duong` (ảnh/clip đường trước nhà), `tour` (đưa vào tour không gian), hoặc để trống.
+**Từ giây**: giây bắt đầu trích của clip video (trống = `0`).
 
-## 5. Lời đọc tự viết (tùy chọn — ghi đè câu tự sinh của cảnh đó)
+| File (ảnh/video) | Chữ chú thích | Khu vực / Cảnh | Từ giây | Câu đọc |
+|---|---|---|---|---|
+| | | | | |
 
-**Cảnh**: `mo-dau` `lo-dat` `dia-chi` `hanh-chinh` `khu-vuc` `quy-dat` `ha-tang` `mat-duong` `ket-noi` `kcn` `tien-ich` `song` `di-chuyen` `tong-ket` `loi-ich` `lien-he`.
-**Từ khóa**: chữ hiện lớn trên hình ở cảnh đó (cách nhau dấu ;). Nên là cụm có trong câu đọc.
+## 5. Lời đọc tự viết (tùy chọn — ghi đè câu của từng cảnh)
+
+**Cảnh**: `mo-dau` `vi-tri` `dia-chi` `hanh-chinh` `khu-vuc` `thong-so` `tour` `mat-duong` `ket-noi` `kcn` `tien-ich` `song` `di-chuyen` `tong-ket` `loi-ich` `lien-he`.
 
 | Cảnh | Câu đọc | Từ khóa hiện trên hình |
 |---|---|---|
-| lo-dat | Đây là quỹ đất có vị trí cực đẹp. | |
+| | | |
