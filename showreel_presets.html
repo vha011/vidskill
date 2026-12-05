@@ -966,43 +966,49 @@
       {
         id: "bds-review-sales",
         alias: "bds",
-        name: "BĐS Review Sales (Bản đồ nhà đất - Tiện ích)",
+        name: "BĐS Review Sales v2 (Nhà đất · Căn hộ · Quỹ đất)",
         ratio: "9:16",
         supportsB: false,
-        category: ["9:16"],
-        badge: "DỌC 9:16 · NHẬP BẢNG",
-        video: "video-reference/bat-dong-san-review-sales.mp4",
+        category: ["9:16", "themed"],
+        badge: "DỌC 9:16 · 6 STYLE × 4 HOOK",
+        video: "video-reference/canho-danang.mp4",
         frames: [
-          { src: "showreel_thumbs/bds-review-sales-1.jpg", label: "Vệ tinh Google Earth · Phân lô hồng · Thẻ giá vàng" }
+          { src: "showreel_thumbs/bds-review-sales-1.jpg", label: "Căn hộ Đà Nẵng · Vệ tinh Esri · Tiện ích & CTA" }
         ],
-        desc: "Chỉ cần điền bảng INPUT.md (giá, vị trí, quỹ đất, tiện ích liền kề): run_bds.py tự tìm bản đồ OSM, zoom ảnh vệ tinh, vẽ sơ đồ phân lô hồng, ranh giới tím/xanh và thẻ CTA vàng-đỏ.",
-        bestFor: "Review bất động sản · Quỹ đất · Phân lô · Video bán hàng 9:16",
-        fixedColors: [
-          { hex: "#14171C", label: "Thẻ lưới tối" },
-          { hex: "#FACC15", label: "Viền & CTA vàng" },
-          { hex: "#EC4899", label: "Phân lô hồng" }
+        desc: "Phiên bản v2 hỗ trợ 6 loại hình (nhà phố, biệt thự, căn hộ, đất lẻ, quỹ đất, mặt bằng) với Strict Mode không bịa số liệu, nhúng trực tiếp clip quay thực tế + ảnh + bản đồ vệ tinh. Kết hợp 6 phong cách × 4 kiểu mở đầu × 4 camera 2.5D × 4 nhịp kịch bản tự xoay vòng chống trùng lặp.",
+        bestFor: "Review nhà phố · Biệt thự · Căn hộ · Đất lẻ · Quỹ đất 9:16",
+        themes: [
+          { id: "satellite-sales", name: "Satellite Sales (Đất nền)", bg: "#091a86", ink: "#FFFFFF", accent: "#ffd21a", accentInk: "#111111", red: "#e3262f", note: "Xanh dương – vàng – đỏ năng động cho đất nền & quỹ đất" },
+          { id: "luxury-noir", name: "Luxury Noir (Nhà · Căn hộ)", bg: "#0c0d10", ink: "#f7ecd2", accent: "#d8b46a", accentInk: "#111111", red: "#e8c87e", note: "Đen than + vàng champagne tối giản cho nhà phố, biệt thự, căn hộ" },
+          { id: "editorial-ivory", name: "Editorial Ivory (Báo chí)", bg: "#f6f2ea", ink: "#14171c", accent: "#0e7c66", accentInk: "#FFFFFF", red: "#c83b2b", note: "Giấy sáng báo chí + xanh ngọc + đỏ cho phân tích tin cậy" },
+          { id: "modern-blueprint", name: "Modern Blueprint (Quy hoạch)", bg: "#07111f", ink: "#e0f2fe", accent: "#22d3ee", accentInk: "#07111f", red: "#fbbf24", note: "Xanh kỹ thuật + cyan + vàng cho đất nền, đầu tư, hạ tầng" },
+          { id: "warm-home", name: "Warm Home (An cư)", bg: "#201814", ink: "#faf5ee", accent: "#d9663c", accentInk: "#FFFFFF", red: "#f4a261", note: "Nâu ấm + kem an cư cho nhà ở thực, gia đình, căn hộ" },
+          { id: "street-reel", name: "Street Reel (Bán nhanh)", bg: "#090a0d", ink: "#FFFFFF", accent: "#d9ff2e", accentInk: "#090a0d", red: "#d9ff2e", note: "Tương phản cao đen + xanh chanh cho clip quay điện thoại" }
         ]
       },
       {
         id: "promo-city-montage",
         alias: "promo",
-        name: "Promo City Montage (Quảng bá điểm đến)",
+        name: "Promo City Montage v2 (Quảng bá điểm đến)",
         ratio: "16:9",
         supportsB: false,
-        category: ["16:9"],
-        badge: "NGANG 16:9 · MONTAGE",
-        video: "video-reference/vibrant-hcmc.mp4",
+        category: ["16:9", "themed"],
+        badge: "NGANG 16:9 · 6 STYLE · STOCK VIDEO",
+        video: "video-reference/vietnam-beauty-vi.mp4",
         frames: [
-          { src: "showreel_thumbs/promo-city-montage-1.jpg", label: "Mở bài chữ lớn Stack (TP.HCM)" },
-          { src: "showreel_thumbs/promo-city-montage-2.jpg", label: "Montage cắt nhanh & Chữ Echo vàng" },
-          { src: "showreel_thumbs/promo-city-montage-3.jpg", label: "End-card Logo nhiều màu" }
+          { src: "showreel_thumbs/promo-city-montage-1.jpg", label: "Mở bài chữ lớn Stack (Vẻ đẹp Việt Nam)" },
+          { src: "showreel_thumbs/promo-city-montage-2.jpg", label: "Montage cung đường ven biển & logo Việt Nam" },
+          { src: "showreel_thumbs/promo-city-montage-3.jpg", label: "Chương Kỳ quan (Đèo vùng cao)" }
         ],
-        desc: "Montage cảnh thật cắt nhanh 0,8–2,5s; chữ lớn trắng/vàng chanh #F5FF0F (5 kiểu chữ động), nhãn địa danh song ngữ và end-card logo nhiều màu.",
-        bestFor: "Quảng bá thành phố · Du lịch · Thương hiệu · TVC 16:9",
-        fixedColors: [
-          { hex: "#0B0D12", label: "Nền tối" },
-          { hex: "#F5FF0F", label: "Vàng chanh" },
-          { hex: "#FFFFFF", label: "Chữ trắng" }
+        desc: "Phiên bản v2 với 8 kiểu chữ động (thêm bar-reveal, stamp, cinema-sub), gom video 5 tầng ưu tiên clip động (clip thật tự cắt --auto-slice → Muse AI → Pexels/Pixabay/Wikimedia Video → ảnh), 6 gói phong cách đồng bộ, 4 bộ font, 5 kiểu nhãn địa danh và 6 kiểu màn kết.",
+        bestFor: "Quảng bá thành phố · Resort · Du lịch · Thương hiệu · TVC 16:9",
+        themes: [
+          { id: "vibrant-city", name: "Vibrant City (Mặc định)", bg: "#0B0D12", ink: "#FFFFFF", accent: "#F5FF0F", accentInk: "#0B0D12", red: "#E8232A", note: "Warm grade + vàng chanh #F5FF0F + Be Vietnam Pro + end-card cầu vồng" },
+          { id: "luxury-resort", name: "Luxury Resort (Điện ảnh)", bg: "#12100C", ink: "#FAF5EC", accent: "#E8C67C", accentInk: "#12100C", red: "#B8860B", note: "Golden luxury + vàng champagne + Barlow Condensed + khung cinema 2.39:1" },
+          { id: "neon-pulse", name: "Neon Pulse (Đêm đô thị)", bg: "#060913", ink: "#E0F7FF", accent: "#00F0FF", accentInk: "#060913", red: "#FF2E93", note: "Neon night + xanh cyan #00F0FF + Tech Mono + nhãn HUD" },
+          { id: "eco-nature", name: "Eco Nature (Thiên nhiên)", bg: "#0C1810", ink: "#F2FBF4", accent: "#A7F36B", accentInk: "#0C1810", red: "#16A085", note: "Fresh nature + xanh lá #A7F36B + nhãn glass-pill" },
+          { id: "street-festival", name: "Street Festival (Lễ hội)", bg: "#160D0A", ink: "#FFF7ED", accent: "#FF6B35", accentInk: "#FFFFFF", red: "#E4262C", note: "Vivid pop + cam rực #FF6B35 + nhãn stamp-badge + wipe-bold" },
+          { id: "swiss-brand", name: "Swiss Brand (Thương hiệu)", bg: "#0F172A", ink: "#F8FAFC", accent: "#38BDF8", accentInk: "#0F172A", red: "#1E90D6", note: "Clean studio + xanh trời #38BDF8 + font Editorial + split-curtain" }
         ]
       },
       {
