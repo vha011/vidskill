@@ -286,7 +286,7 @@ def circle(ll, r_m, n=36):
 # ---------------------------------------------------------------- giải quyết storyboard -> geo.json
 
 def shape_id(spec):
-    keys = ("query", "place", "radius_m", "from", "to", "mode", "road", "river", "points")
+    keys = ("query", "place", "radius_m", "allow_circle", "from", "to", "mode", "road", "river", "points")
     sub = {k: spec[k] for k in keys if k in spec}
     return hashlib.sha1(json.dumps(sub, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:10]
 
@@ -335,16 +335,19 @@ def resolve_geo(sb, proj, log=print):
                         log(f"  + ranh giới '{a['query']}': {sum(len(p) for p in polys)} điểm")
                         break
             if not polys:
-                c = resolve_point(a.get("place"), sb, geo) if a.get("place") else None
-                if c is None and a.get("query"):
-                    res = nominatim(a["query"], site, float(a.get("max_km", 150)))
-                    c = res[0]["_ll"] if res else None
-                if c:
-                    polys = [circle(c, float(a.get("radius_m", 600)))]
-                    if a.get("query"):
-                        warn(f"Không có ranh giới '{a['query']}' trên OSM, dùng vòng tròn {a.get('radius_m', 600)} m.")
+                if a.get("allow_circle"):
+                    c = resolve_point(a.get("place"), sb, geo) if a.get("place") else None
+                    if c is None and a.get("query"):
+                        res = nominatim(a["query"], site, float(a.get("max_km", 150)))
+                        c = res[0]["_ll"] if res else None
+                    if c:
+                        polys = [circle(c, float(a.get("radius_m", 600)))]
+                        if a.get("query"):
+                            warn(f"Không có ranh giới '{a['query']}' trên OSM, dùng vòng tròn {a.get('radius_m', 600)} m (allow_circle).")
+                    elif a.get("query"):
+                        warn(f"Bỏ vùng '{a['query']}' (không tìm thấy).")
                 elif a.get("query"):
-                    warn(f"Bỏ vùng '{a['query']}' (không tìm thấy).")
+                    warn(f"Không có ranh giới thật cho '{a['query']}' trên OSM — không vẽ vòng tròn giả, chỉ hiện ghim/nhãn điểm.")
             if polys:
                 geo["shapes"][sid] = {"polys": polys}
         for ln in sc.get("lines", []) or []:

@@ -4,14 +4,20 @@ import os
 import shutil
 
 import bds_build as B
+import bds_styles as ST
 
 CSS = r"""
 @font-face{font-family:"BVP";font-weight:500;src:url(assets/fonts/BeVietnamPro-Medium.ttf)}
 @font-face{font-family:"BVP";font-weight:700;src:url(assets/fonts/BeVietnamPro-Bold.ttf)}
 @font-face{font-family:"BVP";font-weight:800;src:url(assets/fonts/BeVietnamPro-ExtraBold.ttf)}
 @font-face{font-family:"Inter";font-weight:100 900;src:url(assets/fonts/Inter.ttf)}
+@font-face{font-family:"BarlowC";font-weight:700;src:url(assets/fonts/BarlowCondensed-Bold.ttf)}
+@font-face{font-family:"BarlowC";font-weight:800;src:url(assets/fonts/BarlowCondensed-ExtraBold.ttf)}
+@font-face{font-family:"Mono";font-weight:400;src:url(assets/fonts/IBMPlexMono-Regular.ttf)}
+@font-face{font-family:"Mono";font-weight:700;src:url(assets/fonts/IBMPlexMono-Bold.ttf)}
 html,body{margin:0;background:#000}
-#root{position:relative;width:1080px;height:1920px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#2c3a25,#0d130c);font-family:"BVP","Inter",sans-serif}
+#root{position:relative;width:1080px;height:1920px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#2c3a25,#0d130c);font-family:"BVP","Inter",sans-serif;perspective:1400px}
+#mapstage{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:50% 45%;transform-style:preserve-3d}
 #map,#dim,#clouds,.ov,.panel{position:absolute;left:0;top:0;width:1080px;height:1920px;overflow:hidden}
 .lay{position:absolute;left:0;top:0;transform-origin:0 0;
  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 5%,#000 95%,transparent 100%),linear-gradient(180deg,transparent 0,#000 5%,#000 95%,transparent 100%);
@@ -51,7 +57,32 @@ html,body{margin:0;background:#000}
 .callout img{display:block;width:100%;height:160px;object-fit:cover}
 .cl{background:#111;color:#fff;font:700 26px/1.25 "BVP";padding:6px 8px;text-align:center}
 .inset{position:absolute;left:60px;top:1190px;width:470px;height:320px;border:7px solid #fff;overflow:hidden;background:#222;box-shadow:0 16px 34px rgba(0,0,0,.65)}
-.inset img,.pframe img,.bph img{display:block;width:100%;height:100%;object-fit:cover}
+.inset img,.inset video,.pframe img,.pframe video,.bph img,.bph video,.mimg,.mvid{display:block;width:100%;height:100%;object-fit:cover}
+.map-card{position:absolute;left:56px;right:56px;bottom:170px;height:520px;border-radius:18px;overflow:hidden;border:4px solid rgba(255,255,255,.85);background:#111;box-shadow:0 20px 44px rgba(0,0,0,.7)}
+.minset-cap{position:absolute;left:0;right:0;bottom:0;padding:14px 22px;background:linear-gradient(transparent,rgba(0,0,0,.85));color:#fff;font:700 30px/1.25 "BVP"}
+.hero-media{position:absolute;inset:0;overflow:hidden;background:#090a0d}
+.hero-card{position:absolute;left:0;right:0;bottom:0;padding:120px 60px 170px;background:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,.78) 38%,rgba(0,0,0,.95) 100%);box-sizing:border-box}
+.hero-addr{margin-top:16px;font:700 34px/1.3 "BVP";color:rgba(255,255,255,.9)}
+.badge-pill{display:inline-block;padding:8px 22px;margin-bottom:14px;border-radius:999px;background:#e3262f;color:#fff;font:800 26px/1.2 "BVP";letter-spacing:1.4px;text-transform:uppercase}
+.split-bottom{position:absolute;left:0;right:0;top:980px;bottom:0;overflow:hidden;background:#111;border-top:6px solid #fff}
+.split-bar{position:absolute;left:44px;right:44px;top:790px;padding:24px 32px;border-radius:18px;background:rgba(10,14,22,.92);border:3px solid rgba(255,255,255,.85);color:#fff;box-shadow:0 18px 40px rgba(0,0,0,.65);text-align:center;box-sizing:border-box}
+.split-pre{font:700 26px/1.2 "BVP";letter-spacing:1.2px;opacity:.85}
+.split-price{font:800 84px/1.1 "BVP";color:#ffe14a;margin-top:4px}
+.split-sub{font:700 32px/1.25 "BVP";color:#fff;margin-top:6px}
+.min-card{position:absolute;left:64px;right:64px;top:50%;transform:translateY(-50%);padding:48px 44px;border-radius:24px;background:rgba(10,12,18,.84);border:2px solid rgba(255,255,255,.35);text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.65);box-sizing:border-box}
+.min-addr{margin-top:18px;font:700 32px/1.3 "BVP";color:rgba(255,255,255,.88)}
+.pplan-img{position:absolute;left:90px;top:110px;width:900px;height:580px;border-radius:16px;overflow:hidden;border:4px solid rgba(255,255,255,.75);box-shadow:0 16px 36px rgba(0,0,0,.55);background:#111}
+.pplan-img img{width:100%;height:100%;object-fit:contain;background:#fff}
+.spec-hero{position:absolute;left:70px;top:110px;width:940px;height:520px;border-radius:18px;overflow:hidden;border:4px solid rgba(255,255,255,.7);box-shadow:0 18px 42px rgba(0,0,0,.6);background:#111}
+.spec-hero img{width:100%;height:100%;object-fit:cover}
+.kpi-row{position:absolute;left:70px;right:70px;top:170px;display:flex;gap:20px;justify-content:center}
+.kpi-box{flex:1;padding:24px 18px;border-radius:14px;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.28);text-align:center;box-sizing:border-box}
+.kpi-lbl{font:700 22px/1.2 "Mono","Inter",sans-serif;color:rgba(255,255,255,.72);letter-spacing:1px}
+.kpi-val{margin-top:10px;font:800 38px/1.15 "BVP";color:#ffe14a;overflow-wrap:break-word}
+.tour-slide{position:absolute;inset:0;overflow:hidden;background:#0a0b0e}
+.tour-scrim{position:absolute;left:0;right:0;bottom:0;height:460px;background:linear-gradient(transparent,rgba(0,0,0,.85));pointer-events:none}
+.tour-idx{position:absolute;right:46px;top:90px;padding:8px 18px;border-radius:999px;background:rgba(0,0,0,.62);border:1.5px solid rgba(255,255,255,.5);color:#fff;font:700 26px/1 "Mono","Inter",sans-serif}
+.tour-cap{position:absolute;left:60px;right:60px;bottom:220px;text-align:center;font:800 46px/1.25 "BVP";color:#fff;text-shadow:0 4px 16px rgba(0,0,0,.95)}
 .quote{position:absolute;left:55px;right:55px;text-align:center;font:800 italic 46px/1.25 "BVP";text-transform:uppercase;text-shadow:0 3px 0 #000,0 0 20px rgba(0,0,0,.95)}
 .quote .w,.btit .w{display:inline-block}
 .cta{position:absolute;left:40px;width:1000px;top:1120px;box-sizing:border-box;text-align:center}
@@ -102,8 +133,8 @@ const fitW = (sel, maxW) => Q(sel).forEach(el => {
     if (fs > 18) el.style.fontSize = Math.max(18, Math.floor(fs * (maxW / sw) * 0.96)) + 'px';
   }
 });
-fitW('.big1,.big2,.price,.c1,.c2,.c3', 950);
-fitW('.al1,.al2,.llab,.ltag,.tag,.lt', 840);
+fitW('.big1,.big2,.price,.split-price,.c1,.c2,.c3', 950);
+fitW('.al1,.al2,.llab,.ltag,.tag,.lt,.tour-cap', 840);
 Q('.lcard').forEach(card => {
   if (card.scrollHeight > 820) {
     const k = Math.max(0.65, 810 / card.scrollHeight);
@@ -116,6 +147,10 @@ D.cam.forEach(([t, d, ease, st]) => st.forEach(([id, x, y, s]) => {
 }));
 D.vis.forEach(([t, ids]) => D.layers.forEach(id => tl.set('#' + id, {autoAlpha: ids.indexOf(id) >= 0 ? 1 : 0}, t)));
 D.dim.forEach(([t, v]) => tl.to('#dim', {opacity: v, duration: 0.4}, t));
+if ((D.stage || []).length) tl.set('#mapstage', {scale: 1, rotationX: 0, rotation: 0}, 0);
+(D.stage || []).forEach(([t, d, sc, rx, rz]) => {
+  tl.to('#mapstage', {scale: sc, rotationX: rx, rotation: rz, duration: d, ease: 'sine.inOut'}, t);
+});
 if (D.intro) tl.fromTo('#clouds', {opacity: 1, scale: 1}, {opacity: 0, scale: 2.8, duration: 1.9, ease: 'power2.in'}, 0.1);
 Q('[data-fx]').forEach(el => {
   const fx = el.dataset.fx, t = parseFloat(el.dataset.t || '0'), d = parseFloat(el.dataset.d || '0.6');
@@ -150,6 +185,8 @@ Q('[data-fx]').forEach(el => {
   } else if (fx === 'griddrift') {
     const end = parseFloat(el.dataset.until);
     tl.fromTo(el, {backgroundPosition: '0px 0px'}, {backgroundPosition: '0px 180px', duration: Math.max(0.5, end - t), ease: 'none'}, t);
+  } else if (fx === 'kenburns') {
+    tl.fromTo(el, {scale: 1.0}, {scale: 1.09, duration: Math.max(0.5, d), ease: 'none'}, t);
   }
 });
 Q('[data-exit]').forEach(el => { const t = parseFloat(el.dataset.exit); if (!isNaN(t)) tl.to(el, {opacity: 0, duration: 0.25}, t); });
@@ -231,13 +268,23 @@ def _chunk_captions(text, a, b, max_words=6):
 
 def build_page(proj, sb, geo, repo, log=print):
     ensure_assets(proj, repo)
+    style_id = sb.get("style") or "satellite-sales"
+    st_cfg = ST.get_style(style_id)
     times, total, real = B.load_timing(proj, sb)
     wins = B.scene_windows(sb, times, total)
     views = B.scene_views(sb, geo)
     layers = [dict(l, id=f"L{l['L']}") for l in geo.get("layers", [])]
     cam, vis, arrivals = B.camera(layers, sb, views, wins)
+    stage = B.stage_motion(sb, views, wins, arrivals)
     scenes = sb["scenes"]
-    body, sfx, dims = [], [], []
+    map_ovs, panels, sfx, dims = [], [], [], []
+    vid_track = [10]
+
+    def next_vid_track():
+        v = vid_track[0]
+        vid_track[0] += 1
+        return v
+
     for ev in cam:
         if ev[1] >= 0.8:
             sfx.append((ev[0], "whoosh"))
@@ -248,12 +295,12 @@ def build_page(proj, sb, geo, repo, log=print):
         dur = round(max(0.1, en - st), 3)
         ex = "" if k == last else f' data-exit="{round(en - 0.28, 3)}"'
         if views[k] is None:
-            inner, ev = B.panel_html(k, sc, sb, w, proj)
-            body.append(f'<div id="p{k}" class="panel clip" data-start="{st}" data-duration="{dur}" data-track-index="4" '
-                        f'data-fx="fade" data-t="{st}"{ex}>{inner}</div>')
+            inner, ev = B.panel_html(k, sc, sb, w, proj, track_fn=next_vid_track)
+            panels.append(f'<div id="p{k}" class="panel clip" data-start="{st}" data-duration="{dur}" data-track-index="4" '
+                          f'data-fx="fade" data-t="{st}"{ex}>{inner}</div>')
         else:
-            inner, ev = B.map_overlay(k, sc, sb, geo, views[k], w, arrivals.get(k, st + 0.3), proj)
-            body.append(f'<div id="s{k}" class="ov clip" data-start="{st}" data-duration="{dur}" data-track-index="3"{ex}>{inner}</div>')
+            inner, ev = B.map_overlay(k, sc, sb, geo, views[k], w, arrivals.get(k, st + 0.3), proj, track_fn=next_vid_track)
+            map_ovs.append(f'<div id="s{k}" class="ov clip" data-start="{st}" data-duration="{dur}" data-track-index="3"{ex}>{inner}</div>')
             dims.append([st, float(sc.get("dim", B.TYPE_DEF.get(sc.get("type"), {}).get("dim", 0)))])
         sfx += ev
     lay_html = "".join(f'<img id="{l["id"]}" class="lay" src="{l["src"]}" alt="" style="width:{l["cols"]*256}px;height:{l["rows"]*256}px">'
@@ -274,26 +321,33 @@ def build_page(proj, sb, geo, repo, log=print):
         flat = B.flatten(sb)
         for f, (a, b) in zip(flat, times):
             caps.extend(_chunk_captions(f["text"], a, b, max_words=6))
-    data = {"cam": cam, "vis": vis, "layers": [l["id"] for l in layers], "dim": dims, "intro": intro, "caps": caps}
+    data = {"cam": cam, "vis": vis, "layers": [l["id"] for l in layers], "dim": dims, "stage": stage, "intro": intro, "caps": caps}
     credit = f'<div id="attr" class="clip" data-start="0" data-duration="{total}" data-track-index="6">Ảnh vệ tinh: Esri, Maxar</div>' if layers else ""
     capdiv = f'<div id="caps" class="clip" data-start="0" data-duration="{total}" data-track-index="7"></div>' if caps else ""
+    full_css = CSS + "\n" + st_cfg["css"]
+    js_out = JS.replace("#CBF73E", st_cfg.get("caption_hi", "#CBF73E")).replace(
+        "__DATA__", json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    )
     doc = f"""<!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><title>{B.esc(sb.get("title", "Review BĐS"))}</title>
 <script src="assets/gsap.min.js"></script>
-<style>{CSS}</style></head><body>
+<style>{full_css}</style></head><body>
 {DEFS}
-<div id="root" data-composition-id="root" data-start="0" data-duration="{total}" data-width="1080" data-height="1920">
-  <div id="map" class="clip" data-start="0" data-duration="{total}" data-track-index="0">{lay_html}</div>
-  <div id="dim" class="clip" data-start="0" data-duration="{total}" data-track-index="1"></div>
-{chr(10).join(body)}
+<div id="root" class="st-{B.esc(style_id)}" data-composition-id="root" data-start="0" data-duration="{total}" data-width="1080" data-height="1920">
+  <div id="mapstage">
+    <div id="map" class="clip" data-start="0" data-duration="{total}" data-track-index="0">{lay_html}</div>
+    <div id="dim" class="clip" data-start="0" data-duration="{total}" data-track-index="1"></div>
+{chr(10).join(map_ovs)}
+  </div>
+{chr(10).join(panels)}
   {clouds}
   {credit}
   {capdiv}
   {audio}
 {B.sfx_tags(proj, sfx, total)}
 </div>
-<script>{JS.replace("__DATA__", json.dumps(data, ensure_ascii=False, separators=(",", ":")))}</script>
+<script>{js_out}</script>
 </body></html>
 """
     open(os.path.join(proj, "index.html"), "w", encoding="utf-8").write(doc)
-    return {"total": total, "scenes": len(scenes), "layers": len(layers), "real_timing": real, "cam": len(cam)}
+    return {"total": total, "scenes": len(scenes), "layers": len(layers), "real_timing": real, "cam": len(cam), "style": style_id}

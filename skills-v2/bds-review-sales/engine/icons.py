@@ -30,8 +30,9 @@ TYPE_ICON = {
     "nha-van-hoa": "culture", "cho": "market", "uy-ban": "gov", "ubnd": "gov", "cong-an": "gov",
     "benh-vien": "hospital", "tram-y-te": "hospital", "san-bay": "airport", "kcn": "factory",
     "khu-cong-nghiep": "factory", "cau": "bridge", "cong-vien": "park", "chua": "temple", "nha-tho": "temple",
-    "sieu-thi": "shop", "tttm": "shop", "ben-xe": "bus", "trung-tam": "center", "tp": "center",
-    "thanh-pho": "center", "song": "river", "duong": "road", "quoc-lo": "road", "tinh-lo": "road",
+    "sieu-thi": "shop", "tttm": "shop", "ben-xe": "bus", "ga": "bus", "metro": "bus", "trung-tam": "center", "tp": "center",
+    "thanh-pho": "center", "song": "river", "ho": "river", "kenh": "river", "bien": "river",
+    "duong": "road", "quoc-lo": "road", "tinh-lo": "road", "huong-lo": "road", "cao-toc": "road",
 }
 
 
