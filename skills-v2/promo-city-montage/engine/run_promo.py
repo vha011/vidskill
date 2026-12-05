@@ -2,10 +2,11 @@
 """Chạy trọn gói preset `promo-city-montage` bằng 1 lệnh.
 
   <ROOT>\\VieNeu-TTS\\.venv\\Scripts\\python.exe skills-v2\\promo-city-montage\\engine\\run_promo.py <slug>
-      [--no-muse] [--no-photo] [--no-render] [--music đường/dẫn.mp3]
+      [--footage-dir <thư-mục-clip>] [--auto-slice] [--no-muse] [--no-stock] [--no-photo] [--no-render] [--music đường/dẫn.mp3]
 
-Các bước: kiểm tra storyboard.json -> giọng đọc (VieNeu) + timing -> clip AI Muse cho shot có "prompt"
--> gom/chuẩn hóa hình (file, footage/NN_*.mp4, ảnh Wikimedia) -> trộn nhạc upbeat -14 LUFS
+Các bước: kiểm tra storyboard.json -> giọng đọc (VieNeu) + timing -> clip AI Muse (nếu bật)
+-> gom/chuẩn hóa hình 5 tầng (file -> thư mục clip khớp từ khóa/cắt đoạn -> stock video internet -> ảnh Wikimedia)
+-> trộn nhạc upbeat -14 LUFS
 -> biên dịch index.html -> lint -> render <ROOT>/output/<slug>/<slug>.mp4 -> ảnh QA 2x2
 -> đóng gói (package_output.py) -> qa_video.py.
 """
@@ -29,7 +30,11 @@ def run_step(cmd, cwd=None, label="", fatal=True):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("slug", help="Thư mục dự án herk-edit-kit/video-projects/<slug>")
+    ap.add_argument("--style", help="Gói phong cách: vibrant-city | luxury-resort | neon-pulse | eco-nature | street-festival | swiss-brand")
+    ap.add_argument("--footage-dir", help="Thư mục chứa clip/ảnh quay thật của người dùng (khớp tên file + tự cắt đoạn)")
+    ap.add_argument("--auto-slice", action="store_true", help="Tự cắt nhiều đoạn ngắn từ các clip dài trong thư mục để đủ 45–65 shot")
     ap.add_argument("--no-muse", action="store_true", help="Không gọi Muse tạo clip AI (shot có prompt sẽ dùng 'photo' nếu có)")
+    ap.add_argument("--no-stock", action="store_true", help="Không tự tải stock video từ Pexels/Pixabay/Wikimedia Video")
     ap.add_argument("--no-photo", action="store_true", help="Không tự tìm ảnh Wikimedia cho shot có 'photo'")
     ap.add_argument("--no-render", action="store_true", help="Chỉ tới bước lint, chưa render")
     ap.add_argument("--music", help="File nhạc riêng (mp3/wav) thay cho nhạc tự chọn")
@@ -56,6 +61,13 @@ def main():
     for fn in os.listdir(os.path.join(repo, "skills-v2", "_shared", "fonts")):
         if fn.endswith(".ttf") and not os.path.exists(os.path.join(fonts, fn)):
             shutil.copy2(os.path.join(repo, "skills-v2", "_shared", "fonts", fn), fonts)
+    # bảo đảm đủ SFX (whoosh + hit cho nhịp chữ chương)
+    sfx_src = os.path.join(repo, "skills-v2", "_shared", "audio")
+    for fn in ("sfx_whoosh.wav", "sfx_hit.wav"):
+        sp = os.path.join(sfx_src, fn)
+        dp = os.path.join(proj, "assets", fn)
+        if os.path.exists(sp) and not os.path.exists(dp):
+            shutil.copy2(sp, dp)
 
     run_step([py, eng, "check", proj], label="1. Kiểm tra storyboard.json")
     sb = json.load(open(sb_path, encoding="utf-8-sig"))
@@ -68,7 +80,12 @@ def main():
     else:
         run_step([py, eng, "timing", proj], label="2. Timing (không lời)")
 
-    run_step([py, eng, "prompts", proj], label="3a. Prompt clip AI")
+    prompt_cmd = [py, eng, "prompts", proj]
+    if a.footage_dir:
+        prompt_cmd += ["--footage-dir", a.footage_dir]
+    if a.auto_slice:
+        prompt_cmd.append("--auto-slice")
+    run_step(prompt_cmd, label="3a. Prompt clip AI")
     prompts = os.path.join(proj, "footage_prompts.txt")
     if os.path.exists(prompts) and not a.no_muse:
         ok = run_step([py, os.path.join(shared, "muse.py"), "batch", prompts, os.path.join(proj, "footage"),
@@ -76,19 +93,30 @@ def main():
                       label="3b. Tạo clip AI qua Muse (muse2api)", fatal=False)
         if not ok:
             print("  [CẢNH BÁO] Muse lỗi/chưa có tài khoản — shot thiếu clip sẽ dùng ảnh 'photo' hoặc hiện THIẾU HÌNH.")
-    foot = [py, eng, "footage", proj] + (["--no-photo"] if a.no_photo else [])
-    run_step(foot, label="3c. Gom & chuẩn hóa hình")
+    foot = [py, eng, "footage", proj]
+    if a.footage_dir:
+        foot += ["--footage-dir", a.footage_dir]
+    if a.auto_slice:
+        foot.append("--auto-slice")
+    if a.no_stock:
+        foot.append("--no-stock")
+    if a.no_photo:
+        foot.append("--no-photo")
+    run_step(foot, label="3c. Gom & chuẩn hóa hình (5 tầng)")
 
     mix = [py, os.path.join(shared, "mix_audio.py"), proj, "--mood", "upbeat", "--acts", a.acts]
     if not narr:
         tm = json.load(open(os.path.join(proj, "assets", "timing.json"), encoding="utf-8"))
         mix += ["--duration", str(tm["total"])]
-    if a.music:
-        mix += ["--music", f"hook={a.music}", "--music", f"build={a.music}",
-                "--music", f"climax={a.music}", "--music", f"resolve={a.music}"]
+    music_file = a.music or sb.get("music")
+    if music_file:
+        mp = music_file if os.path.isabs(music_file) else os.path.join(proj, music_file)
+        mix += ["--music", f"hook={mp}", "--music", f"build={mp}",
+                "--music", f"climax={mp}", "--music", f"resolve={mp}"]
     run_step(mix, label="4. Trộn nhạc (-14 LUFS)")
 
-    run_step([py, eng, "html", proj], label="5. Biên dịch index.html")
+    html_cmd = [py, eng, "html", proj] + (["--style", a.style] if a.style else [])
+    run_step(html_cmd, label="5. Biên dịch index.html")
     npx = "npx.cmd" if os.name == "nt" else "npx"
     run_step([npx, "hyperframes", "lint", f"video-projects/{a.slug}"], cwd=kit, label="6. HyperFrames lint")
     if a.no_render:
