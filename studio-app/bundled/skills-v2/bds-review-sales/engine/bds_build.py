@@ -283,7 +283,7 @@ def camera(layers, sb, views, wins):
 # ---------------------------------------------------------------- vẽ sơ đồ phân lô
 
 def plan_svg(plan, uid):
-    n = int(plan.get("lots", 20))
+    n = int(plan.get("lots", 0) or 0)
     rows = max(1, int(plan.get("rows", 2)))
     per = math.ceil(n / rows)
     f = float(plan.get("frontage_m", 5))
@@ -294,6 +294,8 @@ def plan_svg(plan, uid):
     lw = per * f
     hh = rows * dep + (rows - 1) * inner
     tw = lw + (road if side in ("left", "right") else 0)
+    if n <= 0:
+        return "", tw, hh
     x0, y0 = -tw / 2, -hh / 2
     lx = x0 + (road if side == "left" else 0)
     p = []

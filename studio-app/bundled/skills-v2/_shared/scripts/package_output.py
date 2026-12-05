@@ -21,6 +21,30 @@ import shutil
 import sys
 
 
+def _image_paths(value):
+    """Yield file-path strings from an images value of any shape.
+
+    Storyboards disagree about the shape of ``images``: a list of paths,
+    a dict of slot -> path, or (dossier) a dict of slot -> descriptor such
+    as {"query": ..., "caption": ...} which carries no file at all. Only
+    real paths are yielded; descriptors without a path key are skipped.
+    """
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for v in value.values():
+            if isinstance(v, str):
+                yield v
+            elif isinstance(v, dict):
+                for key in ("src", "path", "file", "url"):
+                    if isinstance(v.get(key), str):
+                        yield v[key]
+                        break
+    elif isinstance(value, list):
+        for x in value:
+            yield from _image_paths(x)
+
+
 def collect_asset_usage(proj):
     """Đọc storyboard.json / timing.json (nếu có) để ghi rõ mỗi file ảnh dùng ở beat/giây nào."""
     usage = {}
@@ -43,20 +67,19 @@ def collect_asset_usage(proj):
         desc = (b.get("slots", {}).get("headline") or b.get("headline") or b.get("card") or b.get("layout") or "")
         desc = str(desc).replace("<em>", "").replace("</em>", "").replace("<span class=\"hl\">", "").replace("</span>", "")
         imgs = []
-        if isinstance(b.get("images"), dict):
-            imgs += list(b["images"].values())
-        elif isinstance(b.get("images"), list):
-            imgs += [x for x in b["images"] if isinstance(x, str)]
+        imgs += list(_image_paths(b.get("images")))
         if isinstance(b.get("backdrop"), dict):
-            imgs += b["backdrop"].get("images", [])
+            imgs += list(_image_paths(b["backdrop"].get("images", [])))
         if isinstance(b.get("image"), str):
             imgs.append(b["image"])
         if isinstance(b.get("video"), str):
             imgs.append(b["video"])
-        for nd in b.get("nodes", []):
-            if isinstance(nd, dict) and nd.get("image"):
+        for nd in b.get("nodes", []) or []:
+            if isinstance(nd, dict) and isinstance(nd.get("image"), str):
                 imgs.append(nd["image"])
         for im in imgs:
+            if not isinstance(im, str):
+                continue
             base = os.path.basename(im)
             usage.setdefault(base, []).append(f"{t_str} ({desc[:40]})")
     return usage
@@ -64,22 +87,17 @@ def collect_asset_usage(proj):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("project", help="Đường dẫn thư mục dự án (<OUTPUT>/<slug>)")
+    ap.add_argument("project", help="Đường dẫn thư mục dự án trong herk-edit-kit/video-projects/<slug>")
     ap.add_argument("--slug", help="Tên thư mục/video xuất ra (mặc định lấy tên thư mục dự án)")
     ap.add_argument("--out-root", help="Thư mục output gốc (mặc định <ROOT>/output)")
-    ap.add_argument("--kit", help="Thư mục editkit (mặc định suy từ vị trí dự án theo bố cục cũ)")
     a = ap.parse_args()
 
     proj = os.path.abspath(a.project)
     if not os.path.isdir(proj):
         sys.exit(f"Không thấy thư mục dự án: {proj}")
     slug = a.slug or os.path.basename(proj)
-    # Tìm editkit và ROOT
-    if a.kit:
-        kit_dir = os.path.abspath(a.kit)
-    else:
-        # Bố cục cũ: dự án nằm trong <kit>/video-projects/<slug>.
-        kit_dir = os.path.abspath(os.path.join(proj, "..", ".."))
+    # Tìm herk-edit-kit và ROOT
+    kit_dir = os.path.abspath(os.path.join(proj, "..", ".."))
     root_dir = os.path.abspath(os.path.join(kit_dir, ".."))
     out_root = os.path.abspath(a.out_root) if a.out_root else os.path.join(root_dir, "output")
     bundle = os.path.join(out_root, slug)
@@ -187,12 +205,7 @@ def main():
         # Project and kit on different drives (current layout): no relative path exists
         proj_rel = proj.replace("\\", "/")
     sync_script = os.path.abspath(os.path.join(os.path.dirname(__file__), "sync_assets.py"))
-    _env_root = os.environ.get("VIDSKILL_ROOT")
-    _vieneu_base = _env_root if _env_root and os.path.isdir(_env_root) else root_dir
-    _vieneu_dir = os.path.join(_vieneu_base, "voiceclone")
-    if not os.path.isdir(_vieneu_dir):
-        _vieneu_dir = os.path.join(_vieneu_base, "VieNeu-TTS")  # fallback bo cuc dev cu
-    py_venv = os.path.join(_vieneu_dir, ".venv", "Scripts", "python.exe")
+    py_venv = os.path.join(root_dir, "VieNeu-TTS", ".venv", "Scripts", "python.exe")
     bat = f"""@echo off
 chcp 65001 >nul
 echo ==============================================================

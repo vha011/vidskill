@@ -182,9 +182,65 @@ export type AiDraftResult = {
   beats: number;
   notes: string[];
   used_server_skill: boolean;
+  /** Họ Bds: trạng thái hỏi–đáp sau khâu soạn (chỉ preset bds-review-sales). */
+  bds?: BdsStatus | null;
+};
+/** Trạng thái hỏi–đáp dữ liệu thiếu của preset bds-review-sales (runner trả). */
+export type BdsStatus = {
+  ok?: boolean;
+  is_bds: boolean;
+  awaiting: boolean;
+  filled: Record<string, boolean>;
+  missing_required: string[];
+  missing_groups: string[];
+  questions: string[];
+  site: string;
+  site_coords: [number, number] | null;
+  voice: string;
+  analysis_lines: string[];
 };
 
-export type AiEditResult = { summary: string[] };
+export type BdsAnswerResult = BdsStatus & {
+  filled_fields: Record<string, string>;
+  places_added: string[];
+  extras_noted: number;
+};
+
+
+export type AiEditResult = { summary: string[]; rerun?: boolean };
+
+/** Kết quả chat hội thoại tự do qua AI router (runner mode `chat`). */
+export type ChatIntent = {
+  type: "none" | "create" | "edit";
+  preset: string;
+  voice: string;
+  seconds: number;
+  topic: string;
+  instruction: string;
+};
+export type ChatResult = { reply: string; intent: ChatIntent; refused?: boolean };
+/** Một dòng trong bảng quét thư mục video (runner mode `folder_scan`). */
+export type FolderScanFile = {
+  index: number;
+  name: string;
+  path: string;
+  duration: number;
+  resolution: string;
+  has_audio: boolean;
+  size_bytes: number;
+  probe_ok: boolean;
+  vision_ok: boolean;
+  vision_text: string;
+  vision_scenes: string[];
+};
+export type FolderScanResult = {
+  folder: string;
+  total: number;
+  scanned: number;
+  remaining: number;
+  files: FolderScanFile[];
+};
+
 
 export type MuseStatus = {
   installed: boolean;
@@ -294,6 +350,8 @@ function demo<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
       return Promise.resolve(undefined as unknown as T);
     case "ai_draft_script":
     case "ai_edit_project":
+    case "ai_folder_scan":
+    case "ai_folder_pick":
       return Promise.reject(new Error("Tính năng AI chỉ chạy trong app Tauri"));
     case "muse_open_dashboard":
       return Promise.resolve(undefined as unknown as T);
@@ -492,6 +550,28 @@ export const api = {
     }),
   aiEditProject: (slug: string, instruction: string) =>
     call<AiEditResult>("ai_edit_project", { slug, instruction }),
+  aiBdsStatus: (slug: string) => call<BdsStatus>("ai_bds_status", { slug }),
+  aiBdsAnswer: (slug: string, text: string) =>
+    call<BdsAnswerResult>("ai_bds_answer", { slug, text }),
+  aiChat: (
+    text: string,
+    opts: {
+      slug?: string | null;
+      history: { role: string; content: string }[];
+      preset?: string | null;
+      voice?: string | null;
+    },
+  ) =>
+    call<ChatResult>("ai_chat", {
+      slug: opts.slug ?? null,
+      text,
+      history: opts.history,
+      preset: opts.preset ?? null,
+      voice: opts.voice ?? null,
+    }),
+  aiFolderScan: (path: string) => call<FolderScanResult>("ai_folder_scan", { path }),
+  aiFolderPick: (index: number) =>
+    call<{ index: number; name: string; path: string }>("ai_folder_pick", { index }),
   museStatus: () => call<MuseStatus>("muse_status"),
   museStart: () => call<string>("muse_start"),
   museOpenLogin: () => call<void>("muse_open_login"),

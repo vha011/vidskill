@@ -311,12 +311,13 @@ def resolve_geo(sb, proj, log=print):
         ll = parse_coords(p.get("coords") or p.get("maps") or ([p["lat"], p["lon"]] if "lat" in p else None))
         if not ll:
             q = p.get("query") or p.get("name")
-            res = nominatim(q, site, float(p.get("max_km", 35))) if q else []
+            limit_km = float(p.get("max_km", 10))
+            res = nominatim(q, site, limit_km) if q else []
             if res:
                 ll = res[0]["_ll"]
                 log(f"  + {p.get('name', key)}: {ll[0]:.5f},{ll[1]:.5f} (cách lô {res[0]['_km']:.1f} km) ← {res[0]['display_name'][:70]}")
             else:
-                warn(f"Không tìm thấy '{q}' gần lô đất. Thêm tọa độ cho địa điểm '{key}' trong bảng.")
+                warn(f"Không tìm thấy '{q}' trong bán kính {limit_km:g} km quanh lô đất — đã bỏ địa điểm '{key}' (không dùng kết quả ở xa cho khớp tên). Anh bổ sung tọa độ hoặc khoảng cách thật cho địa điểm này trong bảng.")
                 continue
         geo["places"][key] = ll
 

@@ -183,17 +183,91 @@ def validate_storyboard_stagepan(storyboard, sentence_count: int | None = None) 
     return errors
 
 
+def validate_storyboard_finpath(storyboard, sentence_count: int | None = None) -> list[str]:
+    """Schema của finpath-editorial-9x16: scenes[] với type, stage và trường hiển thị."""
+    errors: list[str] = []
+    scenes = storyboard.get("scenes")
+    if not isinstance(scenes, list) or not scenes:
+        return ["storyboard.scenes phải là mảng không rỗng"]
+    if len(scenes) > BEATS_MAX:
+        errors.append(f"storyboard.scenes vượt quá {BEATS_MAX} cảnh")
+    for i, sc in enumerate(scenes):
+        if not isinstance(sc, dict):
+            errors.append(f"scenes[{i}] phải là object")
+            continue
+        for key in ("type", "stage"):
+            value = sc.get(key)
+            if not isinstance(value, str) or not value.strip():
+                errors.append(f"scenes[{i}].{key} phải là chuỗi không rỗng")
+        if sentence_count is not None and "from_sentence" in sc and "to_sentence" in sc:
+            frm, to = sc.get("from_sentence"), sc.get("to_sentence")
+            if (not isinstance(frm, int) or isinstance(frm, bool)
+                    or not isinstance(to, int) or isinstance(to, bool)
+                    or frm < 1 or to < frm or to > sentence_count):
+                errors.append(f"scenes[{i}].from_sentence/to_sentence không hợp lệ ({frm!r}..{to!r})")
+        _check_slot_strings(sc, f"scenes[{i}]", errors)
+    return errors
+
+
+def validate_storyboard_georoute(storyboard, sentence_count: int | None = None) -> list[str]:
+    """Schema của illustrated-geo-route: route_hubs + beats[] có text/focus."""
+    errors: list[str] = []
+    beats = storyboard.get("beats")
+    if not isinstance(beats, list) or not beats:
+        return ["storyboard.beats phải là mảng không rỗng"]
+    if len(beats) > BEATS_MAX:
+        errors.append(f"storyboard.beats vượt quá {BEATS_MAX} beat")
+    if sentence_count is not None and len(beats) != sentence_count:
+        errors.append(f"beats có {len(beats)} beat nhưng script có {sentence_count} câu")
+    for i, beat in enumerate(beats):
+        if not isinstance(beat, dict):
+            errors.append(f"beats[{i}] phải là object")
+            continue
+        _check_text_field(beat, "text", f"beats[{i}]", errors)
+        _check_slot_strings(beat, f"beats[{i}]", errors)
+    return errors
+
+
+def validate_storyboard_native_html(storyboard) -> list[str]:
+    """Schema mở cho các preset có compiler HTML riêng (chronicle, dossier, geo-map, chibi, pro-*)."""
+    errors: list[str] = []
+    if not isinstance(storyboard, dict):
+        return ["storyboard phải là một object JSON"]
+    units = None
+    for key in ("beats", "scenes", "pages"):
+        v = storyboard.get(key)
+        if isinstance(v, list) and v:
+            units = v
+            break
+    if not units:
+        return ["storyboard phải có mảng beats / scenes / pages không rỗng"]
+    if len(units) > BEATS_MAX:
+        errors.append(f"storyboard vượt quá {BEATS_MAX} cảnh")
+    _check_slot_strings(storyboard, "storyboard", errors)
+    return errors
+
+
 def storyboard_family(storyboard) -> str:
-    """Họ schema của storyboard: "split" | "stagepan" | "cards" — cùng quy tắc
-    nhận diện với pipeline của app (shots[] -> split; beats có speaker -> stage-pan)."""
+    """Họ schema của storyboard: "split" | "stagepan" | "finpath" | "georoute" | "native_html" | "cards"."""
     if isinstance(storyboard, dict):
         shots = storyboard.get("shots")
         if isinstance(shots, list) and shots:
             return "split"
+        scenes = storyboard.get("scenes")
+        if isinstance(scenes, list) and scenes:
+            if any(isinstance(s, dict) and "stage" in s for s in scenes):
+                return "finpath"
+            return "native_html"
+        if isinstance(storyboard.get("pages"), list) and storyboard["pages"]:
+            return "native_html"
         beats = storyboard.get("beats")
-        if (isinstance(beats, list) and beats
-                and all(isinstance(b, dict) and "speaker" in b for b in beats)):
-            return "stagepan"
+        if isinstance(beats, list) and beats:
+            if isinstance(storyboard.get("route_hubs"), list):
+                return "georoute"
+            if all(isinstance(b, dict) and "speaker" in b for b in beats):
+                return "stagepan"
+            if all(isinstance(b, dict) and "card" not in b for b in beats):
+                return "native_html"
     return "cards"
 
 
@@ -207,6 +281,12 @@ def validate(script, storyboard) -> list[str]:
         errors += validate_storyboard_split(storyboard, count)
     elif family == "stagepan":
         errors += validate_storyboard_stagepan(storyboard, count)
+    elif family == "finpath":
+        errors += validate_storyboard_finpath(storyboard, count)
+    elif family == "georoute":
+        errors += validate_storyboard_georoute(storyboard, count)
+    elif family == "native_html":
+        errors += validate_storyboard_native_html(storyboard)
     else:
         errors += validate_storyboard(storyboard, count)
     return errors

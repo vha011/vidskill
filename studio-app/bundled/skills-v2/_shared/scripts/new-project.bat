@@ -13,7 +13,19 @@ shift
 :parse
 if "%~1"=="" goto run
 set "A=%~1"
-if /i "%A:~0,8%"=="--theme=" (set "THEME=%A:~8%") else if /i "%A:~0,7%"=="--dest=" (set "DEST=%A:~7%") else (set "SLUG=%~1")
+if /i "%A:~0,8%"=="--theme=" (
+    set "THEME=%A:~8%"
+) else if /i "%A%"=="--theme" (
+    set "THEME=%~2"
+    shift
+) else if /i "%A:~0,7%"=="--dest=" (
+    set "DEST=%A:~7%"
+) else if /i "%A%"=="--dest" (
+    set "DEST=%~2"
+    shift
+) else if not defined SLUG (
+    set "SLUG=%~1"
+)
 shift
 goto parse
 :run

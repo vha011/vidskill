@@ -161,6 +161,67 @@ def _q(s):
     return f"“{s.upper()}”"
 
 
+# ---------------------------------------------------------------- giá -> dạng chữ cho TTS
+
+_VI_ONES = ["không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín"]
+
+
+def _vi_under_1000(n):
+    if n < 10:
+        return _VI_ONES[n]
+    if n < 20:
+        return "mười" if n == 10 else "mười " + ("lăm" if n == 15 else _VI_ONES[n - 10])
+    if n < 100:
+        t, u = divmod(n, 10)
+        s = _VI_ONES[t] + " mươi"
+        if u == 0:
+            return s
+        if u == 1:
+            return s + " mốt"
+        if u == 5:
+            return s + " lăm"
+        return s + " " + _VI_ONES[u]
+    h, r = divmod(n, 100)
+    s = _VI_ONES[h] + " trăm"
+    if r == 0:
+        return s
+    if r < 10:
+        return s + " lẻ " + _VI_ONES[r]
+    return s + " " + _vi_under_1000(r)
+
+
+def _vi_amount(num):
+    m = re.fullmatch(r"(\d+)(?:[.,](\d+))?", num)
+    if not m or int(m.group(1)) > 999:
+        return None
+    words = _vi_under_1000(int(m.group(1)))
+    if m.group(2):
+        words += " phẩy " + " ".join(_VI_ONES[int(d)] for d in m.group(2))
+    return words
+
+
+def _say_money(value):
+    """Giá dạng số ('19,5 tỷ') -> dạng chữ cho câu đọc ('mười chín phẩy năm
+    tỷ đồng') để TTS đọc đúng; không nhận diện trọn vẹn thì giữ nguyên."""
+    t = " ".join(str(value or "").split())
+    if not t:
+        return t
+    low = fold(t)
+    segs = re.findall(r"(\d+(?:[.,]\d+)?)\s*(ty|trieu|nghin)\b", low)
+    rest = re.sub(r"\d+(?:[.,]\d+)?\s*(ty|trieu|nghin)\b", " ", low)
+    rest = re.sub(r"\b(dong|d)\b", " ", rest).strip(" .,")
+    if not segs or rest:
+        return t
+    unit_words = {"ty": "tỷ", "trieu": "triệu", "nghin": "nghìn"}
+    parts = []
+    for num, unit in segs:
+        w = _vi_amount(num)
+        if w is None:
+            return t
+        parts.append(f"{w} {unit_words[unit]}")
+    return " ".join(parts) + " đồng"
+
+
 # ---------------------------------------------------------------- bảng -> storyboard
 
 def build_storyboard(path, proj):
@@ -200,7 +261,9 @@ def build_storyboard(path, proj):
         m = re.findall(r"\d+(?:[.,]\d+)?", str(s or ""))
         vals = [float(x.replace(",", ".")) for x in m]
         return sum(vals) / len(vals) if vals else d
-    so_lo = int(num(I("so lo"), 20))
+    so_lo = int(num(I("so lo"), 0))
+    if not so_lo:
+        warnings.append("Thiếu 'Số lô' trong INPUT.md: không nêu số lô trong lời đọc và không vẽ sơ đồ phân lô — không tự mặc định số lô.")
     sb["plan"] = {"lots": so_lo, "rows": int(num(I("so day"), 2)), "frontage_m": num(I("mat tien (m)", "mat tien"), 5),
                   "depth_m": num(I("chieu sau"), 20), "angle": num(I("goc xoay"), 0),
                   "road_side": "right" if "phai" in fold(I("duong chinh nam ben", default="trai")) else "left"}
@@ -262,9 +325,9 @@ def build_storyboard(path, proj):
     gia, phap_ly = I("gia ban"), I("phap ly")
     add("mo-dau", {"type": "hook", "price": {"pre": I("chu truoc gia", default="GIÁ CHỈ HƠN:").upper(), "value": gia,
                                              "sub": phap_ly.upper()}},
-        [f"Giá chỉ từ {gia}" + (f", {_lower_first(phap_ly)}" if phap_ly else ""),
+        [f"Giá chỉ từ {_say_money(gia)}" + (f", {_lower_first(phap_ly)}" if phap_ly else ""),
          "Cơ hội sở hữu tài sản giá tốt ngay thời điểm này"] if gia else [])
-    add("lo-dat", {"type": "site"}, [f"Đây là quỹ đất {so_lo} lô có vị trí cực đẹp"])
+    add("lo-dat", {"type": "site"}, [f"Đây là quỹ đất {so_lo} lô có vị trí cực đẹp" if so_lo else "Đây là quỹ đất có vị trí cực đẹp"])
 
     cu, moi = I("dia chi cu"), I("dia chi moi")
     big = [x.strip().upper() for x in re.split(r"/|\n", I("chu lon dia chi")) if x.strip()]
@@ -290,10 +353,14 @@ def build_storyboard(path, proj):
     if mt:
         rows.append(["Mặt tiền từ:", mt if re.search(r"[a-zA-Zà-ỹ]", mt) else mt + " mét"])
     notes = [x.strip().upper() for x in re.split(r",|\n", noi_khu) if x.strip()]
-    say = [f"Quỹ đất gồm {so_lo} lô" + (f", diện tích đa dạng từ {dt}" if dt else "")]
+    say = []
+    if so_lo:
+        say.append(f"Quỹ đất gồm {so_lo} lô" + (f", diện tích đa dạng từ {dt}" if dt else ""))
+    elif dt:
+        say.append(f"Diện tích đa dạng từ {dt}")
     if mt or noi_khu:
         say.append(", ".join(x for x in [f"Mặt tiền từ {rows[-1][1]}" if mt else "", _lower_first(noi_khu)] if x))
-    add("quy-dat", {"type": "lot-card", "title": f"QUỸ ĐẤT GỒM {so_lo} LÔ", "rows": rows, "notes": notes}, say)
+    add("quy-dat", {"type": "lot-card", "title": f"QUỸ ĐẤT GỒM {so_lo} LÔ" if so_lo else "QUỸ ĐẤT", "rows": rows, "notes": notes}, say)
 
     ha_tang = I("ha tang")
     if ha_tang:

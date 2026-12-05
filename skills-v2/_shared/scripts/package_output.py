@@ -21,6 +21,30 @@ import shutil
 import sys
 
 
+def _image_paths(value):
+    """Yield file-path strings from an images value of any shape.
+
+    Storyboards disagree about the shape of ``images``: a list of paths,
+    a dict of slot -> path, or (dossier) a dict of slot -> descriptor such
+    as {"query": ..., "caption": ...} which carries no file at all. Only
+    real paths are yielded; descriptors without a path key are skipped.
+    """
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for v in value.values():
+            if isinstance(v, str):
+                yield v
+            elif isinstance(v, dict):
+                for key in ("src", "path", "file", "url"):
+                    if isinstance(v.get(key), str):
+                        yield v[key]
+                        break
+    elif isinstance(value, list):
+        for x in value:
+            yield from _image_paths(x)
+
+
 def collect_asset_usage(proj):
     """Đọc storyboard.json / timing.json (nếu có) để ghi rõ mỗi file ảnh dùng ở beat/giây nào."""
     usage = {}
@@ -43,20 +67,19 @@ def collect_asset_usage(proj):
         desc = (b.get("slots", {}).get("headline") or b.get("headline") or b.get("card") or b.get("layout") or "")
         desc = str(desc).replace("<em>", "").replace("</em>", "").replace("<span class=\"hl\">", "").replace("</span>", "")
         imgs = []
-        if isinstance(b.get("images"), dict):
-            imgs += list(b["images"].values())
-        elif isinstance(b.get("images"), list):
-            imgs += [x for x in b["images"] if isinstance(x, str)]
+        imgs += list(_image_paths(b.get("images")))
         if isinstance(b.get("backdrop"), dict):
-            imgs += b["backdrop"].get("images", [])
+            imgs += list(_image_paths(b["backdrop"].get("images", [])))
         if isinstance(b.get("image"), str):
             imgs.append(b["image"])
         if isinstance(b.get("video"), str):
             imgs.append(b["video"])
-        for nd in b.get("nodes", []):
-            if isinstance(nd, dict) and nd.get("image"):
+        for nd in b.get("nodes", []) or []:
+            if isinstance(nd, dict) and isinstance(nd.get("image"), str):
                 imgs.append(nd["image"])
         for im in imgs:
+            if not isinstance(im, str):
+                continue
             base = os.path.basename(im)
             usage.setdefault(base, []).append(f"{t_str} ({desc[:40]})")
     return usage
@@ -80,6 +103,11 @@ def main():
     bundle = os.path.join(out_root, slug)
     os.makedirs(bundle, exist_ok=True)
 
+    def copy_into(src, dst):
+        # Project already inside the bundle dir (new layout): never copy a file onto itself
+        if os.path.abspath(src) != os.path.abspath(dst):
+            shutil.copy2(src, dst)
+
     # 1. Di chuyển MP4 / QA jpg nếu đang nằm rời ở output/ vào đúng thư mục riêng của video
     for ext in [".mp4", "-qa.jpg"]:
         loose = os.path.join(out_root, f"{slug}{ext}")
@@ -98,7 +126,7 @@ def main():
                 sp = os.path.join(src_sub, fn)
                 dp = os.path.join(dst_sub, fn)
                 if os.path.isfile(sp):
-                    shutil.copy2(sp, dp)
+                    copy_into(sp, dp)
                     if sub != "broll" or fn.lower().endswith((".mp4", ".mov", ".webm", ".mkv")):
                         copied_files.append((sub, fn))
 
@@ -111,14 +139,14 @@ def main():
     for fn in proj_copy_files:
         sp = os.path.join(proj, fn)
         if os.path.isfile(sp):
-            shutil.copy2(sp, os.path.join(bundle, fn))
+            copy_into(sp, os.path.join(bundle, fn))
     audio_copy_files = ["timing.json", "broll_plan.json", "music_credits.txt", "vo.wav", "mix.wav"]
     dst_assets = os.path.join(bundle, "assets")
     os.makedirs(dst_assets, exist_ok=True)
     for fn in audio_copy_files:
         sp = os.path.join(proj, "assets", fn)
         if os.path.isfile(sp):
-            shutil.copy2(sp, os.path.join(dst_assets, fn))
+            copy_into(sp, os.path.join(dst_assets, fn))
 
     # 3. Ghi ASSETS.md hướng dẫn thay ảnh/clip trực tiếp không cần phần mềm dựng phim
     usage = collect_asset_usage(proj)
@@ -171,7 +199,11 @@ def main():
     open(os.path.join(bundle, "ASSETS.md"), "w", encoding="utf-8").write("\n".join(lines) + "\n")
 
     # 4. Tạo script rerender.bat 1-click thông minh (gọi sync_assets.py tự cắt/crop không méo trước khi render)
-    proj_rel = os.path.relpath(proj, kit_dir).replace("\\", "/")
+    try:
+        proj_rel = os.path.relpath(proj, kit_dir).replace("\\", "/")
+    except ValueError:
+        # Project and kit on different drives (current layout): no relative path exists
+        proj_rel = proj.replace("\\", "/")
     sync_script = os.path.abspath(os.path.join(os.path.dirname(__file__), "sync_assets.py"))
     py_venv = os.path.join(root_dir, "VieNeu-TTS", ".venv", "Scripts", "python.exe")
     bat = f"""@echo off
